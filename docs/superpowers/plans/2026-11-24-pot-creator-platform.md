@@ -14,6 +14,10 @@
 
 下列路径相对于 crazyCombo/tasks。拟新增目录为 pot-creator-service 和 pot-creator-h5。复用 admin-platform 的权限、菜单和发布流程。配置分游戏、北京时间活动月，平台与图文/视频决定四档单价。历史单价锁定，累计浏览持续结算。两游戏各排十名。创作者跨平台发布各记一篇。同一外部作品只归属一次。
 
+## 数据库目标
+
+用户已通过腾讯云控制台截图确认上海地域的 MongoDB 副本集实例 `game`（`cmgo-h92mhdn1`）。截图显示其使用私网地址，网络显示为「测试 / subnet-a」。云托管运行环境须具备到该实例的私网连通性。`game` 是实例显示名称，业务逻辑库名由 POT_CREATOR_DB_NAME 单独指定。实例识别已完成，运行环境连通性与业务账号读写权限仍待实测。
+
 ## 1. 接通真实 MongoDB，并落实身份隔离
 
 - [ ] 在 pot-creator-service/src/db.ts 和 src/server.ts 建立单例连接池及就绪探针。运行时由云托管注入 POT_CREATOR_MONGODB_URI 和 POT_CREATOR_DB_NAME；凭据不进入代码、前端包、日志或计划文档。先核实所指实例确为用户新购实例及云托管网络是否可达。
