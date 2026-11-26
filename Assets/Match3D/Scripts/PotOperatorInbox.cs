@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Runtime.InteropServices;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -7,8 +6,10 @@ using UnityEngine.UI;
 // The WeChat benefits button handles both gestures on the same pointer.
 public sealed class PotOperatorInbox : Button {
     const float HoldSeconds = 0.8f;
-    Coroutine hold;
-    PointerEventData tracked;
+    int? pointerId;
+    float startedAt;
+    bool consumed;
+
 
 #if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
     [DllImport("__Internal")]
@@ -17,16 +18,19 @@ public sealed class PotOperatorInbox : Button {
 
     public override void OnPointerDown(PointerEventData pointer) {
         base.OnPointerDown(pointer);
-        if (tracked != null || pointer.button != PointerEventData.InputButton.Left || !IsInteractable()) return;
-        tracked = pointer;
-        hold = StartCoroutine(OpenAfterHold(pointer));
+        if (pointerId.HasValue || pointer.button != PointerEventData.InputButton.Left || !IsInteractable()) return;
+        pointerId = pointer.pointerId;
+        startedAt = Time.realtimeSinceStartup;
+        consumed = false;
     }
 
-    IEnumerator OpenAfterHold(PointerEventData pointer) {
-        yield return new WaitForSecondsRealtime(HoldSeconds);
-        hold = null;
-        if (!IsInteractable() || !pointer.eligibleForClick) yield break;
-        pointer.eligibleForClick = false;
+    void Update() {
+        if (pointerId.HasValue) TryOpen();
+    }
+
+    void TryOpen() {
+        if (consumed || !IsInteractable() || Time.realtimeSinceStartup - startedAt < HoldSeconds) return;
+        consumed = true;
         Match3DFlow.Instance.HomeClick();
 #if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
         var service = Match3DInvitations.Instance;
@@ -36,27 +40,36 @@ public sealed class PotOperatorInbox : Button {
     }
 
     public override void OnPointerUp(PointerEventData pointer) {
-        if (pointer == tracked) StopTracking();
+        if (pointerId == pointer.pointerId) {
+            if (Inside(pointer)) TryOpen();
+            pointerId = null;
+        }
         base.OnPointerUp(pointer);
     }
 
+    public override void OnPointerClick(PointerEventData pointer) {
+        if (!consumed) base.OnPointerClick(pointer);
+    }
+
+    bool Inside(PointerEventData pointer) {
+        return RectTransformUtility.RectangleContainsScreenPoint((RectTransform)transform, pointer.position, pointer.pressEventCamera);
+    }
+
     public override void OnPointerExit(PointerEventData pointer) {
-        if (pointer == tracked) StopTracking();
+        if (pointerId == pointer.pointerId && !Inside(pointer)) CancelHold();
         base.OnPointerExit(pointer);
     }
 
     protected override void OnDisable() {
-        StopTracking();
+        CancelHold();
         base.OnDisable();
     }
 
-    void OnApplicationFocus(bool focused) {
-        if (!focused) StopTracking();
-    }
+    void OnApplicationFocus(bool focused) { if (!focused) CancelHold(); }
+    void OnApplicationPause(bool paused) { if (paused) CancelHold(); }
 
-    void StopTracking() {
-        if (hold != null) StopCoroutine(hold);
-        hold = null;
-        tracked = null;
+    void CancelHold() {
+        if (pointerId.HasValue) consumed = true;
+        pointerId = null;
     }
 }

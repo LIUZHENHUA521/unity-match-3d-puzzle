@@ -12,7 +12,10 @@ mergeInto(LibraryManager.library, {
     return new Promise(function(resolve,reject){wx.showModal(Object.assign({},options,{success:resolve,fail:reject}))})
   }
   async function run() {
-    var data=await request('inbox')
+    wx.showLoading({title:'正在查待收款',mask:true})
+    var data
+    try { data=await request('inbox') }
+    finally { wx.hideLoading() }
     if(data.pendingBinding) {
       var yes=await modal({title:'确认绑定运营账号',content:'运营账号：'+data.operatorName+'\n本人游戏 ID：'+data.playerId+'\n确认后，该运营账号可向本游戏账号发起待确认转账。',confirmText:'绑定本人'})
       if(!yes.confirm)return
