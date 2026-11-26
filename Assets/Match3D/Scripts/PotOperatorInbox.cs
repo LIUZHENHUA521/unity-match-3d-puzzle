@@ -14,10 +14,6 @@ public sealed class PotOperatorInbox : Button {
 #if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
     [DllImport("__Internal")]
     static extern void PotOperatorPanelOpen(string endpoint, string token);
-    [DllImport("__Internal")]
-    static extern int PotOperatorScreenshotEntry();
-
-    public static bool UseScreenshotEntry() => PotOperatorScreenshotEntry() == 1;
 
     public static void OpenInbox() {
         var service = Match3DInvitations.Instance;

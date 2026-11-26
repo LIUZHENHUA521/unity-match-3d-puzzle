@@ -1,10 +1,4 @@
 mergeInto(LibraryManager.library, {
- PotOperatorScreenshotEntry: function() {
-  try {
-   var version = wx.getAccountInfoSync().miniProgram.envVersion;
-   return version === 'trial' || version === 'develop' ? 1 : 0;
-  } catch (_) { return 0; }
- },
  PotOperatorPanelOpen: function(urlPtr, tokenPtr) {
   var url = UTF8ToString(urlPtr) + '/invites/operator-transfer', token = UTF8ToString(tokenPtr);
   if (typeof wx === 'undefined') return;
