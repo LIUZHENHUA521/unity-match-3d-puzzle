@@ -24,7 +24,7 @@ mergeInto(LibraryManager.library, {
     if(!bill){await modal({title:'我的待收款',content:'当前没有待收款。首次使用请先在活动平台申请绑定本游戏 ID。',showCancel:false});return}
     var states={SUCCESS:'已实际入账',CANCELLED:'已撤销',FAIL:'转账失败',CREATING:'建单结果待核实',CANCELING:'撤销中',WAIT_USER_CONFIRM:'待确认收款',ACCEPTED:'微信已受理',PROCESSING:'处理中'}
     if(bill.launch) {
-      var answer=await modal({title:'我的待收款',content:'¥'+(bill.cents/100).toFixed(2)+'　'+bill.remark+'\n在官方页面截图后直接返回。',confirmText:'打开收款页',cancelText:'返回'})
+      var answer=await modal({title:'我的待收款',content:'¥'+(bill.cents/100).toFixed(2)+'　'+bill.remark+'\n点「查看详情」打开微信收款页，截图后直接返回。',confirmText:'查看详情',cancelText:'返回'})
       if(answer.confirm) {
         if(typeof wx.requestMerchantTransfer!=='function')throw Error('请更新微信后再试')
         await new Promise(function(resolve){wx.requestMerchantTransfer(Object.assign({},bill.launch,{complete:resolve}))})
