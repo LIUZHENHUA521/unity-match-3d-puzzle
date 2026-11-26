@@ -14,6 +14,16 @@ public sealed class PotOperatorInbox : Button {
 #if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
     [DllImport("__Internal")]
     static extern void PotOperatorPanelOpen(string endpoint, string token);
+    [DllImport("__Internal")]
+    static extern int PotOperatorScreenshotEntry();
+
+    public static bool UseScreenshotEntry() => PotOperatorScreenshotEntry() == 1;
+
+    public static void OpenInbox() {
+        var service = Match3DInvitations.Instance;
+        if (service && service.Ready) PotOperatorPanelOpen(service.OperatorEndpoint, service.RecordToken);
+        else Match3DFlow.Instance.ShowHomeFeatureNotice("游戏登录中，请稍后再试。");
+    }
 #endif
 
     public override void OnPointerDown(PointerEventData pointer) {
@@ -33,9 +43,7 @@ public sealed class PotOperatorInbox : Button {
         consumed = true;
         Match3DFlow.Instance.HomeClick();
 #if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
-        var service = Match3DInvitations.Instance;
-        if (service && service.Ready) PotOperatorPanelOpen(service.OperatorEndpoint, service.RecordToken);
-        else Match3DFlow.Instance.ShowHomeFeatureNotice("游戏登录中，请稍后再长按微信奖励。");
+        OpenInbox();
 #endif
     }
 
