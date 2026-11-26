@@ -16,6 +16,7 @@ public sealed partial class Match3DInvitations : MonoBehaviour {
     public string Status {get;private set;}="正在连接账号服务…";
     public bool Busy {get;private set;}
     public string RecordToken=>token;
+    public string OperatorEndpoint=>endpoint;
     public void RefreshRecordLogin(){if(!Busy&&!logging){token=null;Refresh();}}
     public bool Ready=>State!=null&&!string.IsNullOrEmpty(token);
     // Share the startup login instead of treating an in-flight login as a failure.
