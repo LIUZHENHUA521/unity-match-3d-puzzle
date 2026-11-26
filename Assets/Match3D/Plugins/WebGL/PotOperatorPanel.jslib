@@ -17,11 +17,11 @@ mergeInto(LibraryManager.library, {
       var yes=await modal({title:'确认绑定运营账号',content:'运营账号：'+data.operatorName+'\n本人游戏 ID：'+data.playerId+'\n确认后，该运营账号可向本游戏账号发起待确认转账。',confirmText:'绑定本人'})
       if(!yes.confirm)return
       data=await request('confirmBinding')
-      await modal({title:'已确认绑定',content:'返回活动平台刷新后即可发起转账。',showCancel:false})
+      await modal({title:'已确认绑定',content:'返回管理后台刷新后即可发起转账。',showCancel:false})
       return
     }
     var bill=data.bill
-    if(!bill){await modal({title:'我的待收款',content:'当前没有待收款。首次使用请先在活动平台申请绑定本游戏 ID。',showCancel:false});return}
+    if(!bill){await modal({title:'我的待收款',content:'当前没有待收款。首次使用请先在管理后台申请绑定本游戏 ID。',showCancel:false});return}
     var states={SUCCESS:'已实际入账',CANCELLED:'已撤销',FAIL:'转账失败',CREATING:'建单结果待核实',CANCELING:'撤销中',WAIT_USER_CONFIRM:'待确认收款',ACCEPTED:'微信已受理',PROCESSING:'处理中'}
     if(bill.launch) {
       var answer=await modal({title:'我的待收款',content:'¥'+(bill.cents/100).toFixed(2)+'　'+bill.remark+'\n点「查看详情」打开微信收款页，截图后直接返回。',confirmText:'查看详情',cancelText:'返回'})

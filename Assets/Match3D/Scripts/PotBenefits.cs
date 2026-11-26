@@ -34,7 +34,12 @@ public sealed class PotBenefits : MonoBehaviour {
     Evidence evidence;
     public void Configure(Match3DHomeView home){
         var icon=Picture(home.artwork,"PotWechatEntry",15,551,148,131,"wechat-entry");
-        Match3DUIView.AddClickListener(icon.gameObject.AddComponent<Button>(),()=>Open(false));
+#if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
+        var rewardsButton = icon.gameObject.AddComponent<PotOperatorInbox>();
+#else
+        var rewardsButton = icon.gameObject.AddComponent<Button>();
+#endif
+        Match3DUIView.AddClickListener(rewardsButton,()=>Open(false));
         Match3DUIView.AddClickListener(home.community,()=>Open(true));
     }
     static Image Picture(Transform parent,string name,float x,float y,float w,float h,string asset=null){
