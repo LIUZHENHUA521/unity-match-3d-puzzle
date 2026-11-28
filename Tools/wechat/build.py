@@ -13,7 +13,6 @@ parser.add_argument('--stage', type=Path, default=ROOT / 'Builds/WechatProject')
 parser.add_argument('--prepare-only', action='store_true')
 parser.add_argument('--obfuscate', action='store_true', default=True,
                     help='Protect selected private method names (always enabled for WeChat releases)')
-parser.add_argument('--operator-inbox-tap', action='store_true', help='Open pending transfers on reward button tap in this build')
 parser.add_argument('--version', help='Release version stamped into the staged Unity player')
 args = parser.parse_args()
 if args.version and not re.fullmatch(r'\d+\.\d+\.\d+', args.version):
@@ -30,9 +29,6 @@ for name in ['Assets', 'Packages', 'ProjectSettings']:
     if (stage / name).exists(): shutil.rmtree(stage / name)
     shutil.copytree(ROOT / name, stage / name, dirs_exist_ok=True,
                     ignore=lambda directory, names: ['com.unitymcp.server'] if Path(directory).name == 'Packages' else [])
-if args.operator_inbox_tap:
-    benefits = stage / 'Assets/Match3D/Scripts/PotBenefits.cs'
-    benefits.write_text('#define POT_OPERATOR_INBOX_TAP\n' + benefits.read_text())
 if args.version:
     settings = stage / 'ProjectSettings/ProjectSettings.asset'
     content, count = re.subn(r'(?m)^  bundleVersion:.*$', '  bundleVersion: ' + args.version, settings.read_text())

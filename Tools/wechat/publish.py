@@ -42,8 +42,6 @@ def publish(args):
     # A dedicated stage avoids consuming another build's shared output.
     stage = ROOT / 'Builds/WechatMenuProject'
     build_command = [sys.executable, str(ROOT / 'Tools/wechat/build.py'), '--stage', str(stage), '--version', args.version, '--obfuscate']
-    if getattr(args, 'operator_inbox_tap', False):
-        build_command.append('--operator-inbox-tap')
     subprocess.run(build_command, cwd=ROOT, check=True, timeout=3600)
     output = stage / config['output']
     print('2/3 校验发布包', flush=True)
@@ -66,7 +64,6 @@ def publish(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--operator-inbox-tap', action='store_true', help='Open pending transfers on reward button tap in this build')
     parser.add_argument('--version', required=True)
     parser.add_argument('--description', default='Unity 小游戏更新')
     args = parser.parse_args()
