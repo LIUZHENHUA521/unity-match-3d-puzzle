@@ -276,9 +276,9 @@ public partial class Match3DFlow : MonoBehaviour {
         if(Match3DRewards.Instance)Match3DRewards.Instance.Begin(theme,tier,library.themes[theme].id);
 #endif
     }
-    public void BeginQualified(int theme,string runId,string tier,string version,Match3DDailyLevel level=null,bool testToolsEnabled=false){
+    public void BeginQualified(int theme,string runId,string tier,string version,Match3DDailyLevel level=null,bool testToolsEnabled=false,int startStage=1){
         BeginProgressRun();unlimitedMagnetRun=testToolsEnabled;runModelTheme=null;dailyLevel=level;challengeTier=tier;LocalPreview=false;
-        StopBoard();IsPvp=false;ThemeIndex=theme;Stage=1;runDate=level!=null?level.date:Today;Match3DGameRecords.Instance.QualifiedRun(runId,tier,version,level);StartStage();
+        StopBoard();IsPvp=false;ThemeIndex=theme;Stage=startStage;runDate=level!=null?level.date:Today;Match3DGameRecords.Instance.QualifiedRun(runId,tier,version,level);StartStage();
     }
     public void ShowRedPackets(){BlocksGameplay=true;var view=OpenModal("RedPackets");view.Bind("Close",()=>CloseModal());view.GetComponent<Match3DRewardsView>().Connect();}
     public void BeginDailyPractice(int theme,Match3DDailyLevel level){
@@ -297,6 +297,14 @@ public partial class Match3DFlow : MonoBehaviour {
 #endif
         // Ordinary MainLevel starts with the recovered first-stage row.
         StopBoard();LocalPreview=localPreview;IsPvp=false;unlimitedMagnetRun=localPreview||Match3DTestPrivileges.AccountEnabled;ThemeIndex=theme;Stage=1;runDate=Today;if(Match3DGameRecords.Instance)Match3DGameRecords.Instance.NewRun();StartStage();
+    }
+    void RetrySoloChallenge(){
+        var records=Match3DGameRecords.Instance;
+        if(records&&records.IsQualifiedRun&&!LocalPreview){
+            if(Match3DRewards.Instance)Match3DRewards.Instance.Begin(ThemeIndex,challengeTier,CurrentTheme.id,Stage);
+            return;
+        }
+        RestartStage();
     }
     public void RestartStage(){if(Match3DGameRecords.Instance)Match3DGameRecords.Instance.Finish("quit","restart");StopBoard();StartStage();}
     public void NextStage(){
@@ -547,7 +555,7 @@ public partial class Match3DFlow : MonoBehaviour {
             float best=Mathf.Max(progress,PlayerPrefs.GetFloat(key,0));PlayerPrefs.SetFloat(key,best);PlayerPrefs.Save();
             if(!(win&&Stage==2&&ShowPotCertificate())){
             var result=OpenModal(win?"ResultSuccess":"ResultFailure").GetComponent<Match3DResultView>();
-            result.Configure(PlayerPrefs.GetInt("goose.result.attempts",1),progress,best,win?(Action)Home:RestartStage,Home,ShareResult);
+            result.Configure(PlayerPrefs.GetInt("goose.result.attempts",1),progress,best,win?(Action)Home:RetrySoloChallenge,Home,ShareResult);
             if(!win&&Stage==2&&dailyLevel!=null&&dailyLevel.tier=="bachelor"&&!LocalPreview)result.gameObject.AddComponent<PotMasterReplayEntry>().Configure(result);
             }
         }

@@ -16,7 +16,7 @@ public partial class Match3DFlow:MonoBehaviour {
  public string QualifiedId; public void Notice(string text){NoticeText=text;}
  public void ShowHomeFeatureNotice(string text){ServiceCalls++;NoticeText=text;}
  public void HomeClick(){} public string SourceEnvironmentForTheme(int theme)=>"fixture";
- public void BeginQualified(int theme,string id,string tier,string version,Match3DDailyLevel level=null,bool testToolsEnabled=false){
+ public void BeginQualified(int theme,string id,string tier,string version,Match3DDailyLevel level=null,bool testToolsEnabled=false,int startStage=1){
   QualifiedCalls++;QualifiedId=id;UnlimitedMagnet=testToolsEnabled;
   Match3DGameRecords.Instance.QualifiedRun(id,tier,version,level);
  }

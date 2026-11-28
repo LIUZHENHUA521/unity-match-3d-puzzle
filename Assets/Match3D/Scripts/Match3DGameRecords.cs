@@ -34,6 +34,7 @@ public sealed class Match3DGameRecords : MonoBehaviour {
     readonly List<string> toolReceipts=new List<string>();bool started,hidden,notified;double activeSeconds;int cleared;
     readonly List<Pending> unbound=new List<Pending>();
     readonly HashSet<string> rejectionNotifiedOwners=new HashSet<string>();
+    public bool IsQualifiedRun => !string.IsNullOrEmpty(rewardTier);
     public string SyncError {get;private set;}
     public Record LastFinished {get;private set;}
     public string LastFinishedOwner {get;private set;}

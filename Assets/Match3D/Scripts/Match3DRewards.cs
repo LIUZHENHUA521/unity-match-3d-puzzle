@@ -33,8 +33,8 @@ public sealed class Match3DRewards : MonoBehaviour {
     }
     public void Initialize(string url){Instance=this;endpoint=url.TrimEnd('/');}
     void OnDestroy(){if(Instance==this)Instance=null;}
-    public void Begin(int theme,string tier,string themeId){if(!starting)StartCoroutine(StartChallenge(theme,tier,themeId));}
-    IEnumerator StartChallenge(int theme,string tier,string themeId){
+    public void Begin(int theme,string tier,string themeId,int startStage=1){if(!starting)StartCoroutine(StartChallenge(theme,tier,themeId,startStage));}
+    IEnumerator StartChallenge(int theme,string tier,string themeId,int startStage){
         var flow=Match3DFlow.Instance;int screen=flow.ScreenVersion;starting=true;
         try{
             var account=Match3DInvitations.Instance;
@@ -49,7 +49,7 @@ public sealed class Match3DRewards : MonoBehaviour {
             if(!flow||flow.ScreenVersion!=screen)yield break;
             if(result!=null&&result.ok){
                 if(result.level==null||!Match3DModelThemes.TryGet(result.level.modelThemeId,flow.SourceEnvironmentForTheme(theme),out var profile)||result.level.tier!=tier||!result.level.IsValid(profile.prefabs.Length)){flow.Notice("每日关卡配置无效，请更新游戏或稍后重试");yield break;}
-                Match3DFlow.Instance.BeginQualified(theme,result.runId,result.rewardTier,result.ruleVersion,result.level,result.testToolsEnabled);
+                Match3DFlow.Instance.BeginQualified(theme,result.runId,result.rewardTier,result.ruleVersion,result.level,result.testToolsEnabled,startStage);
                 yield break;
             }
             Match3DFlow.Instance.Notice(result!=null&&!string.IsNullOrEmpty(result.error)?result.error:"网络暂不可用，请重试");
