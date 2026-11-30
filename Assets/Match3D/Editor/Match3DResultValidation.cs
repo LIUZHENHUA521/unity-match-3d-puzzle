@@ -9,7 +9,7 @@ using UnityEngine.UI;
 public static class Match3DResultValidation {
     const string Output="work/result-ui";
     static Match3DResultValidation(){EditorApplication.playModeStateChanged+=Changed;}
-    public static void Run(){Match3DResultBuilder.Build();Directory.CreateDirectory(Output);File.WriteAllText(Output+"/validation.txt","");SessionState.SetBool("result-ui-validation",true);EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);EditorApplication.isPlaying=true;}
+    public static void Run(){Directory.CreateDirectory(Output);File.WriteAllText(Output+"/validation.txt","");SessionState.SetBool("result-ui-validation",true);EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);EditorApplication.isPlaying=true;}
     static void Changed(PlayModeStateChange state){if(state==PlayModeStateChange.EnteredPlayMode&&SessionState.GetBool("result-ui-validation",false))new GameObject("Validation").AddComponent<BoardValidationDriver>().StartCoroutine(Check());}
     static void Assert(bool pass,string message){if(!pass)throw new Exception(message);File.AppendAllText(Output+"/validation.txt","PASS "+message+"\n");}
     static IEnumerator Check(){
@@ -22,10 +22,13 @@ public static class Match3DResultValidation {
         var scaler=canvas.gameObject.AddComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(720,1280);scaler.matchWidthOrHeight=0;canvas.gameObject.AddComponent<GraphicRaycaster>();
         foreach(bool win in new[]{false,true}){
             var view=Match3DUIView.Load(win?"ResultSuccess":"ResultFailure",canvas.transform);var skin=view.GetComponent<Match3DResultView>();int clicks=0;
-            Time.timeScale=0;skin.Configure(7,win?1:.3f,win?1:.62f,()=>clicks++,()=>clicks++,()=>clicks++);
+            Time.timeScale=0;
+            if(!win)skin.Configure(6,.62f,()=>{},()=>{},()=>{});
+            skin.Configure(7,win?1:.3f,()=>clicks++,()=>clicks++,()=>clicks++);
             Assert(!skin.contentGroup.interactable,"input disabled during entrance");yield return new WaitForSecondsRealtime(.9f);
             Assert(skin.contentGroup.interactable&&Mathf.Abs(skin.animatedContent.localScale.x-1)<.001f,"unscaled entrance animation settles");
-            Assert(Mathf.Abs(skin.fill.fillAmount-(win?1:.3f))<.001f,"real progress reaches target");Assert(skin.best.text==(win?"100%":"62%"),"best score is independent of current progress");Assert(skin.attempts.text=="今日已挑战7次","dynamic daily attempts");
+            Assert(Mathf.Abs(skin.fill.fillAmount-(win?1:.3f))<.001f,"real progress reaches target");Assert(skin.best.text==(win?"100%":"30%"),"percentage follows the current attempt");Assert(skin.attempts.text=="今日已挑战7次","dynamic daily attempts");
+            if(!win)Assert(skin.marker.Find("Round progress label").GetComponent<Text>().text=="本局进度","failure labels this attempt");
             skin.primary.onClick.Invoke();if(!win)skin.secondary.onClick.Invoke();skin.share.onClick.Invoke();Assert(clicks==(win?2:3),"buttons invoke callbacks once");
             Capture(camera,canvas,view,win?"success":"failure",720,1280);
             Capture(camera,canvas,view,win?"success-tall":"failure-tall",720,1560);

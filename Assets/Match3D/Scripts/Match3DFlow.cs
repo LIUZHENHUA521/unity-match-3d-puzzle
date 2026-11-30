@@ -555,7 +555,7 @@ public partial class Match3DFlow : MonoBehaviour {
             float best=Mathf.Max(progress,PlayerPrefs.GetFloat(key,0));PlayerPrefs.SetFloat(key,best);PlayerPrefs.Save();
             if(!(win&&Stage==2&&ShowPotCertificate())){
             var result=OpenModal(win?"ResultSuccess":"ResultFailure").GetComponent<Match3DResultView>();
-            result.Configure(PlayerPrefs.GetInt("goose.result.attempts",1),progress,best,win?(Action)Home:RetrySoloChallenge,Home,ShareResult);
+            result.Configure(PlayerPrefs.GetInt("goose.result.attempts",1),progress,win?(Action)Home:RetrySoloChallenge,Home,ShareResult);
             if(!win&&Stage==2&&dailyLevel!=null&&dailyLevel.tier=="bachelor"&&!LocalPreview)result.gameObject.AddComponent<PotMasterReplayEntry>().Configure(result);
             }
         }

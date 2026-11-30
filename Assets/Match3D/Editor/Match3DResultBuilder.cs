@@ -31,7 +31,8 @@ public static class Match3DResultBuilder {
         // Dash ends before the best label, and moves with the current result.
         for(int i=0;i<3;i++){var dash=Rect("Dash "+i,skin.marker,0,-22-i*14,4,9).gameObject.AddComponent<Image>();dash.raycastTarget=false;dash.color=Color.white;}
         Pic("Rabbit","rabbit",skin.marker,-7,30);
-        Pic("Best label","best-label",skin.marker,0,-75);
+        if(win)Pic("Best label","best-label",skin.marker,0,-75);
+        else Label("Round progress label",skin.marker,0,-75,130,32,24).text="本局进度";
         skin.best=Label("Best percentage",skin.marker,0,-110,130,44,34);skin.best.text=win?"100%":"30%";var outline=skin.best.gameObject.AddComponent<Outline>();outline.effectColor=new Color32(251,88,126,255);outline.effectDistance=new Vector2(2,-2);
         skin.primary=Button(Pic(win?"Home":"Retry",win?"home":"retry",content,0,win?-510:-380));
         skin.secondary=Button(Pic("Continue","continue",content,0,-510));skin.secondary.gameObject.SetActive(!win);

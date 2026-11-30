@@ -19,7 +19,6 @@ public sealed class PotBenefits : MonoBehaviour {
     readonly bool[] claiming=new bool[4];
     static readonly int[] ClubTasks={5,2,3,4};
     static readonly string[] ClubTitles={"游戏圈加圈","点赞帖子2次","评论帖子2次","发表帖子1次"};
-    static readonly string[] ClubCards={"club-like-row","club-like-row","club-comment-row","club-post-row"};
     int TaskAt(int row)=>club?ClubTasks[row]:row;
     static int Goal(int task)=>task==2||task==3?2:1;
     bool HasTask(int task)=>state?.progress!=null&&state.claimed!=null&&task<state.progress.Length&&task<state.claimed.Length;
@@ -86,13 +85,26 @@ public sealed class PotBenefits : MonoBehaviour {
         return content;
     }
     RectTransform ClubCard(RectTransform content,int row){
-        var card=Picture(content,"Task "+ClubTasks[row],0,row*241,592,223,ClubCards[row]).rectTransform;
+        int task=ClubTasks[row];
+        bool singleReward=task==2||task==3;
+        var background=Picture(content,"Task "+task,0,row*241,592,223);
+        var card=background.rectTransform;
+        if(singleReward){
+            background.sprite=Resources.Load<Sprite>("Match3D/PotMasterReplaySkin/pot-row");
+            string icon=task==2?"image_btn_remove":"image_btn_adsorpt";
+            var reward=Picture(card,"Reward",140,67,98,98);
+            reward.sprite=Resources.Load<Sprite>("Match3D/GameplaySkin/"+icon);
+            reward.preserveAspect=true;
+            RowText(card,"Quantity",139,165,100,40,"x1",22);
+        }else{
+            string art=task==5?"pot-club-like-row":"pot-club-post-row";
+            background.sprite=Resources.Load<Sprite>("Match3D/PotBenefits/"+art);
+            RowText(card,"First quantity",63,165,100,40,"x1",22);
+            RowText(card,"Second quantity",220,165,100,40,"x1",22);
+        }
         var title=RowText(card,"Title",30,9,202,50,ClubTitles[row],30);
         title.alignment=TextAnchor.MiddleLeft;
         counts[row]=RowText(card,"Progress",236,12,89,40,"—",25);
-        string qty=row==0?"x2":"x1";
-        RowText(card,"First quantity",63,165,100,40,qty,22);
-        RowText(card,"Second quantity",220,165,100,40,qty,22);
         return card;
     }
     void Open(bool circle){
