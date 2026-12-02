@@ -13193,8 +13193,8 @@
                                     "z": 0.0
                                 },
                                 "size": {
-                                    "x": 0.28130000829696658,
-                                    "y": 0.11955029517412186,
+                                    "x": 0.30615469813346865,
+                                    "y": 0.2943059802055359,
                                     "z": 0.4300000071525574
                                 },
                                 "radius": 0.0,
@@ -13219,7 +13219,7 @@
                         "layer": 10,
                         "colliders": [
                             {
-                                "type": "CapsuleCollider",
+                                "type": "BoxCollider",
                                 "enabled": true,
                                 "trigger": false,
                                 "hasMaterial": false,
@@ -13229,12 +13229,12 @@
                                     "z": 0.0
                                 },
                                 "size": {
-                                    "x": 0.0,
-                                    "y": 0.0,
-                                    "z": 0.0
+                                    "x": 0.15737341344356538,
+                                    "y": 0.06900585442781449,
+                                    "z": 0.06108968332409859
                                 },
-                                "radius": 0.02490781806409359,
-                                "height": 0.0947660356760025,
+                                "radius": 0.0,
+                                "height": 0.0,
                                 "direction": 0,
                                 "material": {
                                     "m_Name": "",
@@ -13269,81 +13269,9 @@
                                     "y": 0.0,
                                     "z": 0.0
                                 },
-                                "radius": 0.06575335562229157,
-                                "height": 0.16748172044754029,
-                                "direction": 0,
-                                "material": {
-                                    "m_Name": "",
-                                    "dynamicFriction": 0.0,
-                                    "staticFriction": 0.0,
-                                    "bounciness": 0.0,
-                                    "frictionCombine": 0,
-                                    "bounceCombine": 0
-                                }
-                            }
-                        ]
-                    },
-                    {
-                        "indices": [
-                            2,
-                            2
-                        ],
-                        "layer": 10,
-                        "colliders": [
-                            {
-                                "type": "BoxCollider",
-                                "enabled": true,
-                                "trigger": false,
-                                "hasMaterial": false,
-                                "center": {
-                                    "x": 0.0,
-                                    "y": 0.0,
-                                    "z": 0.0
-                                },
-                                "size": {
-                                    "x": 0.16973233222961427,
-                                    "y": 0.08694019913673401,
-                                    "z": 0.03571576252579689
-                                },
-                                "radius": 0.0,
-                                "height": 0.0,
-                                "direction": 0,
-                                "material": {
-                                    "m_Name": "",
-                                    "dynamicFriction": 0.0,
-                                    "staticFriction": 0.0,
-                                    "bounciness": 0.0,
-                                    "frictionCombine": 0,
-                                    "bounceCombine": 0
-                                }
-                            }
-                        ]
-                    },
-                    {
-                        "indices": [
-                            2,
-                            3
-                        ],
-                        "layer": 10,
-                        "colliders": [
-                            {
-                                "type": "BoxCollider",
-                                "enabled": true,
-                                "trigger": false,
-                                "hasMaterial": false,
-                                "center": {
-                                    "x": 0.0,
-                                    "y": 0.0,
-                                    "z": 0.0
-                                },
-                                "size": {
-                                    "x": 0.2682904899120331,
-                                    "y": 0.16505500674247743,
-                                    "z": 0.03517243638634682
-                                },
-                                "radius": 0.0,
-                                "height": 0.0,
-                                "direction": 0,
+                                "radius": 0.15979324281215669,
+                                "height": 0.35264068841934206,
+                                "direction": 2,
                                 "material": {
                                     "m_Name": "",
                                     "dynamicFriction": 0.0,
@@ -15173,9 +15101,9 @@
                                     "z": 0.0
                                 },
                                 "size": {
-                                    "x": 0.2088874727487564,
-                                    "y": 0.09980583190917969,
-                                    "z": 0.4300000071525574
+                                    "x": 0.18733493983745576,
+                                    "y": 0.12833575904369355,
+                                    "z": 0.429999977350235
                                 },
                                 "radius": 0.0,
                                 "height": 0.0,
@@ -15213,188 +15141,8 @@
                                     "y": 0.0,
                                     "z": 0.0
                                 },
-                                "radius": 0.03674516826868057,
-                                "height": 0.23832069337368012,
-                                "direction": 0,
-                                "material": {
-                                    "m_Name": "",
-                                    "dynamicFriction": 0.0,
-                                    "staticFriction": 0.0,
-                                    "bounciness": 0.0,
-                                    "frictionCombine": 0,
-                                    "bounceCombine": 0
-                                }
-                            }
-                        ]
-                    },
-                    {
-                        "indices": [
-                            2,
-                            1
-                        ],
-                        "layer": 10,
-                        "colliders": [
-                            {
-                                "type": "BoxCollider",
-                                "enabled": true,
-                                "trigger": false,
-                                "hasMaterial": false,
-                                "center": {
-                                    "x": 0.0,
-                                    "y": 0.0,
-                                    "z": 0.0
-                                },
-                                "size": {
-                                    "x": 0.1906021237373352,
-                                    "y": 0.06638167798519135,
-                                    "z": 0.01386007945984602
-                                },
-                                "radius": 0.0,
-                                "height": 0.0,
-                                "direction": 0,
-                                "material": {
-                                    "m_Name": "",
-                                    "dynamicFriction": 0.0,
-                                    "staticFriction": 0.0,
-                                    "bounciness": 0.0,
-                                    "frictionCombine": 0,
-                                    "bounceCombine": 0
-                                }
-                            }
-                        ]
-                    },
-                    {
-                        "indices": [
-                            2,
-                            2
-                        ],
-                        "layer": 10,
-                        "colliders": [
-                            {
-                                "type": "BoxCollider",
-                                "enabled": true,
-                                "trigger": false,
-                                "hasMaterial": false,
-                                "center": {
-                                    "x": 0.0,
-                                    "y": 0.0,
-                                    "z": 0.0
-                                },
-                                "size": {
-                                    "x": 0.2332562655210495,
-                                    "y": 0.0676383227109909,
-                                    "z": 0.03365641459822655
-                                },
-                                "radius": 0.0,
-                                "height": 0.0,
-                                "direction": 0,
-                                "material": {
-                                    "m_Name": "",
-                                    "dynamicFriction": 0.0,
-                                    "staticFriction": 0.0,
-                                    "bounciness": 0.0,
-                                    "frictionCombine": 0,
-                                    "bounceCombine": 0
-                                }
-                            }
-                        ]
-                    },
-                    {
-                        "indices": [
-                            2,
-                            3
-                        ],
-                        "layer": 10,
-                        "colliders": [
-                            {
-                                "type": "BoxCollider",
-                                "enabled": true,
-                                "trigger": false,
-                                "hasMaterial": false,
-                                "center": {
-                                    "x": 0.0,
-                                    "y": 0.0,
-                                    "z": 0.0
-                                },
-                                "size": {
-                                    "x": 0.12767943739891053,
-                                    "y": 0.06360435485839844,
-                                    "z": 0.01361915748566389
-                                },
-                                "radius": 0.0,
-                                "height": 0.0,
-                                "direction": 0,
-                                "material": {
-                                    "m_Name": "",
-                                    "dynamicFriction": 0.0,
-                                    "staticFriction": 0.0,
-                                    "bounciness": 0.0,
-                                    "frictionCombine": 0,
-                                    "bounceCombine": 0
-                                }
-                            }
-                        ]
-                    },
-                    {
-                        "indices": [
-                            2,
-                            4
-                        ],
-                        "layer": 10,
-                        "colliders": [
-                            {
-                                "type": "BoxCollider",
-                                "enabled": true,
-                                "trigger": false,
-                                "hasMaterial": false,
-                                "center": {
-                                    "x": 0.0,
-                                    "y": 0.0,
-                                    "z": 0.0
-                                },
-                                "size": {
-                                    "x": 0.06523191928863526,
-                                    "y": 0.0582755021750927,
-                                    "z": 0.07519061863422394
-                                },
-                                "radius": 0.0,
-                                "height": 0.0,
-                                "direction": 0,
-                                "material": {
-                                    "m_Name": "",
-                                    "dynamicFriction": 0.0,
-                                    "staticFriction": 0.0,
-                                    "bounciness": 0.0,
-                                    "frictionCombine": 0,
-                                    "bounceCombine": 0
-                                }
-                            }
-                        ]
-                    },
-                    {
-                        "indices": [
-                            2,
-                            5
-                        ],
-                        "layer": 10,
-                        "colliders": [
-                            {
-                                "type": "BoxCollider",
-                                "enabled": true,
-                                "trigger": false,
-                                "hasMaterial": false,
-                                "center": {
-                                    "x": 0.0,
-                                    "y": 0.0,
-                                    "z": 0.0
-                                },
-                                "size": {
-                                    "x": 0.10037410259246826,
-                                    "y": 0.06753822416067124,
-                                    "z": 0.02023966796696186
-                                },
-                                "radius": 0.0,
-                                "height": 0.0,
+                                "radius": 0.06503206491470337,
+                                "height": 0.453050434589386,
                                 "direction": 0,
                                 "material": {
                                     "m_Name": "",
@@ -15857,9 +15605,9 @@
                                     "z": 0.0
                                 },
                                 "size": {
-                                    "x": 0.17067600786685944,
-                                    "y": 0.053593844175338748,
-                                    "z": 0.4300000071525574
+                                    "x": 0.1784861534833908,
+                                    "y": 0.10066214948892594,
+                                    "z": 0.43000003695487978
                                 },
                                 "radius": 0.0,
                                 "height": 0.0,
@@ -15883,42 +15631,6 @@
                         "layer": 10,
                         "colliders": [
                             {
-                                "type": "BoxCollider",
-                                "enabled": true,
-                                "trigger": false,
-                                "hasMaterial": false,
-                                "center": {
-                                    "x": 0.0,
-                                    "y": 0.0,
-                                    "z": 0.0
-                                },
-                                "size": {
-                                    "x": 0.09419119358062744,
-                                    "y": 0.07054035365581513,
-                                    "z": 0.055108584463596347
-                                },
-                                "radius": 0.0,
-                                "height": 0.0,
-                                "direction": 0,
-                                "material": {
-                                    "m_Name": "",
-                                    "dynamicFriction": 0.0,
-                                    "staticFriction": 0.0,
-                                    "bounciness": 0.0,
-                                    "frictionCombine": 0,
-                                    "bounceCombine": 0
-                                }
-                            }
-                        ]
-                    },
-                    {
-                        "indices": [
-                            2,
-                            1
-                        ],
-                        "layer": 10,
-                        "colliders": [
-                            {
                                 "type": "CapsuleCollider",
                                 "enabled": true,
                                 "trigger": false,
@@ -15933,80 +15645,8 @@
                                     "y": 0.0,
                                     "z": 0.0
                                 },
-                                "radius": 0.02686469256877899,
-                                "height": 0.24515250325202943,
-                                "direction": 0,
-                                "material": {
-                                    "m_Name": "",
-                                    "dynamicFriction": 0.0,
-                                    "staticFriction": 0.0,
-                                    "bounciness": 0.0,
-                                    "frictionCombine": 0,
-                                    "bounceCombine": 0
-                                }
-                            }
-                        ]
-                    },
-                    {
-                        "indices": [
-                            2,
-                            2
-                        ],
-                        "layer": 10,
-                        "colliders": [
-                            {
-                                "type": "BoxCollider",
-                                "enabled": true,
-                                "trigger": false,
-                                "hasMaterial": false,
-                                "center": {
-                                    "x": 0.0,
-                                    "y": 0.0,
-                                    "z": 0.0
-                                },
-                                "size": {
-                                    "x": 0.07520116865634918,
-                                    "y": 0.04033080115914345,
-                                    "z": 0.14551913738250733
-                                },
-                                "radius": 0.0,
-                                "height": 0.0,
-                                "direction": 0,
-                                "material": {
-                                    "m_Name": "",
-                                    "dynamicFriction": 0.0,
-                                    "staticFriction": 0.0,
-                                    "bounciness": 0.0,
-                                    "frictionCombine": 0,
-                                    "bounceCombine": 0
-                                }
-                            }
-                        ]
-                    },
-                    {
-                        "indices": [
-                            2,
-                            3
-                        ],
-                        "layer": 10,
-                        "colliders": [
-                            {
-                                "type": "BoxCollider",
-                                "enabled": true,
-                                "trigger": false,
-                                "hasMaterial": false,
-                                "center": {
-                                    "x": 0.0,
-                                    "y": 0.0,
-                                    "z": 0.0
-                                },
-                                "size": {
-                                    "x": 0.13609322905540467,
-                                    "y": 0.038522299379110339,
-                                    "z": 0.017382176592946054
-                                },
-                                "radius": 0.0,
-                                "height": 0.0,
+                                "radius": 0.05118141323328018,
+                                "height": 0.49093377590179446,
                                 "direction": 0,
                                 "material": {
                                     "m_Name": "",
@@ -16343,8 +15983,8 @@
                                     "z": 0.0
                                 },
                                 "size": {
-                                    "x": 0.2593938708305359,
-                                    "y": 0.1999543458223343,
+                                    "x": 0.42762893438339236,
+                                    "y": 0.33401986956596377,
                                     "z": 0.4300000071525574
                                 },
                                 "radius": 0.0,
@@ -16369,42 +16009,6 @@
                         "layer": 10,
                         "colliders": [
                             {
-                                "type": "BoxCollider",
-                                "enabled": true,
-                                "trigger": false,
-                                "hasMaterial": false,
-                                "center": {
-                                    "x": 0.0,
-                                    "y": 0.0,
-                                    "z": 0.0
-                                },
-                                "size": {
-                                    "x": 0.14769460260868073,
-                                    "y": 0.07222576439380646,
-                                    "z": 0.0672888457775116
-                                },
-                                "radius": 0.0,
-                                "height": 0.0,
-                                "direction": 0,
-                                "material": {
-                                    "m_Name": "",
-                                    "dynamicFriction": 0.0,
-                                    "staticFriction": 0.0,
-                                    "bounciness": 0.0,
-                                    "frictionCombine": 0,
-                                    "bounceCombine": 0
-                                }
-                            }
-                        ]
-                    },
-                    {
-                        "indices": [
-                            2,
-                            1
-                        ],
-                        "layer": 10,
-                        "colliders": [
-                            {
                                 "type": "CapsuleCollider",
                                 "enabled": true,
                                 "trigger": false,
@@ -16419,153 +16023,9 @@
                                     "y": 0.0,
                                     "z": 0.0
                                 },
-                                "radius": 0.09239890426397324,
-                                "height": 0.18481680750846864,
-                                "direction": 2,
-                                "material": {
-                                    "m_Name": "",
-                                    "dynamicFriction": 0.0,
-                                    "staticFriction": 0.0,
-                                    "bounciness": 0.0,
-                                    "frictionCombine": 0,
-                                    "bounceCombine": 0
-                                }
-                            }
-                        ]
-                    },
-                    {
-                        "indices": [
-                            2,
-                            2
-                        ],
-                        "layer": 10,
-                        "colliders": [
-                            {
-                                "type": "BoxCollider",
-                                "enabled": true,
-                                "trigger": false,
-                                "hasMaterial": false,
-                                "center": {
-                                    "x": 0.0,
-                                    "y": 0.0,
-                                    "z": 0.0
-                                },
-                                "size": {
-                                    "x": 0.07602012902498245,
-                                    "y": 0.058921750634908679,
-                                    "z": 0.07498075067996979
-                                },
-                                "radius": 0.0,
-                                "height": 0.0,
-                                "direction": 0,
-                                "material": {
-                                    "m_Name": "",
-                                    "dynamicFriction": 0.0,
-                                    "staticFriction": 0.0,
-                                    "bounciness": 0.0,
-                                    "frictionCombine": 0,
-                                    "bounceCombine": 0
-                                }
-                            }
-                        ]
-                    },
-                    {
-                        "indices": [
-                            2,
-                            3
-                        ],
-                        "layer": 10,
-                        "colliders": [
-                            {
-                                "type": "BoxCollider",
-                                "enabled": true,
-                                "trigger": false,
-                                "hasMaterial": false,
-                                "center": {
-                                    "x": 0.0,
-                                    "y": 0.0,
-                                    "z": 0.0
-                                },
-                                "size": {
-                                    "x": 0.07498615980148316,
-                                    "y": 0.09946385025978089,
-                                    "z": 0.20772473514080048
-                                },
-                                "radius": 0.0,
-                                "height": 0.0,
-                                "direction": 0,
-                                "material": {
-                                    "m_Name": "",
-                                    "dynamicFriction": 0.0,
-                                    "staticFriction": 0.0,
-                                    "bounciness": 0.0,
-                                    "frictionCombine": 0,
-                                    "bounceCombine": 0
-                                }
-                            }
-                        ]
-                    },
-                    {
-                        "indices": [
-                            2,
-                            4
-                        ],
-                        "layer": 10,
-                        "colliders": [
-                            {
-                                "type": "BoxCollider",
-                                "enabled": true,
-                                "trigger": false,
-                                "hasMaterial": false,
-                                "center": {
-                                    "x": 0.0,
-                                    "y": 0.0,
-                                    "z": 0.0
-                                },
-                                "size": {
-                                    "x": 0.08721719682216644,
-                                    "y": 0.10127034783363342,
-                                    "z": 0.22690296173095704
-                                },
-                                "radius": 0.0,
-                                "height": 0.0,
-                                "direction": 0,
-                                "material": {
-                                    "m_Name": "",
-                                    "dynamicFriction": 0.0,
-                                    "staticFriction": 0.0,
-                                    "bounciness": 0.0,
-                                    "frictionCombine": 0,
-                                    "bounceCombine": 0
-                                }
-                            }
-                        ]
-                    },
-                    {
-                        "indices": [
-                            2,
-                            5
-                        ],
-                        "layer": 10,
-                        "colliders": [
-                            {
-                                "type": "BoxCollider",
-                                "enabled": true,
-                                "trigger": false,
-                                "hasMaterial": false,
-                                "center": {
-                                    "x": 0.0,
-                                    "y": 0.0,
-                                    "z": 0.0
-                                },
-                                "size": {
-                                    "x": 0.08721718937158585,
-                                    "y": 0.13535073399543763,
-                                    "z": 0.23644575476646424
-                                },
-                                "radius": 0.0,
-                                "height": 0.0,
-                                "direction": 0,
+                                "radius": 0.21813006699085236,
+                                "height": 0.4374900460243225,
+                                "direction": 1,
                                 "material": {
                                     "m_Name": "",
                                     "dynamicFriction": 0.0,
@@ -17954,9 +17414,9 @@
                                     "z": 0.0
                                 },
                                 "size": {
-                                    "x": 0.28805387020111086,
-                                    "y": 0.13427366316318513,
-                                    "z": 0.4300000071525574
+                                    "x": 0.3430638611316681,
+                                    "y": 0.34244462847709658,
+                                    "z": 0.429999977350235
                                 },
                                 "radius": 0.0,
                                 "height": 0.0,
@@ -17980,7 +17440,7 @@
                         "layer": 10,
                         "colliders": [
                             {
-                                "type": "BoxCollider",
+                                "type": "CapsuleCollider",
                                 "enabled": true,
                                 "trigger": false,
                                 "hasMaterial": false,
@@ -17990,12 +17450,12 @@
                                     "z": 0.0
                                 },
                                 "size": {
-                                    "x": 0.1798313856124878,
-                                    "y": 0.07153104245662689,
-                                    "z": 0.03524002060294151
+                                    "x": 0.0,
+                                    "y": 0.0,
+                                    "z": 0.0
                                 },
-                                "radius": 0.0,
-                                "height": 0.0,
+                                "radius": 0.035585496574640277,
+                                "height": 0.16628026962280274,
                                 "direction": 0,
                                 "material": {
                                     "m_Name": "",
@@ -18016,78 +17476,6 @@
                         "layer": 10,
                         "colliders": [
                             {
-                                "type": "BoxCollider",
-                                "enabled": true,
-                                "trigger": false,
-                                "hasMaterial": false,
-                                "center": {
-                                    "x": 0.0,
-                                    "y": 0.0,
-                                    "z": 0.0
-                                },
-                                "size": {
-                                    "x": 0.27180999517440798,
-                                    "y": 0.16510573029518128,
-                                    "z": 0.0345359742641449
-                                },
-                                "radius": 0.0,
-                                "height": 0.0,
-                                "direction": 0,
-                                "material": {
-                                    "m_Name": "",
-                                    "dynamicFriction": 0.0,
-                                    "staticFriction": 0.0,
-                                    "bounciness": 0.0,
-                                    "frictionCombine": 0,
-                                    "bounceCombine": 0
-                                }
-                            }
-                        ]
-                    },
-                    {
-                        "indices": [
-                            2,
-                            2
-                        ],
-                        "layer": 10,
-                        "colliders": [
-                            {
-                                "type": "BoxCollider",
-                                "enabled": true,
-                                "trigger": false,
-                                "hasMaterial": false,
-                                "center": {
-                                    "x": 0.0,
-                                    "y": 0.0,
-                                    "z": 0.0
-                                },
-                                "size": {
-                                    "x": 0.07953017950057984,
-                                    "y": 0.05426603928208351,
-                                    "z": 0.05415765568614006
-                                },
-                                "radius": 0.0,
-                                "height": 0.0,
-                                "direction": 0,
-                                "material": {
-                                    "m_Name": "",
-                                    "dynamicFriction": 0.0,
-                                    "staticFriction": 0.0,
-                                    "bounciness": 0.0,
-                                    "frictionCombine": 0,
-                                    "bounceCombine": 0
-                                }
-                            }
-                        ]
-                    },
-                    {
-                        "indices": [
-                            2,
-                            3
-                        ],
-                        "layer": 10,
-                        "colliders": [
-                            {
                                 "type": "CapsuleCollider",
                                 "enabled": true,
                                 "trigger": false,
@@ -18102,45 +17490,9 @@
                                     "y": 0.0,
                                     "z": 0.0
                                 },
-                                "radius": 0.07266883552074433,
-                                "height": 0.14533767104148866,
+                                "radius": 0.18409058451652528,
+                                "height": 0.38419970870018008,
                                 "direction": 2,
-                                "material": {
-                                    "m_Name": "",
-                                    "dynamicFriction": 0.0,
-                                    "staticFriction": 0.0,
-                                    "bounciness": 0.0,
-                                    "frictionCombine": 0,
-                                    "bounceCombine": 0
-                                }
-                            }
-                        ]
-                    },
-                    {
-                        "indices": [
-                            2,
-                            4
-                        ],
-                        "layer": 10,
-                        "colliders": [
-                            {
-                                "type": "BoxCollider",
-                                "enabled": true,
-                                "trigger": false,
-                                "hasMaterial": false,
-                                "center": {
-                                    "x": 0.0,
-                                    "y": 0.0,
-                                    "z": 0.0
-                                },
-                                "size": {
-                                    "x": 0.05785058066248894,
-                                    "y": 0.05414972081780434,
-                                    "z": 0.026547448709607126
-                                },
-                                "radius": 0.0,
-                                "height": 0.0,
-                                "direction": 0,
                                 "material": {
                                     "m_Name": "",
                                     "dynamicFriction": 0.0,
@@ -18369,8 +17721,8 @@
                                 },
                                 "size": {
                                     "x": 0.429999977350235,
-                                    "y": 0.02368384227156639,
-                                    "z": 0.3398278057575226
+                                    "y": 0.02540760301053524,
+                                    "z": 0.15414665639400483
                                 },
                                 "radius": 0.0,
                                 "height": 0.0,
@@ -18404,9 +17756,9 @@
                                     "z": 0.0
                                 },
                                 "size": {
-                                    "x": 0.13934208452701569,
-                                    "y": 0.015060062520205975,
-                                    "z": 0.08685168623924256
+                                    "x": 0.08744345605373383,
+                                    "y": 0.05149257555603981,
+                                    "z": 0.0020085154101252558
                                 },
                                 "radius": 0.0,
                                 "height": 0.0,
@@ -18440,9 +17792,9 @@
                                     "z": 0.0
                                 },
                                 "size": {
-                                    "x": 0.2249782234430313,
-                                    "y": 0.15739133954048158,
-                                    "z": 0.0152285723015666
+                                    "x": 0.08479069918394089,
+                                    "y": 0.09714621305465698,
+                                    "z": 0.004587135277688503
                                 },
                                 "radius": 0.0,
                                 "height": 0.0,
@@ -18476,9 +17828,9 @@
                                     "z": 0.0
                                 },
                                 "size": {
-                                    "x": 0.2643306255340576,
-                                    "y": 0.05439682677388191,
-                                    "z": 0.013786924071609974
+                                    "x": 0.06610000133514404,
+                                    "y": 0.007868415676057339,
+                                    "z": 0.09805507957935333
                                 },
                                 "radius": 0.0,
                                 "height": 0.0,
@@ -18512,9 +17864,9 @@
                                     "z": 0.0
                                 },
                                 "size": {
-                                    "x": 0.1993608921766281,
-                                    "y": 0.12316073477268219,
-                                    "z": 0.015363718383014202
+                                    "x": 0.10529908537864685,
+                                    "y": 0.07407352328300476,
+                                    "z": 0.0037881461903452875
                                 },
                                 "radius": 0.0,
                                 "height": 0.0,
@@ -18548,9 +17900,9 @@
                                     "z": 0.0
                                 },
                                 "size": {
-                                    "x": 0.09199297428131104,
-                                    "y": 0.009596813470125199,
-                                    "z": 0.0863533616065979
+                                    "x": 0.09113143384456635,
+                                    "y": 0.07187768816947937,
+                                    "z": 0.003003152087330818
                                 },
                                 "radius": 0.0,
                                 "height": 0.0,
@@ -18584,9 +17936,9 @@
                                     "z": 0.0
                                 },
                                 "size": {
-                                    "x": 0.12452536821365357,
-                                    "y": 0.08180530369281769,
-                                    "z": 0.01136708166450262
+                                    "x": 0.09313537180423737,
+                                    "y": 0.07134933769702912,
+                                    "z": 0.0022080643102526666
                                 },
                                 "radius": 0.0,
                                 "height": 0.0,
@@ -18620,9 +17972,9 @@
                                     "z": 0.0
                                 },
                                 "size": {
-                                    "x": 0.12408757209777832,
-                                    "y": 0.0806339681148529,
-                                    "z": 0.012141252867877484
+                                    "x": 0.09130869805812836,
+                                    "y": 0.0538504458963871,
+                                    "z": 0.0022057993337512018
                                 },
                                 "radius": 0.0,
                                 "height": 0.0,
@@ -18656,9 +18008,9 @@
                                     "z": 0.0
                                 },
                                 "size": {
-                                    "x": 0.12876585125923158,
-                                    "y": 0.07805589586496353,
-                                    "z": 0.00549547653645277
+                                    "x": 0.0860309898853302,
+                                    "y": 0.04988696053624153,
+                                    "z": 0.0020000000949949028
                                 },
                                 "radius": 0.0,
                                 "height": 0.0,
@@ -22662,8 +22014,8 @@
                                 },
                                 "size": {
                                     "x": 0.4300000071525574,
-                                    "y": 0.038811445236206058,
-                                    "z": 0.11624319851398468
+                                    "y": 0.11617191880941391,
+                                    "z": 0.1764625757932663
                                 },
                                 "radius": 0.0,
                                 "height": 0.0,
@@ -22687,7 +22039,7 @@
                         "layer": 10,
                         "colliders": [
                             {
-                                "type": "BoxCollider",
+                                "type": "CapsuleCollider",
                                 "enabled": true,
                                 "trigger": false,
                                 "hasMaterial": false,
@@ -22697,192 +22049,12 @@
                                     "z": 0.0
                                 },
                                 "size": {
-                                    "x": 0.07506366819143295,
-                                    "y": 0.04041144624352455,
-                                    "z": 0.04023754224181175
-                                },
-                                "radius": 0.0,
-                                "height": 0.0,
-                                "direction": 0,
-                                "material": {
-                                    "m_Name": "",
-                                    "dynamicFriction": 0.0,
-                                    "staticFriction": 0.0,
-                                    "bounciness": 0.0,
-                                    "frictionCombine": 0,
-                                    "bounceCombine": 0
-                                }
-                            }
-                        ]
-                    },
-                    {
-                        "indices": [
-                            2,
-                            1
-                        ],
-                        "layer": 10,
-                        "colliders": [
-                            {
-                                "type": "BoxCollider",
-                                "enabled": true,
-                                "trigger": false,
-                                "hasMaterial": false,
-                                "center": {
                                     "x": 0.0,
                                     "y": 0.0,
                                     "z": 0.0
                                 },
-                                "size": {
-                                    "x": 0.04023754224181175,
-                                    "y": 0.04041144624352455,
-                                    "z": 0.04722962900996208
-                                },
-                                "radius": 0.0,
-                                "height": 0.0,
-                                "direction": 0,
-                                "material": {
-                                    "m_Name": "",
-                                    "dynamicFriction": 0.0,
-                                    "staticFriction": 0.0,
-                                    "bounciness": 0.0,
-                                    "frictionCombine": 0,
-                                    "bounceCombine": 0
-                                }
-                            }
-                        ]
-                    },
-                    {
-                        "indices": [
-                            2,
-                            2
-                        ],
-                        "layer": 10,
-                        "colliders": [
-                            {
-                                "type": "BoxCollider",
-                                "enabled": true,
-                                "trigger": false,
-                                "hasMaterial": false,
-                                "center": {
-                                    "x": 0.0,
-                                    "y": 0.0,
-                                    "z": 0.0
-                                },
-                                "size": {
-                                    "x": 0.05082748830318451,
-                                    "y": 0.04041144624352455,
-                                    "z": 0.05036608502268791
-                                },
-                                "radius": 0.0,
-                                "height": 0.0,
-                                "direction": 0,
-                                "material": {
-                                    "m_Name": "",
-                                    "dynamicFriction": 0.0,
-                                    "staticFriction": 0.0,
-                                    "bounciness": 0.0,
-                                    "frictionCombine": 0,
-                                    "bounceCombine": 0
-                                }
-                            }
-                        ]
-                    },
-                    {
-                        "indices": [
-                            2,
-                            3
-                        ],
-                        "layer": 10,
-                        "colliders": [
-                            {
-                                "type": "BoxCollider",
-                                "enabled": true,
-                                "trigger": false,
-                                "hasMaterial": false,
-                                "center": {
-                                    "x": 0.0,
-                                    "y": 0.0,
-                                    "z": 0.0
-                                },
-                                "size": {
-                                    "x": 0.21518251299858094,
-                                    "y": 0.04041144624352455,
-                                    "z": 0.05972161516547203
-                                },
-                                "radius": 0.0,
-                                "height": 0.0,
-                                "direction": 0,
-                                "material": {
-                                    "m_Name": "",
-                                    "dynamicFriction": 0.0,
-                                    "staticFriction": 0.0,
-                                    "bounciness": 0.0,
-                                    "frictionCombine": 0,
-                                    "bounceCombine": 0
-                                }
-                            }
-                        ]
-                    },
-                    {
-                        "indices": [
-                            2,
-                            4
-                        ],
-                        "layer": 10,
-                        "colliders": [
-                            {
-                                "type": "BoxCollider",
-                                "enabled": true,
-                                "trigger": false,
-                                "hasMaterial": false,
-                                "center": {
-                                    "x": 0.0,
-                                    "y": 0.0,
-                                    "z": 0.0
-                                },
-                                "size": {
-                                    "x": 0.08203504234552384,
-                                    "y": 0.04041144624352455,
-                                    "z": 0.026956874877214433
-                                },
-                                "radius": 0.0,
-                                "height": 0.0,
-                                "direction": 0,
-                                "material": {
-                                    "m_Name": "",
-                                    "dynamicFriction": 0.0,
-                                    "staticFriction": 0.0,
-                                    "bounciness": 0.0,
-                                    "frictionCombine": 0,
-                                    "bounceCombine": 0
-                                }
-                            }
-                        ]
-                    },
-                    {
-                        "indices": [
-                            2,
-                            5
-                        ],
-                        "layer": 10,
-                        "colliders": [
-                            {
-                                "type": "BoxCollider",
-                                "enabled": true,
-                                "trigger": false,
-                                "hasMaterial": false,
-                                "center": {
-                                    "x": 0.0,
-                                    "y": 0.0,
-                                    "z": 0.0
-                                },
-                                "size": {
-                                    "x": 0.20997850596904756,
-                                    "y": 0.04041144624352455,
-                                    "z": 0.05972161144018173
-                                },
-                                "radius": 0.0,
-                                "height": 0.0,
+                                "radius": 0.07001246511936188,
+                                "height": 0.45985695719718935,
                                 "direction": 0,
                                 "material": {
                                     "m_Name": "",
@@ -24290,7 +23462,7 @@
                                     "z": 0.0
                                 },
                                 "size": {
-                                    "x": 0.32097306847572329,
+                                    "x": 0.19067440927028657,
                                     "y": 0.13972270488739015,
                                     "z": 0.4300000071525574
                                 },
@@ -24316,7 +23488,7 @@
                         "layer": 10,
                         "colliders": [
                             {
-                                "type": "BoxCollider",
+                                "type": "CapsuleCollider",
                                 "enabled": true,
                                 "trigger": false,
                                 "hasMaterial": false,
@@ -24326,84 +23498,12 @@
                                     "z": 0.0
                                 },
                                 "size": {
-                                    "x": 0.43823114037513735,
-                                    "y": 0.14231470227241517,
-                                    "z": 0.09940589964389801
-                                },
-                                "radius": 0.0,
-                                "height": 0.0,
-                                "direction": 0,
-                                "material": {
-                                    "m_Name": "",
-                                    "dynamicFriction": 0.0,
-                                    "staticFriction": 0.0,
-                                    "bounciness": 0.0,
-                                    "frictionCombine": 0,
-                                    "bounceCombine": 0
-                                }
-                            }
-                        ]
-                    },
-                    {
-                        "indices": [
-                            2,
-                            1
-                        ],
-                        "layer": 10,
-                        "colliders": [
-                            {
-                                "type": "BoxCollider",
-                                "enabled": true,
-                                "trigger": false,
-                                "hasMaterial": false,
-                                "center": {
                                     "x": 0.0,
                                     "y": 0.0,
                                     "z": 0.0
                                 },
-                                "size": {
-                                    "x": 0.30262455344200137,
-                                    "y": 0.022558407858014108,
-                                    "z": 0.34992465376853945
-                                },
-                                "radius": 0.0,
-                                "height": 0.0,
-                                "direction": 0,
-                                "material": {
-                                    "m_Name": "",
-                                    "dynamicFriction": 0.0,
-                                    "staticFriction": 0.0,
-                                    "bounciness": 0.0,
-                                    "frictionCombine": 0,
-                                    "bounceCombine": 0
-                                }
-                            }
-                        ]
-                    },
-                    {
-                        "indices": [
-                            2,
-                            2
-                        ],
-                        "layer": 10,
-                        "colliders": [
-                            {
-                                "type": "BoxCollider",
-                                "enabled": true,
-                                "trigger": false,
-                                "hasMaterial": false,
-                                "center": {
-                                    "x": 0.0,
-                                    "y": 0.0,
-                                    "z": 0.0
-                                },
-                                "size": {
-                                    "x": 0.36837148666381838,
-                                    "y": 0.11850017309188843,
-                                    "z": 0.023170819506049157
-                                },
-                                "radius": 0.0,
-                                "height": 0.0,
+                                "radius": 0.0707312598824501,
+                                "height": 0.4408555030822754,
                                 "direction": 0,
                                 "material": {
                                     "m_Name": "",
@@ -24461,8 +23561,8 @@
                                     "z": 0.0
                                 },
                                 "size": {
-                                    "x": 0.38203194737434389,
-                                    "y": 0.35576388239860537,
+                                    "x": 0.29054054617881777,
+                                    "y": 0.1720000058412552,
                                     "z": 0.4300000071525574
                                 },
                                 "radius": 0.0,
@@ -24497,8 +23597,8 @@
                                     "z": 0.0
                                 },
                                 "size": {
-                                    "x": 0.34161195158958437,
-                                    "y": 0.17948192358016969,
+                                    "x": 0.29214051365852358,
+                                    "y": 0.08760000020265579,
                                     "z": 0.43160000443458559
                                 },
                                 "radius": 0.0,
@@ -24533,9 +23633,45 @@
                                     "z": 0.0
                                 },
                                 "size": {
-                                    "x": 0.43168774247169497,
-                                    "y": 0.18691766262054444,
-                                    "z": 0.026159198954701425
+                                    "x": 0.11127275228500366,
+                                    "y": 0.08760000020265579,
+                                    "z": 0.38369980454444888
+                                },
+                                "radius": 0.0,
+                                "height": 0.0,
+                                "direction": 0,
+                                "material": {
+                                    "m_Name": "",
+                                    "dynamicFriction": 0.0,
+                                    "staticFriction": 0.0,
+                                    "bounciness": 0.0,
+                                    "frictionCombine": 0,
+                                    "bounceCombine": 0
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "indices": [
+                            2,
+                            2
+                        ],
+                        "layer": 10,
+                        "colliders": [
+                            {
+                                "type": "BoxCollider",
+                                "enabled": true,
+                                "trigger": false,
+                                "hasMaterial": false,
+                                "center": {
+                                    "x": 0.0,
+                                    "y": 0.0,
+                                    "z": 0.0
+                                },
+                                "size": {
+                                    "x": 0.11340297758579254,
+                                    "y": 0.08760000020265579,
+                                    "z": 0.37839627265930178
                                 },
                                 "radius": 0.0,
                                 "height": 0.0,
@@ -24767,9 +23903,9 @@
                                     "z": 0.0
                                 },
                                 "size": {
-                                    "x": 0.429999977350235,
-                                    "y": 0.3054148852825165,
-                                    "z": 0.34081560373306277
+                                    "x": 0.29302892088890078,
+                                    "y": 0.4300000071525574,
+                                    "z": 0.33836066722869875
                                 },
                                 "radius": 0.0,
                                 "height": 0.0,
@@ -24793,7 +23929,7 @@
                         "layer": 10,
                         "colliders": [
                             {
-                                "type": "CapsuleCollider",
+                                "type": "BoxCollider",
                                 "enabled": true,
                                 "trigger": false,
                                 "hasMaterial": false,
@@ -24803,12 +23939,12 @@
                                     "z": 0.0
                                 },
                                 "size": {
-                                    "x": 0.0,
-                                    "y": 0.0,
-                                    "z": 0.0
+                                    "x": 0.04555434361100197,
+                                    "y": 0.43160000443458559,
+                                    "z": 0.22153446078300477
                                 },
-                                "radius": 0.03838856518268585,
-                                "height": 0.3829779624938965,
+                                "radius": 0.0,
+                                "height": 0.0,
                                 "direction": 0,
                                 "material": {
                                     "m_Name": "",
@@ -24839,9 +23975,81 @@
                                     "z": 0.0
                                 },
                                 "size": {
-                                    "x": 0.20972880721092225,
-                                    "y": 0.3070148527622223,
-                                    "z": 0.24192646145820619
+                                    "x": 0.04555434361100197,
+                                    "y": 0.43160000443458559,
+                                    "z": 0.2722885310649872
+                                },
+                                "radius": 0.0,
+                                "height": 0.0,
+                                "direction": 0,
+                                "material": {
+                                    "m_Name": "",
+                                    "dynamicFriction": 0.0,
+                                    "staticFriction": 0.0,
+                                    "bounciness": 0.0,
+                                    "frictionCombine": 0,
+                                    "bounceCombine": 0
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "indices": [
+                            2,
+                            2
+                        ],
+                        "layer": 10,
+                        "colliders": [
+                            {
+                                "type": "BoxCollider",
+                                "enabled": true,
+                                "trigger": false,
+                                "hasMaterial": false,
+                                "center": {
+                                    "x": 0.0,
+                                    "y": 0.0,
+                                    "z": 0.0
+                                },
+                                "size": {
+                                    "x": 0.14518415927886964,
+                                    "y": 0.43160000443458559,
+                                    "z": 0.33996066451072695
+                                },
+                                "radius": 0.0,
+                                "height": 0.0,
+                                "direction": 0,
+                                "material": {
+                                    "m_Name": "",
+                                    "dynamicFriction": 0.0,
+                                    "staticFriction": 0.0,
+                                    "bounciness": 0.0,
+                                    "frictionCombine": 0,
+                                    "bounceCombine": 0
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "indices": [
+                            2,
+                            3
+                        ],
+                        "layer": 10,
+                        "colliders": [
+                            {
+                                "type": "BoxCollider",
+                                "enabled": true,
+                                "trigger": false,
+                                "hasMaterial": false,
+                                "center": {
+                                    "x": 0.0,
+                                    "y": 0.0,
+                                    "z": 0.0
+                                },
+                                "size": {
+                                    "x": 0.06313607096672058,
+                                    "y": 0.43160000443458559,
+                                    "z": 0.2418360710144043
                                 },
                                 "radius": 0.0,
                                 "height": 0.0,
@@ -26072,9 +25280,9 @@
                                     "z": 0.0
                                 },
                                 "size": {
-                                    "x": 0.4300000071525574,
-                                    "y": 0.23796740174293519,
-                                    "z": 0.4121992886066437
+                                    "x": 0.2150000035762787,
+                                    "y": 0.24807694554328919,
+                                    "z": 0.4300000071525574
                                 },
                                 "radius": 0.0,
                                 "height": 0.0,
@@ -26108,45 +25316,9 @@
                                     "z": 0.0
                                 },
                                 "size": {
-                                    "x": 0.14817816019058228,
-                                    "y": 0.02258259244263172,
-                                    "z": 0.3333410322666168
-                                },
-                                "radius": 0.0,
-                                "height": 0.0,
-                                "direction": 0,
-                                "material": {
-                                    "m_Name": "",
-                                    "dynamicFriction": 0.0,
-                                    "staticFriction": 0.0,
-                                    "bounciness": 0.0,
-                                    "frictionCombine": 0,
-                                    "bounceCombine": 0
-                                }
-                            }
-                        ]
-                    },
-                    {
-                        "indices": [
-                            2,
-                            1
-                        ],
-                        "layer": 10,
-                        "colliders": [
-                            {
-                                "type": "BoxCollider",
-                                "enabled": true,
-                                "trigger": false,
-                                "hasMaterial": false,
-                                "center": {
-                                    "x": 0.0,
-                                    "y": 0.0,
-                                    "z": 0.0
-                                },
-                                "size": {
-                                    "x": 0.20769965648651124,
-                                    "y": 0.23940730094909669,
-                                    "z": 0.41379931569099429
+                                    "x": 0.2150000035762787,
+                                    "y": 0.24807694554328919,
+                                    "z": 0.4300000071525574
                                 },
                                 "radius": 0.0,
                                 "height": 0.0,

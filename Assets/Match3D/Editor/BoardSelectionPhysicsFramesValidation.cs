@@ -86,6 +86,7 @@ public static class BoardSelectionPhysicsFramesValidation {
         manager.RefreshHeightState(candidate);Check(candidate.isKinematic,"normal .5 depth freezes the mid-band fixture");
         var hidden=board.First(o=>!o.GetComponentInChildren<Renderer>().enabled);var hiddenBody=hidden.GetComponent<Rigidbody>();
         var hiddenPosition=hiddenBody.position;hiddenBody.position=new Vector3(0,50,0);
+        Check(!BoardTools.ShuffleCandidates(board,input.objectsOnStack).Contains(hidden),"hidden item above the pile stays out of shuffle");
         float normalThreshold=pile.PhysicsThreshold;
         pile.FinishSourceShuffle(candidate);
         Check(!candidate.isKinematic&&Mathf.Approximately(normalThreshold,pile.PhysicsThreshold),"per-item shuffle completion uses depth1 without replacing normal threshold");
@@ -94,10 +95,15 @@ public static class BoardSelectionPhysicsFramesValidation {
         Check(candidate.isKinematic,"later normal optimization returns to depth .5");
         hiddenBody.position=new Vector3(0,pile.Threshold+.1f,0);pile.RefreshVisibility();
         Check(pile.CanPick(hiddenBody)&&hidden.transform.localScale.sqrMagnitude>.000001f,"ordinary reveal has no dormant growth or extra pick lock");
+        Check(BoardTools.ShuffleCandidates(board,input.objectsOnStack).Contains(hidden),"revealed item enters the next shuffle");
+        var untouched=board.First(o=>!pile.DailyVisible(o.GetComponent<Rigidbody>()));
+        var untouchedPosition=untouched.transform.position;
         var revealScale=hidden.transform.localScale;
         Check(BoardTools.RunPaid(2,()=>BoardTools.MessUp()),"shuffle starts after ordinary reveal");
         yield return new WaitForSeconds(.2f);
         Check(BoardTools.Shuffling&&Vector3.Distance(hidden.transform.localScale,revealScale)<.000001f,"ordinary reveal remains full size while optimization is paused by shuffle");
+        yield return new WaitForSeconds(1.2f);
+        Check(!BoardTools.Shuffling&&untouched.transform.position==untouchedPosition,"shuffle preserves hidden item position");
         flow.Home();yield return Setup();
         float touch=pile.SourceTouchHeight,peak=pile.SourceRecordedMaxHeight,threshold=pile.Threshold;
         var manual=board.First();manual.transform.position=new Vector3(0,touch-4,0);

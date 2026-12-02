@@ -37,7 +37,7 @@ public sealed class ComboProbeSlot : Selectable, IPointerClickHandler, IDragHand
         if (logicalDistance > 18) { cancelled = true; if (view.Preview) view.Preview.Clear(); }
     }
     public override void OnPointerExit(PointerEventData e) { base.OnPointerExit(e); if (held) { cancelled = true; view.Preview.Clear(); } }
-    bool Valid() => owner && owner.CanInteract && owner.State.Top(column) == token && !owner.Exposure.IsDismissing(token) && !view.Rewards.IsPending(token) && owner.Target(token);
+    bool Valid() => owner && owner.CanInteract && owner.State.IsOpen(column) && owner.State.Top(column) == token && !owner.Exposure.IsDismissing(token) && !view.Rewards.IsPending(token) && owner.Target(token);
     void Update() {
         if (!held) return;
         if (Input.touchCount > 1 || (BoardCameraZoom.Instance && BoardCameraZoom.Instance.SuppressPick) || !Valid()) { Cancel(); return; }

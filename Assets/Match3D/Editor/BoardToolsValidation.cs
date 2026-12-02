@@ -29,12 +29,17 @@ public static class BoardToolsValidation {
             var sequence=new List<int>{0,1,2,3};int steps=0;
             BoardTools.ReorderForShuffle(sequence,(x,y)=>{steps++;Check(x==0&&y==4,"shuffle draw bounds remain fixed");return 0;});
             Check(steps==4&&sequence.SequenceEqual(new[]{0,1,2,3}),"source reorder is N remove-append operations, not Fisher-Yates");
-            a.transform.position=new Vector3(0,20,0);b.transform.position=new Vector3(0,13,0);c.transform.position=new Vector3(0,13.01f,0);
-            Check(BoardTools.ShuffleCandidates(new[]{a,b,c},new GameObject[0]).SequenceEqual(new[]{a,c}),"shuffle strict seven-unit top band");
-            Check(BoardTools.ShuffleCandidates(new[]{a,b,c},new GameObject[0],19f).SequenceEqual(new[]{a,b,c}),"source historical maxHeight retains a wider band after pile bounces upward");
+            a.AddComponent<MeshRenderer>().enabled=false;
+            b.AddComponent<MeshRenderer>();
+            c.AddComponent<MeshRenderer>();
+            b.transform.position=Vector3.down*20;
+            var shuffleBoard=new[]{a,b,c};
+            Check(BoardTools.ShuffleCandidates(shuffleBoard,new[]{c}).SequenceEqual(new[]{b}),"shuffle includes low visible item and skips hidden and tray items");
+            b.SetActive(false);
+            Check(BoardTools.ShuffleCandidates(shuffleBoard,new[]{c}).Count==0,"inactive items cannot enable shuffle");
             Check(Vector3.Distance(BoardTools.ShuffleAxis("CountrysideStove"),new Vector3(0,.99254615f,-.12186936f))<.00001f,"breakfast shuffle axis source transform");
             Check(Vector3.Distance(BoardTools.ShuffleAxis("GroceryStore"),new Vector3(0,.99357186f,-.11320321f))<.00001f,"shop shuffle axis source transform");
-            report="PASS source tools: whole-tray return selection; distinct tray-type random completion; six-slot pair/no-RNG path; empty and malformed gates; reverse board search; exact type matching; N remove-append shuffle draws; strict top-seven-unit band and source per-theme axis. Store/animation runtime lifecycle verified separately.\n";
+            report="PASS source tools: whole-tray return selection; distinct tray-type random completion; six-slot pair/no-RNG path; empty and malformed gates; reverse board search; exact type matching; N remove-append shuffle draws; visible-only shuffle and source per-theme axis. Store/animation runtime lifecycle verified separately.\n";
         }catch(Exception e){report="FAIL "+e+"\n";}
         finally{foreach(var obj in objects)if(obj)UnityEngine.Object.DestroyImmediate(obj);File.WriteAllText("Temp/goose-source-tools-validation.txt",report);Debug.Log(report);}
     }

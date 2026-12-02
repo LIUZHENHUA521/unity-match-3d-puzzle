@@ -135,10 +135,13 @@ public sealed class BoardTools : MonoBehaviour {
     }
 
     public static Vector3 ShuffleAxis(string theme)=>Quaternion.Euler(theme=="GroceryStore"?-6.5f:-7f,0,0)*Vector3.up;
-    public static List<GameObject> ShuffleCandidates(IEnumerable<GameObject> board,IList<GameObject> stack,float? recordedMaxHeight=null){
-        var eligible=board.Where(x=>x&&!stack.Contains(x)&&!IsStored(x)).ToList();
-        float peak=recordedMaxHeight??Mathf.Max(0,eligible.Select(x=>x.transform.position.y).DefaultIfEmpty(0).Max());
-        return eligible.Where(x=>x.transform.position.y>peak-7f).ToList();
+    public static List<GameObject> ShuffleCandidates(IEnumerable<GameObject> board,IList<GameObject> stack){
+        var pile=LayeredItemPile.Instance;
+        return board.Where(obj=>{
+            if(!obj||!obj.activeInHierarchy||stack.Contains(obj)||IsStored(obj))return false;
+            if(pile&&pile.TryGetItemVisibility(obj.GetComponent<Rigidbody>(),out bool visible))return visible;
+            return obj.GetComponentsInChildren<Renderer>().Any(renderer=>renderer.enabled);
+        }).ToList();
     }
     // This is deliberately not Fisher-Yates: one Random.Range(0,N), remove, append per object.
     public static void ReorderForShuffle<T>(List<T> items,Func<int,int,int> random){
@@ -148,9 +151,7 @@ public sealed class BoardTools : MonoBehaviour {
         if(ItemPhysicsController.Instance)ItemPhysicsController.Instance.ReleaseDailyOpening();
         if(!Enabled||!CanUse(2)||Busy||!GameManager.Instance.GameIsPlaying())return false;
         var owner=Ensure();if(!owner)return false;
-        // j65101 uses the monotone maxHeight after CheckObjMaxHeight, not a fresh upward peak.
-        float? peak=LayeredItemPile.Instance&&LayeredItemPile.Instance.Running?(float?)LayeredItemPile.Instance.RefreshSourceMaxHeight():null;
-        var candidates=ShuffleCandidates(LevelGenerator.Instance.objectsOnScene,InputController.Instance.objectsOnStack,peak);
+        var candidates=ShuffleCandidates(LevelGenerator.Instance.objectsOnScene,InputController.Instance.objectsOnStack);
         if(candidates.Count==0)return false;
         if(!TrySpend(2))return false;owner.StartCoroutine(owner.Shuffle(candidates));return true;
     }
@@ -158,8 +159,7 @@ public sealed class BoardTools : MonoBehaviour {
         if(!Enabled||Busy||!GameManager.Instance.GameIsPlaying())return false;
         var owner=Ensure();if(!owner)return false;
         if(ItemPhysicsController.Instance)ItemPhysicsController.Instance.ReleaseDailyOpening();
-        float? peak=LayeredItemPile.Instance&&LayeredItemPile.Instance.Running?(float?)LayeredItemPile.Instance.RefreshSourceMaxHeight():null;
-        var candidates=ShuffleCandidates(LevelGenerator.Instance.objectsOnScene.Where(x=>x&&x.activeInHierarchy).ToList(),InputController.Instance.objectsOnStack,peak);
+        var candidates=ShuffleCandidates(LevelGenerator.Instance.objectsOnScene,InputController.Instance.objectsOnStack);
         if(candidates.Count==0)return false;
         owner.StartCoroutine(owner.Shuffle(candidates));return true;
     }

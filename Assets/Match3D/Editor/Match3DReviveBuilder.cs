@@ -24,7 +24,7 @@ public static class Match3DReviveBuilder {
         var label=Rect("Completion",c,0,405,660,76).gameObject.AddComponent<Text>();label.font=AssetDatabase.LoadAssetAtPath<Font>(Root+"Fonts/DefaultChinese.otf");label.fontSize=48;label.fontStyle=FontStyle.Bold;label.color=Color.white;label.alignment=TextAnchor.MiddleCenter;label.verticalOverflow=VerticalWrapMode.Overflow;label.raycastTarget=false;label.text="关卡已完成：58%";v.progress=label;
         Pic("Icon",timeout?"clock":"broom",c,0,101);
         Pic("Description",timeout?"time-message":"clear-message",c,0,-93);
-        var status=Rect("Ad status",c,0,-307,510,45).gameObject.AddComponent<Text>();status.font=label.font;status.fontSize=23;status.color=new Color32(30,112,173,255);status.alignment=TextAnchor.MiddleCenter;status.verticalOverflow=VerticalWrapMode.Overflow;status.raycastTarget=false;status.text="观看完整视频后复活";v.status=status;
+        var status=Rect("Ad status",c,0,-307,510,45).gameObject.AddComponent<Text>();status.font=label.font;status.fontSize=23;status.color=new Color32(30,112,173,255);status.alignment=TextAnchor.MiddleCenter;status.verticalOverflow=VerticalWrapMode.Overflow;status.raycastTarget=false;status.text="";v.status=status;
         v.revive=Button(Pic("Revive","revive-button",c,0,-224));v.close=Button(Pic("Close","close",c,285,309));
         PrefabUtility.SaveAsPrefabAsset(root.gameObject,Root+"UI/"+name+".prefab");UnityEngine.Object.DestroyImmediate(root.gameObject);
     }

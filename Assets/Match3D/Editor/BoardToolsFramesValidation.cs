@@ -84,6 +84,8 @@ public static class BoardToolsFramesValidation {
         Check(!BoardTools.MessUp(),"second shuffle denied this round");
         Match3DFlow.Instance.Home();Setup();yield return null;
         Check(BoardTools.CanUse(0)&&BoardTools.CanUse(1)&&BoardTools.CanUse(2),"all three allowances reset between rounds");
+        Probe("tool-shuffle-cancel",0);
+        Probe("tool-shuffle-cancel",1);
         Check(BoardTools.MessUp(),"cancel fixture starts shuffle");
         yield return new WaitForSeconds(.1f);Match3DFlow.Instance.Home();
         Check(!BoardTools.Shuffling&&BoardTools.StoredCount==0,"home cancels tool coroutine immediately");

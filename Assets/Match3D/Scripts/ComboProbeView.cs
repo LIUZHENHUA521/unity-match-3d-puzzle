@@ -8,6 +8,7 @@ public sealed class ComboProbeView : MonoBehaviour {
     Canvas canvas;
     RectTransform root;
     Text comboText, hintText;
+    readonly Button[] unlockButtons = new Button[4];
     readonly Image[] slotHighlights = new Image[4];
     bool highlightedFirstReward;
     int highlightedColumn = -1;
@@ -74,6 +75,7 @@ public sealed class ComboProbeView : MonoBehaviour {
         Match3DDefaultFont.ApplyPotLabelStyle(hintText);
         hintText.resizeTextForBestFit = true; hintText.resizeTextMinSize = 15; hintText.resizeTextMaxSize = 19;
         hintText.horizontalOverflow = HorizontalWrapMode.Wrap; hintText.verticalOverflow = VerticalWrapMode.Truncate;
+        var lockSprite = Resources.Load<Sprite>("Match3D/GameplaySkin/pot_probe_video_lock");
         for (int i = 0; i < 4; i++) {
             var cell = new GameObject("Probe stack " + (i + 1), typeof(RectTransform), typeof(Image), typeof(ComboProbeSlot));
             cell.layer = 5; cell.transform.SetParent(panel, false);
@@ -89,6 +91,20 @@ public sealed class ComboProbeView : MonoBehaviour {
                 models[i, layer] = visual.GetComponent<RawImage>(); models[i, layer].raycastTarget = false;
             }
             slots[i] = cell.GetComponent<ComboProbeSlot>(); slots[i].Initialize(owner, this, i); slots[i].targetGraphic = hit;
+            if (i >= 2) {
+                int column = i;
+                var overlay = Picture("Pot probe video unlock", null, cell.transform, Vector2.zero, rect.sizeDelta);
+                overlay.color = Color.clear;
+                overlay.raycastTarget = true;
+                var icon = Picture("Video icon", lockSprite, overlay.transform, Vector2.zero, Vector2.one * 28);
+                var iconRect = icon.rectTransform;
+                iconRect.anchorMin = iconRect.anchorMax = iconRect.pivot = Vector2.one;
+                iconRect.anchoredPosition = new Vector2(-6, -6);
+                var button = overlay.gameObject.AddComponent<Button>();
+                button.targetGraphic = icon;
+                unlockButtons[i] = button;
+                Match3DUIView.AddClickListener(button, () => Match3DFlow.Instance.UnlockPotProbeSlot(owner, column));
+            }
         }
         Preview = gameObject.AddComponent<ComboProbePreview>();
         Rewards = gameObject.AddComponent<ComboProbeRewardFeedback>(); Rewards.Initialize(owner, this, assets);
@@ -117,6 +133,12 @@ public sealed class ComboProbeView : MonoBehaviour {
         if (!owner || !root) return;
         bool visible = owner.Running && Match3DFlow.Instance && (Match3DFlow.Instance.ScreenName == "game" || owner.ReplayMode);
         root.gameObject.SetActive(visible); if (!visible) { if (Preview) Preview.Clear(); return; }
+        for (int i = 2; i < unlockButtons.Length; i++) {
+            var button = unlockButtons[i];
+            bool locked = !owner.State.IsOpen(i);
+            if (button.gameObject.activeSelf != locked) button.gameObject.SetActive(locked);
+            button.interactable = locked && owner.CanInteract;
+        }
         // Successful probe use is learning state, independent of the board revision.
         RefreshHint();
         if (revision == owner.State.Revision && rewardRevision == Rewards.Revision) return;
@@ -138,6 +160,7 @@ public sealed class ComboProbeView : MonoBehaviour {
         for (int column = 0; column < 4; column++) {
             var stack = owner.State.Column(column).Where(token => !Rewards.IsPending(token)).ToList();
             int shown = Mathf.Min(stack.Count, 3);
+            Vector2 modelOffset = owner.State.IsOpen(column) ? Vector2.zero : new Vector2(-5, -4);
             for (int layer = 0; layer < 3; layer++) {
                 var model = models[column, layer]; bool show = layer < shown; model.gameObject.SetActive(show);
                 if (!show) continue;
@@ -146,7 +169,7 @@ public sealed class ComboProbeView : MonoBehaviour {
                 int depth = shown - layer - 1;
                 // Keep the top item readable without changing the reveal animation's scale.
                 model.rectTransform.sizeDelta = Vector2.one * ModelSize * (depth == 0 ? TopModelSizeMultiplier : 1f);
-                model.rectTransform.anchoredPosition = new Vector2(0, depth * 4);
+                model.rectTransform.anchoredPosition = modelOffset + new Vector2(0, depth * 4);
                 modelAlpha[column, layer] = depth == 0 ? 1 : .72f;
             }
         }
@@ -175,12 +198,16 @@ public sealed class ComboProbeView : MonoBehaviour {
     }
     void RefreshHint() {
         var state = owner.State;
+        bool hasOpenReward = false;
+        for (int i = 0; i < ComboProbeState.ColumnCount; i++)
+            if (state.IsOpen(i) && state.Top(i) != 0) hasOpenReward = true;
         string message = state.Stars == 1 ? "最后1次取物，消除可续连" :
-            state.Count > 0 ? (owner.HasUsedProbe ? "点击取物 · 长按定位" : "点击模型，取出被挡物品") :
+            state.Count > 0 && !hasOpenReward ? "看视频解锁，取出探物" :
+            hasOpenReward ? (owner.HasUsedProbe ? "点击取物 · 长按定位" : "点击模型，取出被挡物品") :
             state.Combo == 0 ? "先消一组，点亮三星" : state.Stars + "次取物内再消除，获得探物";
         if (hintText.text != message) hintText.text = message;
         if (!highlightedFirstReward && !owner.HasUsedProbe && state.Count > 0) {
-            for (int i = 0; i < 4; i++) if (state.Top(i) != 0 && !Rewards.IsPending(state.Top(i))) {
+            for (int i = 0; i < 4; i++) if (state.IsOpen(i) && state.Top(i) != 0 && !Rewards.IsPending(state.Top(i))) {
                 highlightedFirstReward = true; highlightElapsed = 0; highlightedColumn = i; break;
             }
         }

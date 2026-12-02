@@ -92,6 +92,19 @@ public static class PotFoodPackImporter {
         RebuildSingleItems("sweets", new[] { "SwissRoll", "Licorice", "JellyBeans" }, new[] { 78, 126, 40 });
     }
 
+    [MenuItem("Pot/Rebuild Trimmed Vegetable Items")]
+    public static void RebuildTrimmedVegetableItems() {
+        RebuildSingleItems("vegetable", new[] { "Mushrooms", "Leek", "Beet", "Corn", "Turnip" },
+            new[] { 138, 62, 88, 70, 88 });
+    }
+
+    [MenuItem("Pot/Rebuild Trimmed Meat and Grocery Items")]
+    public static void RebuildTrimmedMeatAndGroceryItems() {
+        RebuildSingleItems("meat", new[] { "Bacon", "Sausages" }, new[] { 60, 54 });
+        RebuildSingleItems("grocery", new[] { "CookiesPack", "EggCarton", "HoneyJar", "TeaBox" },
+            new[] { 88, 258, 93, 54 });
+    }
+
     static void RebuildSingleItems(string packName, string[] names, int[] expectedVertices) {
         if (EditorApplication.isPlaying) throw new InvalidOperationException("Stop Play before rebuilding items");
         Directory.CreateDirectory("work/pot-food-packs");

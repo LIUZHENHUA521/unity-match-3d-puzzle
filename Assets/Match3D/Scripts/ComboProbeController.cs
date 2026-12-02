@@ -128,7 +128,7 @@ public sealed class ComboProbeController : MonoBehaviour {
         return false;
     }
     public bool UseTop(int column, long expected) {
-        if (!CanInteract || Exposure.IsDismissing(expected) || State.Top(column) != expected || (view && view.Rewards.IsPending(expected))) return false;
+        if (!CanInteract || !State.IsOpen(column) || Exposure.IsDismissing(expected) || State.Top(column) != expected || (view && view.Rewards.IsPending(expected))) return false;
         var target = Target(expected); if (!target) { RemoveInvalid(); return false; }
         int before = InputController.Instance.AcceptedPicks;
         InputController.Instance.AddObjectOnStack(target.gameObject, source: ProbePickSource.Probe,
@@ -141,7 +141,7 @@ public sealed class ComboProbeController : MonoBehaviour {
         if(!ReplayMode)beforeReplayUsed=HasUsedProbe;ReplayMode=true;Running=snapshot!=null&&snapshot.probe;
         if(view)view.gameObject.SetActive(Running);if(!Running)return;
         targets.Clear();foreach(var pair in objects){var target=pair.Value.GetComponent<ComboProbeTarget>();if(target)targets[target.Token]=target;}
-        State.RestoreReplay(snapshot.combo,snapshot.stars,snapshot.nextColumn,snapshot.columns.Select(c=>(IEnumerable<long>)c.ids.Where(objects.ContainsKey).Select(id=>objects[id].GetComponent<ComboProbeTarget>().Token).ToArray()).ToArray());
+        State.RestoreReplay(snapshot.combo,snapshot.stars,snapshot.nextColumn,snapshot.columns.Select(c=>(IEnumerable<long>)c.ids.Where(objects.ContainsKey).Select(id=>objects[id].GetComponent<ComboProbeTarget>().Token).ToArray()).ToArray(),snapshot.probeOpenMask);
         Exposure.ApplyReplay(snapshot.probeDismissals,objects,offset);
         HasUsedProbe=snapshot.used;if(view)view.ApplyReplay(snapshot,objects,offset);
     }

@@ -234,7 +234,13 @@ public sealed class LayeredItemPile : MonoBehaviour {
     public Match3DThemePresentation PotStructurePresentation=>presentation;
 #endif
     public Match3DDailyStage CaptureDailyState(int stage)=>new Match3DDailyStage{stage=stage,touchHeight=touchHeight,maxHeight=maxHeight,threshold=Threshold,physicsThreshold=PhysicsThreshold};
-    public bool DailyVisible(Rigidbody body)=>entriesByBody.TryGetValue(body,out var e)&&e.visible;
+    public bool TryGetItemVisibility(Rigidbody body,out bool visible){
+        visible=false;
+        if(!body||!entriesByBody.TryGetValue(body,out var entry))return false;
+        visible=entry.visible;
+        return true;
+    }
+    public bool DailyVisible(Rigidbody body)=>TryGetItemVisibility(body,out bool visible)&&visible;
     public void RestoreDailyState(Match3DDailyStage state){touchHeight=state.touchHeight;maxHeight=state.maxHeight;Threshold=state.threshold;PhysicsThreshold=state.physicsThreshold;optimizationElapsed=0;}
     public void RestoreDailyVisibility(Rigidbody body,bool visible){if(entriesByBody.TryGetValue(body,out var e))SetVisible(e,visible,false);}
     public void FinishSourceShuffle(Rigidbody body){

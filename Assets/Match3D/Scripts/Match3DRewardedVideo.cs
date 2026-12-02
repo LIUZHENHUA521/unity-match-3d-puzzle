@@ -48,14 +48,17 @@ public sealed class Match3DRewardedVideo : MonoBehaviour {
     public void ShowTool(Action<bool,string> done){ShowVideo(false,true,done);}
     public void ShowPotMasterReplay(Action<bool,string> done){ShowVideo(false,true,done,0,true);}
     public void ShowPotZoom(Action<bool,string> done){ShowVideo(false,true,done,0,false,true);}
-    void ShowVideo(bool timeout,bool tool,Action<bool,string> done,int toolType=0,bool masterReplay=false,bool potZoom=false){
+    public void ShowPotProbeSlot(Action<bool,string> done) {
+        ShowVideo(false, true, done, potProbeSlot: true);
+    }
+    void ShowVideo(bool timeout,bool tool,Action<bool,string> done,int toolType=0,bool masterReplay=false,bool potZoom=false,bool potProbeSlot=false){
         if(callback!=null){done(false,"广告正在播放，请稍候");return;}
         requestId=Guid.NewGuid().ToString("N");callback=done;
 #if UNITY_EDITOR
         if(EditorShowOverride!=null){string request=requestId;EditorShowOverride((ok,error)=>Complete(request,ok,error));return;}
 #endif
 #if UNITY_EDITOR || DAILY_WEB_PREVIEW
-        if(Match3DFlow.Instance&&Match3DFlow.Instance.LocalPreview){Complete(requestId,true,null);return;}
+        if(!potProbeSlot&&Match3DFlow.Instance&&Match3DFlow.Instance.LocalPreview){Complete(requestId,true,null);return;}
 #endif
         var asset=Resources.Load<TextAsset>("Match3D/RewardedVideoConfig");
         var config=asset?JsonUtility.FromJson<Configuration>(asset.text):null;
@@ -63,7 +66,7 @@ public sealed class Match3DRewardedVideo : MonoBehaviour {
         if(string.IsNullOrWhiteSpace(id)||!id.StartsWith("adunit-",StringComparison.Ordinal)){Complete(requestId,false,"激励广告尚未配置，请稍后再试");return;}
 #if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
         if(tool&&(toolType<0||toolType>3)){Complete(requestId,false,"广告用途无效，请重试");return;}
-        string placement=potZoom?"pot_zoom":masterReplay?"pot_master_replay":tool?new[]{"tool_remove","tool_magnet","tool_shuffle","tool_time"}[toolType]:timeout?"revive_time":"revive_clear";
+        string placement=potProbeSlot?"pot_probe_slot":potZoom?"pot_zoom":masterReplay?"pot_master_replay":tool?new[]{"tool_remove","tool_magnet","tool_shuffle","tool_time"}[toolType]:timeout?"revive_time":"revive_clear";
         var telemetry=Match3DAdTelemetry.Instance;
         string context=telemetry?masterReplay?telemetry.CapturePotMasterReplay(requestId,id):telemetry.Capture(requestId,id,placement):null;
         if(string.IsNullOrEmpty(context)){Complete(requestId,false,"账号或关卡尚未准备好，请稍后重试");return;}

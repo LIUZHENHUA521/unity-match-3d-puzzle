@@ -13,7 +13,7 @@ public sealed class Match3DThemePresentation : MonoBehaviour {
  GameObject visual;Camera camera;CameraFitter fitter;bool fitted,orthographic;Vector3 position;Quaternion rotation;float size,near,far,fov;Rect rect;CameraClearFlags clear;Color background;bool hdr;int culling;
  BoardCameraZoom zoom;
  Transform pan;
- public static readonly Vector3 PanBowlLocalCenter=new Vector3(.105f,0,0);
+ public static readonly Vector3 PanBowlLocalCenter=Vector3.zero;
 #if UNITY_EDITOR || DAILY_WEB_PREVIEW
  public Renderer[] PotStructurePanRenderers=>pan?pan.GetComponentsInChildren<Renderer>():new Renderer[0];
 #endif

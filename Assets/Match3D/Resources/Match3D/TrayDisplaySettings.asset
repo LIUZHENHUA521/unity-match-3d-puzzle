@@ -365,9 +365,6 @@ MonoBehaviour:
     adapterId: Pot_meat_PorkChop
     multiplier: 1
   - prefab: {fileID: 0}
-    adapterId: Pot_meat_Prosciutto
-    multiplier: 1
-  - prefab: {fileID: 0}
     adapterId: Pot_meat_RawSteak
     multiplier: 1
   - prefab: {fileID: 0}
@@ -482,9 +479,6 @@ MonoBehaviour:
     adapterId: Pot_sweets_WrappedCandy
     multiplier: 1
   - prefab: {fileID: 0}
-    adapterId: Pot_sweets_JellyBeans
-    multiplier: 1
-  - prefab: {fileID: 0}
     adapterId: PotToy_Brick
     multiplier: 0.595
   - prefab: {fileID: 0}
@@ -495,6 +489,12 @@ MonoBehaviour:
     multiplier: 1
   - prefab: {fileID: 0}
     adapterId: Pot_vegetable_Mushrooms
+    multiplier: 1
+  - prefab: {fileID: 0}
+    adapterId: Pot_sweets_JellyBeans
+    multiplier: 0.605
+  - prefab: {fileID: 0}
+    adapterId: Pot_meat_Prosciutto
     multiplier: 1
   entries:
   - prefab: {fileID: 0}
@@ -1464,12 +1464,6 @@ MonoBehaviour:
       scale: 1
       offset: {x: 0, y: 0, z: 0}
   - prefab: {fileID: 0}
-    adapterId: Pot_meat_Prosciutto
-    pose:
-      rotation: {x: 18.181059, y: 88.71955, z: -94.54678}
-      scale: 1
-      offset: {x: 0, y: 0, z: 0}
-  - prefab: {fileID: 0}
     adapterId: Pot_meat_RawSteak
     pose:
       rotation: {x: -70.006775, y: 83.37753, z: -82.856384}
@@ -1698,12 +1692,6 @@ MonoBehaviour:
       scale: 1
       offset: {x: 0, y: 0, z: 0}
   - prefab: {fileID: 0}
-    adapterId: Pot_sweets_JellyBeans
-    pose:
-      rotation: {x: -78.86127, y: 73.7491, z: -91.53958}
-      scale: 1
-      offset: {x: 0, y: 0, z: 0}
-  - prefab: {fileID: 0}
     adapterId: PotToy_Brick
     pose:
       rotation: {x: -2.5239563, y: 35.031464, z: 36.114883}
@@ -1725,5 +1713,17 @@ MonoBehaviour:
     adapterId: Pot_vegetable_Mushrooms
     pose:
       rotation: {x: -76.947205, y: 78.91387, z: -82.57236}
+      scale: 1
+      offset: {x: 0, y: 0, z: 0}
+  - prefab: {fileID: 0}
+    adapterId: Pot_sweets_JellyBeans
+    pose:
+      rotation: {x: -78.86127, y: 73.7491, z: -91.53958}
+      scale: 1
+      offset: {x: 0, y: 0, z: 0}
+  - prefab: {fileID: 0}
+    adapterId: Pot_meat_Prosciutto
+    pose:
+      rotation: {x: -11.7326355, y: 103.00783, z: -71.86438}
       scale: 1
       offset: {x: 0, y: 0, z: 0}

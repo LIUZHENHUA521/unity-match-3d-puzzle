@@ -34,7 +34,13 @@ def single_food_item(model):
     """
     expected = {'ChickenWings': [48, 48, 48], 'LambChops': [41, 41, 66, 66],
                 'Meatballs': [38, 38, 38, 38, 38], 'SwissRoll': [65, 78],
-                'Licorice': [126, 126], 'JellyBeans': [40] * 6}
+                'Licorice': [126, 126], 'JellyBeans': [40] * 6,
+                'Mushrooms': [40, 40, 98, 98], 'Leek': [26, 26, 26, 62],
+                'Corn': [28, 28, 28, 34, 70], 'Beet': [24, 24, 24, 30, 30, 30, 88],
+                'Turnip': [24, 24, 24, 30, 30, 30, 88],
+                'Bacon': [60] * 3, 'Sausages': [18, 18, 54, 54, 54],
+                'CookiesPack': [54, 54, 88], 'EggCarton': [30] + [34] * 6 + [54],
+                'HoneyJar': [44, 49, 61], 'TeaBox': [18, 30, 30, 54]}
     if model['name'] not in expected:
         return model
     vertices = model['vertices']
@@ -68,6 +74,21 @@ def single_food_item(model):
     if model['name'] == 'LambChops':
         selected = [g for g in groups if sum(vertices[i]['x'] for i in g) > 0]
         assert sorted(map(len, selected)) == [41, 66], 'Keep one complete chop with its bone'
+    elif model['name'] == 'Mushrooms':
+        # The larger cap and its stem are both centered on the lower-Z side.
+        selected = [g for g in groups if sum(vertices[i]['z'] for i in g) < 0]
+        assert sorted(map(len, selected)) == [40, 98]
+    elif model['name'] in ('Leek', 'Corn', 'Beet', 'Turnip'):
+        selected = [max(groups, key=len)]  # Closed stalk, cob or root, without foliage.
+    elif model['name'] == 'EggCarton':
+        selected = [g for g in groups if len(g) != 30]  # Six eggs and the lower tray.
+    elif model['name'] == 'HoneyJar':
+        selected = [g for g in groups if len(g) != 61]  # Jar and lid.
+    elif model['name'] == 'Sausages':
+        links = [g for g in groups if len(g) == 54]
+        selected = [min(links, key=lambda g: abs(sum(vertices[i]['x'] for i in g)))]
+    elif model['name'] in ('TeaBox', 'CookiesPack'):
+        selected = [max(groups, key=len)]
     elif model['name'] == 'SwissRoll':
         selected = [max(groups, key=len)]  # Whole roll, without the loose slice.
     elif model['name'] == 'Licorice':
@@ -151,10 +172,15 @@ def prepare(source):
                 'uv': [dict(x=u, y=1-v) for u, v in uv],
                 'triangles': [j for i in range(0, len(indices), 3) for j in (indices[i], indices[i+2], indices[i+1])]})
         assert len(models) == 26
+        # Keep the original UV coverage used to bake the shared texture atlases.
+        # The first meat and sweet edits already shipped with their trimmed UV coverage.
+        atlas_models = models
+        models = [single_food_item(m) for m in models]
         if pack in ('meat', 'sweets'):
-            models = [single_food_item(model) for model in models]
+            atlas_models = [source if source['name'] in ('Bacon', 'Sausages') else trimmed
+                            for source, trimmed in zip(atlas_models, models)]
         for name, original in source_images.items():
-            users = [m for m in models if mats[m['material']]['texture'] == name]
+            users = [m for m in atlas_models if mats[m['material']]['texture'] == name]
             (root / 'Textures' / name).write_bytes(brighten_atlas(original, users, pack))
         payload = {'id': 'pot-' + pack, 'pack': pack, 'title': title, 'materials': mats, 'models': models}
         (root / 'Editor' / f'pot-{pack}.json').write_text(json.dumps(payload, ensure_ascii=False, separators=(',', ':')))

@@ -11,6 +11,7 @@ public sealed class Match3DReviveView : MonoBehaviour {
     bool decided,toolMode;
     public void Configure(float value,Action accept,Action decline){
         progress.text="关卡已完成："+Mathf.FloorToInt(Mathf.Clamp01(value)*100)+"%";
+        status.text="";
         decided=false;revive.onClick.RemoveAllListeners();close.onClick.RemoveAllListeners();
         revive.onClick.AddListener(()=>Decide(accept));close.onClick.AddListener(()=>Decide(decline));
         Match3DModalMotion.Play(gameObject);
@@ -89,7 +90,7 @@ public sealed class Match3DReviveView : MonoBehaviour {
         StyleAcquisitionLabel(label.GetComponent<Text>());
         label.GetComponent<Text>().text=route==Match3DRewardAcquisition.Route.Unavailable?verb:verb+(toolMode?(route==Match3DRewardAcquisition.Route.Free?"使用":"并使用"):"复活");
         revive.interactable=route!=Match3DRewardAcquisition.Route.Unavailable;
-        if(!toolMode)status.text=route==Match3DRewardAcquisition.Route.Ad?"观看完整视频后复活":route==Match3DRewardAcquisition.Route.Share?"分享后返回游戏继续":route==Match3DRewardAcquisition.Route.Free?"本次可免费复活":"暂时无法获取，请稍后再试";
+        if(!toolMode)status.text="";
     }
     public void ShowAcquisitionStatus(Match3DRewardAcquisition.Route route){ShowAdStatus(route==Match3DRewardAcquisition.Route.Share?"正在打开分享…":route==Match3DRewardAcquisition.Route.Ad?"正在加载视频…":"正在使用…");}
     public void AllowRetry(string message){decided=false;group.interactable=true;ShowAdStatus(message);}

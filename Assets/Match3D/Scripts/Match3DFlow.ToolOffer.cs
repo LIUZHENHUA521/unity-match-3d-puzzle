@@ -27,6 +27,30 @@ public partial class Match3DFlow {
             });
         },Close);
     }
+    public void UnlockPotProbeSlot(ComboProbeController owner, int column) {
+        if (!owner || !owner.CanInteract || column < 2 || column >= ComboProbeState.ColumnCount || owner.State.IsOpen(column)) return;
+        int version = ++toolOfferVersion;
+        int generation = owner.Generation;
+        float speed = Time.timeScale;
+        BlocksGameplay = true;
+        Time.timeScale = 0;
+        InputController.Instance.CancelSelection();
+        owner.View.Refresh();
+        if (!toolAds) {
+            var host = new GameObject("Pot Probe Ads");
+            host.transform.SetParent(transform, false);
+            toolAds = host.AddComponent<Match3DRewardedVideo>();
+        }
+        toolAds.ShowPotProbeSlot((completed, error) => {
+            if (version != toolOfferVersion) return;
+            BlocksGameplay = false;
+            Time.timeScale = speed;
+            if (!owner || !owner.Running || owner.ReplayMode || owner.Generation != generation || ScreenName != "game") return;
+            if (completed) owner.State.Unlock(column);
+            owner.View.Refresh();
+            ShowTips(completed ? "本局已解锁探物槽" : string.IsNullOrEmpty(error) ? "请完整观看视频后解锁" : error);
+        });
+    }
     void ShowToolOffer(int type,Action action){
         ResetToolOffer();int version=toolOfferVersion,boardVersion=creationVersion;
         float speed=Time.timeScale;Time.timeScale=0;BlocksGameplay=true;

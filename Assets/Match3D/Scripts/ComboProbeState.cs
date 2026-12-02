@@ -11,6 +11,14 @@ public sealed class ComboProbeState {
     public int Combo { get; private set; }
     public int Stars { get; private set; }
     public int NextColumn { get; private set; }
+    const int StartingMask = 3;
+    public int OpenMask { get; private set; } = StartingMask;
+    public bool IsOpen(int column) => (OpenMask & (1 << column)) != 0;
+    public void Unlock(int column) {
+        if (column < 2 || column >= ColumnCount || IsOpen(column)) return;
+        OpenMask |= 1 << column;
+        Revision++;
+    }
     public int Revision { get; private set; }
     public int Count => bound.Count;
     public IReadOnlyList<long> Column(int index) => columns[index];
@@ -43,12 +51,12 @@ public sealed class ComboProbeState {
         foreach (var column in columns) column.Remove(id);
         Revision++; return true;
     }
-    public void RestoreReplay(int combo,int stars,int next,IEnumerable<long>[] values) {
-        Reset();Combo=combo;Stars=stars;NextColumn=next;
+    public void RestoreReplay(int combo,int stars,int next,IEnumerable<long>[] values, int openMask = 0) {
+        Reset(); OpenMask = openMask == 0 ? 15 : openMask | StartingMask; Combo=combo;Stars=stars;NextColumn=next;
         for(int i=0;i<ColumnCount;i++)foreach(long token in values[i]){columns[i].Add(token);bound.Add(token);}
     }
     public void Reset() {
         foreach (var column in columns) column.Clear();
-        bound.Clear(); Combo = Stars = NextColumn = 0; lastOperation = 0; Revision++;
+        bound.Clear(); OpenMask = StartingMask; Combo = Stars = NextColumn = 0; lastOperation = 0; Revision++;
     }
 }

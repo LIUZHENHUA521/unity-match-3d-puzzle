@@ -92,6 +92,7 @@ public sealed class PotBenefits : MonoBehaviour {
         var card=background.rectTransform;
         if(singleReward){
             background.sprite=Resources.Load<Sprite>("Match3D/PotMasterReplaySkin/pot-row");
+            background.type=Image.Type.Sliced;
             string icon=task==2?"image_btn_remove":"image_btn_adsorpt";
             var reward=Picture(card,"Reward",140,67,98,98);
             reward.sprite=Resources.Load<Sprite>("Match3D/GameplaySkin/"+icon);

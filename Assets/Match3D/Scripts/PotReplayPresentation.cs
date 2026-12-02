@@ -10,7 +10,7 @@ using UnityEngine;
 [Serializable] public sealed class PotReplayToolEffect { public int key,kind;public Vector3 p,s;public Quaternion r;public float age;public uint seed; }
 [Serializable] public sealed class PotReplayPresentation {
     public bool probe,used,firstHint,ringVisible,praiseVisible,storeVisible;
-    public int combo,stars,nextColumn,highlightColumn=-1,previewId=-1;
+    public int probeOpenMask,combo,stars,nextColumn,highlightColumn=-1,previewId=-1;
     public int selectedId=-1;public int[] highlightIds=new int[0];public float highlightRemaining,highlightTime;
     public float hintAge,ringTime,ringAlpha,praiseTime,previewTime,storeZ,storeExpansion;
     public string praise="",ring="";public Vector3 previewOrigin;
@@ -24,7 +24,7 @@ using UnityEngine;
     public static PotReplayPresentation Capture(){
         var result=new PotReplayPresentation();var owner=ComboProbeController.Instance;
         if(owner&&owner.Running){
-            result.probe=true;result.used=owner.HasUsedProbe;result.combo=owner.State.Combo;result.stars=owner.State.Stars;result.nextColumn=owner.State.NextColumn;
+            result.probe=true;result.probeOpenMask=owner.State.OpenMask;result.used=owner.HasUsedProbe;result.combo=owner.State.Combo;result.stars=owner.State.Stars;result.nextColumn=owner.State.NextColumn;
             result.columns=Enumerable.Range(0,4).Select(i=>new PotReplayProbeColumn{ids=owner.State.Column(i).Select(t=>Id(owner.Target(t)?.gameObject)).Where(id=>id>=0).ToArray()}).ToArray();
             if(owner.View)owner.View.CaptureReplay(result);
         }
