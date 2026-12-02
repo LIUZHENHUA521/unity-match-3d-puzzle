@@ -67,7 +67,7 @@ public static class PotResourceCleanupValidation {
                 case 6:
                     Check(flow.BlocksGameplay&&Time.timeScale==0,"model-size dialog opens and pauses");
                     typeof(Match3DFlow).GetMethod("CloseModal",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(flow,new object[]{true});
-                    typeof(Match3DFlow).GetMethod("Result",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(flow,new object[]{false,"test","test"});break;
+                    typeof(Match3DFlow).GetMethod("Result",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(flow,new object[]{false,"test",0f});break;
                 case 7:
                     Check(UnityEngine.Object.FindObjectOfType<Match3DResultView>(),"single-player result opens without retired page or sound");
                     flow.Home();Check(Time.timeScale==1&&!flow.BlocksGameplay,"home restores time and input");Finish(null);return;

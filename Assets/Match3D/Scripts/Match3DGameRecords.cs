@@ -16,6 +16,7 @@ public sealed class Match3DGameRecords : MonoBehaviour {
         public string recordId,runId,mode="solo",themeId,levelDate,levelVersion="2026-10-31-v1",clientVersion,platform,status,endReason;
         public long startedAt,endedAt,activeDurationMs;
         public float remainingSeconds;
+        public int failureDisplayPercent=-1;
         public bool timeReviveUsed;
         public int acquisitionVersion,adTelemetryVersion=1;
         public ReviveUse reviveUsage;
@@ -110,11 +111,12 @@ public sealed class Match3DGameRecords : MonoBehaviour {
         if(rejectionNotifiedOwners.Add(currentOwner))flow.Notice("有闯关记录未能同步，已保留，请稍后联系客服");
     }
     public void Matched(){PotReplayRecorder.Event("match",-1,3);if(active!=null&&started)cleared=Mathf.Min(active.initialCount,cleared+3);}
-    public void Finish(string status,string reason){
+    public void Finish(string status,string reason,int failureDisplayPercent=-1){
         if(PotReplayPlayer.Active||active==null)return;
         if(PotReplayRecorder.Instance)PotReplayRecorder.Instance.Finish(status);
         if(!started){active=null;return;}
         active.status=status;PotReplayLocalState.Outcome(owner,active);active.endReason=reason;active.endedAt=Math.Max(active.startedAt,DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());active.activeDurationMs=Math.Min((long)(activeSeconds*1000),active.endedAt-active.startedAt);
+        active.failureDisplayPercent=failureDisplayPercent;
         active.clearedCount=cleared;active.remainingSeconds=Mathf.Max(0,GameManager.Instance.currentLevelTime);active.timeReviveUsed=Match3DFlow.Instance&&Match3DFlow.Instance.TimeReviveUsed;
         active.acquisitionVersion=1;active.reviveUsage=Match3DFlow.Instance?Match3DFlow.Instance.ReviveUsage:new ReviveUse();
         for(int i=0;i<BoardTools.ToolCount;i++){int used=BoardTools.UsedCount(i);active.toolUsage[i].free=BoardTools.FreeUses(i);active.toolUsage[i].share=BoardTools.ShareUses(i);active.toolUsage[i].ad=BoardTools.AdUses(i);active.toolUsage[i].rewarded=active.toolUsage[i].ad+active.toolUsage[i].share;active.toolUsage[i].test=BoardTools.TestUses(i);active.toolUsage[i].inventory=Math.Max(0,used-active.toolUsage[i].free-active.toolUsage[i].rewarded-active.toolUsage[i].test);}

@@ -33,10 +33,10 @@ public static class PotMasterReplayIntegration {
   Mode("five");flow.Home();yield return new WaitForSecondsRealtime(1);
   Check(!Object.FindObjectOfType<PotMasterReplayEntry>(),"home has no master replay entry");Capture("home",720,1564);
   Set(flow,"<Stage>k__BackingField",2);Set(flow,"dailyLevel",new Match3DDailyLevel{tier="elite",date=Match3DFlow.Today});
-  typeof(Match3DFlow).GetMethod("Result",Flags).Invoke(flow,new object[]{false,"失败",""});
+  typeof(Match3DFlow).GetMethod("Result",Flags).Invoke(flow,new object[]{false,"失败",0f});
   Check(!Object.FindObjectOfType<PotMasterReplayEntry>(),"elite failure has no master replay entry");
   Set(flow,"dailyLevel",new Match3DDailyLevel{tier="bachelor",date=Match3DFlow.Today});
-  typeof(Match3DFlow).GetMethod("Result",Flags).Invoke(flow,new object[]{false,"失败",""});yield return new WaitForSecondsRealtime(2);
+  typeof(Match3DFlow).GetMethod("Result",Flags).Invoke(flow,new object[]{false,"失败",0f});yield return new WaitForSecondsRealtime(2);
   var entry=Object.FindObjectOfType<PotMasterReplayEntry>();Check(entry,"bachelor failure master entry exists");
   var button=(Button)Get(entry,"button");Check(!button.gameObject.activeSelf,"five replays hide entry");
   Mode("ready");Set(entry,"next",0f);yield return Wait(()=>button.gameObject.activeSelf,"six or more show entry");yield return new WaitForSecondsRealtime(.8f);

@@ -541,16 +541,16 @@ public partial class Match3DFlow : MonoBehaviour {
         return FinishSoloResult(win);
     }
     bool FinishSoloResult(bool win){
-        if(Match3DGameRecords.Instance)Match3DGameRecords.Instance.Finish(win?"win":"fail",win?"cleared":GameManager.Instance.currentLevelTime<=0&&Stage!=1?"timeout":"tray_full");
+        float progress=DisplayProgress(win);
+        if(Match3DGameRecords.Instance)Match3DGameRecords.Instance.Finish(win?"win":"fail",win?"cleared":GameManager.Instance.currentLevelTime<=0&&Stage!=1?"timeout":"tray_full",win?-1:Match3DResultView.Percent(progress));
         if(win&&Stage==1){NextStage();return true;}
         resultShown=true;GameManager.Instance.gameStatus=win?GameManager.GameStatus.FINISH:GameManager.GameStatus.FAIL;
         if(win&&Stage==2){PlayerPrefs.SetInt("goose.collection."+CurrentTheme.id,1);PlayerPrefs.SetString("goose.completed."+CurrentTheme.id,runDate);PlayerPrefs.Save();}
-        Result(win,win?(Stage==1?"第一关通过！":"抓到大鹅啦！"):"差一点就成功了",win?(Stage==1?"热身结束，真正的挑战来了":"已点亮 "+CurrentModelThemeTitle+" 图鉴"):"同一关再试一次，留意槽位和遮挡");return true;
+        Result(win,win?(Stage==1?"第一关通过！":"抓到大鹅啦！"):"差一点就成功了",progress);return true;
     }
-    void Result(bool win,string title,string detail){
+    void Result(bool win,string title,float progress){
         LastResult=title;BlocksGameplay=true;Time.timeScale=1;
         if(!IsPvp){
-            float progress=DisplayProgress(win);
             string key=progressDisplay.BestKey(CurrentTheme.id,Stage);
             float best=Mathf.Max(progress,PlayerPrefs.GetFloat(key,0));PlayerPrefs.SetFloat(key,best);PlayerPrefs.Save();
             if(!(win&&Stage==2&&ShowPotCertificate())){

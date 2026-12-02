@@ -17,9 +17,10 @@ public sealed class Match3DResultView : MonoBehaviour {
             var rect=animatedContent.Find(name) as RectTransform;if(rect)rect.anchoredPosition+=new Vector2(0,delta);
         }
     }
+    public static int Percent(float progress)=>Mathf.RoundToInt(progress*100);
     public void Configure(int count,float progress,Action main,Action other,Action onShare){
         attempts.text="今日已挑战"+count+"次";
-        best.text=Mathf.RoundToInt(progress*100)+"%";
+        best.text=Percent(progress)+"%";
         primary.onClick.RemoveAllListeners();secondary.onClick.RemoveAllListeners();share.onClick.RemoveAllListeners();
         primary.onClick.AddListener(()=>{Click();main?.Invoke();});
         secondary.onClick.AddListener(()=>{Click();other?.Invoke();});
