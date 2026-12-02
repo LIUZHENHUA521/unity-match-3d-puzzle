@@ -8,6 +8,7 @@ public sealed class PotBenefits : MonoBehaviour {
     [Serializable] public class State { public int[] progress,granted; public bool[] claimed; }
     [Serializable] public class Evidence { public int requestId,scene,claim; public bool added,supportsUnknown,clubMembership; public string encryptedData,iv,error; }
 #if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
+    [DllImport("__Internal")] static extern int PotConsumeClubReturn();
     [DllImport("__Internal")] static extern void PotReadBenefits(string target,int club,int requestId);
 #endif
     RectTransform overlay,panel;
@@ -141,6 +142,9 @@ public sealed class PotBenefits : MonoBehaviour {
     void OnApplicationPause(bool paused){if(!paused){if(navigationTask>=0)nextClubRead=0;else Refresh();}}
     void Update(){
         if(!overlay)return;
+#if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
+        if(navigationTask>=0 && PotConsumeClubReturn()!=0) OnPotClubClosed("");
+#endif
         panel.localScale=Vector3.one*Mathf.Min(overlay.rect.width/720f,overlay.rect.height/(panel.rect.height+24));
         if((navigationTask>=0||returnReads>0)&&!busy&&Time.unscaledTime>=nextClubRead){
             if(returnReads>0&&--returnReads==0)navigationTask=-1;
