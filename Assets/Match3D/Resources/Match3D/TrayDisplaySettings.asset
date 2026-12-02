@@ -296,9 +296,6 @@ MonoBehaviour:
     adapterId: Pot_vegetable_Lettuce
     multiplier: 1
   - prefab: {fileID: 0}
-    adapterId: Pot_vegetable_Mushrooms
-    multiplier: 1
-  - prefab: {fileID: 0}
     adapterId: Pot_vegetable_PeaPod
     multiplier: 1
   - prefab: {fileID: 0}
@@ -495,6 +492,9 @@ MonoBehaviour:
     multiplier: 1
   - prefab: {fileID: 0}
     adapterId: Pot_vegetable_Beet
+    multiplier: 1
+  - prefab: {fileID: 0}
+    adapterId: Pot_vegetable_Mushrooms
     multiplier: 1
   entries:
   - prefab: {fileID: 0}
@@ -1326,12 +1326,6 @@ MonoBehaviour:
       scale: 1
       offset: {x: 0, y: 0, z: 0}
   - prefab: {fileID: 0}
-    adapterId: Pot_vegetable_Mushrooms
-    pose:
-      rotation: {x: -76.947205, y: 78.91387, z: -82.57236}
-      scale: 1
-      offset: {x: 0, y: 0, z: 0}
-  - prefab: {fileID: 0}
     adapterId: Pot_vegetable_PeaPod
     pose:
       rotation: {x: -77.19882, y: -75.34967, z: 95.50174}
@@ -1725,5 +1719,11 @@ MonoBehaviour:
     adapterId: Pot_vegetable_Beet
     pose:
       rotation: {x: -68.98062, y: 103.55633, z: -96.874756}
+      scale: 1
+      offset: {x: 0, y: 0, z: 0}
+  - prefab: {fileID: 0}
+    adapterId: Pot_vegetable_Mushrooms
+    pose:
+      rotation: {x: -76.947205, y: 78.91387, z: -82.57236}
       scale: 1
       offset: {x: 0, y: 0, z: 0}
