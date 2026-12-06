@@ -7,7 +7,7 @@ function fixture(options={}){
  const messages=[],ads=new Map(),timers=new Map();let serial=0,creates=0;
  const context={GameGlobal:{realtimeLogManager:logger,logmanager:logger},
   canvas:{addEventListener:(name,fn)=>{canvasHooks[name]=fn;}},LibraryManager:{library:{}},mergeInto:Object.assign,UTF8ToString:x=>x,
-  GooseAdTelemetry:{prepare:()=>true,complete:()=>{},discard:()=>{}},
+  GooseAdTelemetry:{recordCompletion:()=>{if(options.failTelemetry)throw Error('telemetry unavailable');return true;}},
   Module:{SendMessage:(target,method,value)=>messages.push({target,...JSON.parse(value)})},
   setTimeout:f=>{timers.set(++serial,f);return serial},clearTimeout:id=>timers.delete(id),Promise,
   wx:{...Object.fromEntries(['onShow','onHide','onMemoryWarning','onError','onUnhandledRejection'].map(name=>[name,fn=>{(hooks[name]??=[]).push(fn);}])),createRewardedVideoAd:({adUnitId})=>{
@@ -70,6 +70,9 @@ function clean(x,ad){assert.equal(x.state.active,null);assert.equal(ad.close.siz
  // Broken log sinks must not prevent completion or leave a native singleton locked.
  x=fixture({failLogging:true});ad=await x.show('broken-logger');ad.end({isEnded:true});
  assert.equal(x.messages[0].completed,true);clean(x,ad);
+ x=fixture({failTelemetry:true});ad=await x.show('broken-telemetry');ad.end({isEnded:true});
+ assert.equal(x.messages[0].completed,true);clean(x,ad);
+ assert(x.logs.some(row=>row.event==='telemetry_failed'));
  console.log('PASS diagnostic lifecycle correlation; one-time listeners; Unity markers; no credentials; throwing log sinks');
  console.log('PASS repeated watches; shared tool/revive unit; no destroyed singleton reuse; listener cleanup; incomplete/undefined close; duplicate/stale callbacks; load/show/event errors and retry; timeout/cancel followed by new request; busy and separate units');
 })().catch(e=>{console.error(e);process.exit(1)});

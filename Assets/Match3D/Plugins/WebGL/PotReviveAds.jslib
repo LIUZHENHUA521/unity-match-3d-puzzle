@@ -50,9 +50,12 @@ mergeInto(LibraryManager.library, {
   trace('request');
   if(GooseReviveAds.active){emit(false,'广告正在播放，请稍候');return;}
   if(typeof wx==='undefined'||!wx.createRewardedVideoAd){emit(false,'当前环境不支持激励视频');return;}
-  var context;try{context=JSON.parse(UTF8ToString(contextPtr));}catch(e){emit(false,'广告记录初始化失败，请重试');return;}
-  if(!context||context.impressionId!==request||context.adUnitId!==id||!GooseAdTelemetry.prepare(context)){emit(false,'广告记录暂无法保存，请联网并检查设备存储后重试');return;}
-  state.placement=context.placement;state.clientVersion=context.clientVersion;state.platform=context.platform;
+  var context=null;
+  try{
+   var raw=UTF8ToString(contextPtr),snapshot=raw?JSON.parse(raw):null;
+   if(snapshot&&snapshot.impressionId===request&&snapshot.adUnitId===id)context=snapshot;
+  }catch(e){}
+  if(context){state.placement=context.placement;state.clientVersion=context.clientVersion;state.platform=context.platform;}
   GooseReviveAds.active=state;GooseReviveAds.recent=state;GooseReviveAds.install();trace('prepared');
   function cleanup(){
    clearTimeout(state.timer);
@@ -66,8 +69,16 @@ mergeInto(LibraryManager.library, {
   }
   function finish(ok,error){
    if(state.finished)return;state.finished=true;state.finishedAt=Date.now();
-   if(ok)GooseAdTelemetry.complete(context.owner,request);else GooseAdTelemetry.discard(context.owner,request);
-   cleanup();trace('finished',ok?'completed':error);if(!state.cancelled)emit(ok,error);
+   cleanup();trace('finished',ok?'completed':error);
+   try{if(!state.cancelled)emit(ok,error);}
+   finally{
+    if(ok){
+     try{
+      if(!context)trace('telemetry_skipped','missing_context');
+      else if(!GooseAdTelemetry.recordCompletion(context,state.finishedAt))trace('telemetry_skipped','record_rejected');
+     }catch(e){trace('telemetry_failed');}
+    }
+   }
   }
   function onClose(res){trace('native_close',res&&res.isEnded===true?'completed':res&&res.isEnded===false?'incomplete':'missing_result');finish(!!(res&&res.isEnded===true),res&&res.isEnded===true?'':'请完整观看视频后领取奖励');}
   function onError(error){

@@ -27,30 +27,20 @@ mergeInto(LibraryManager.library, {
   bind:function(session){
    var q=GooseAdTelemetry;q.session=session;q.init();q.delay=1000;q.wake();
   },
-  prepare:function(event){
+  recordCompletion:function(event,occurredAt){
    var q=GooseAdTelemetry;q.init();
-   if(q.blocked||!q.session||!q.session.token||q.session.owner!==event.owner)return false;
+   if(q.blocked)return false;
    var id=function(v){return typeof v==='string'&&/^[a-zA-Z0-9_-]{16,80}$/.test(v);};
    var text=function(v,max){return typeof v==='string'&&v.length>0&&v.length<=max&&!/[\u0000-\u001f\u007f]/.test(v);};
-   // Validate before the player watches, not after the receipt would be quarantined.
    if(event.schemaVersion!==1||event.eventType!=='completed'||!(/^[a-f0-9]{64}$/).test(event.owner)||!id(event.impressionId)||!id(event.recordId)||!id(event.runId)||[1,2].indexOf(event.stage)<0||
     ['tool_remove','tool_magnet','tool_shuffle','tool_time','revive_clear','revive_time','pot_master_replay','pot_zoom','pot_probe_slot'].indexOf(event.placement)<0||!text(event.adUnitId,128)||!text(event.clientVersion,80)||
-    ['ios','android','windows','mac','iOS','Android'].indexOf(event.platform)<0){q.notify('广告记录信息尚未准备好，请重新进入关卡后重试');return false;}
+    ['ios','android','windows','mac','iOS','Android'].indexOf(event.platform)<0){q.notify('广告记录上下文校验失败');return false;}
    if(q.items.length>=1000){q.notify('广告记录缓存已满，请联网同步后重试');return false;}
    if(q.items.some(function(x){return x.event.owner===event.owner&&x.event.impressionId===event.impressionId;}))return false;
-   var item={state:'prepared',event:JSON.parse(JSON.stringify(event))};q.items.push(item);
-   if(q.save())return true;
-   q.items.splice(q.items.indexOf(item),1);return false;
-  },
-  complete:function(owner,id){
-   var q=GooseAdTelemetry,item=q.items.find(function(x){return x.event.owner===owner&&x.event.impressionId===id;});
-   if(!item||item.state==='completed')return;
-   item.state='completed';item.event.occurredAt=Date.now();
+   var completed=Object.assign({},event,{occurredAt:occurredAt});
+   q.items.push({state:'completed',event:completed});
    q.save();q.wake(); // Keep the in-memory completion even if storage is temporarily full.
-  },
-  discard:function(owner,id){
-   var q=GooseAdTelemetry,index=q.items.findIndex(function(x){return x.state==='prepared'&&x.event.owner===owner&&x.event.impressionId===id;});
-   if(index>=0){var item=q.items.splice(index,1)[0];if(!q.save())q.items.splice(index,0,item);}
+   return true;
   },
   schedule:function(){
    var q=GooseAdTelemetry;if(q.timer||q.blocked)return;
