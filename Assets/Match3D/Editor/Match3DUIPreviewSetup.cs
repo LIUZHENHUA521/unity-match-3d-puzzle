@@ -28,13 +28,13 @@ public static class Match3DUIPreviewSetup {
                     rect.anchorMin=rect.anchorMax=rect.pivot=new Vector2(.5f,.5f);
                     rect.anchoredPosition3D=Vector3.zero;rect.localRotation=Quaternion.identity;
                     rect.localScale=Vector3.one;rect.sizeDelta=PhoneSize;
-                    if(root.name=="Home"||root.name=="CollectionTab"||root.name=="PetsTab"){
+                    if(root.name=="Home"){
                         var view=root.GetComponent<Match3DUIView>();
                         var safe=view.Get<RectTransform>("Safe content");safe.offsetMin=safe.offsetMax=Vector2.zero;
                         var bar=(RectTransform)view.Get<Transform>("Tab Home").parent;
                         var footer=view.Get<RectTransform>("Footer background");footer.anchoredPosition=Vector2.zero;footer.sizeDelta=new Vector2(0,bar.rect.height);
                     }
-                    bool fit=new[]{"PauseSettings","Reward","ModelSize","Collection"}.Contains(root.name);
+                    bool fit=new[]{"PauseSettings","ModelSize","Collection"}.Contains(root.name);
                     if(fit && !root.GetComponent<Match3DUIFitContent>()){
                         var children=root.transform.Cast<Transform>().ToArray();
                         var content=new GameObject("Content - edit UI here",typeof(RectTransform)).GetComponent<RectTransform>();

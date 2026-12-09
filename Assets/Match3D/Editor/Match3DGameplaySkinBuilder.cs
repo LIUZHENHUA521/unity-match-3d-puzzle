@@ -30,7 +30,7 @@ public static class Match3DGameplaySkinBuilder {
         try{
             if(root.GetComponent<Match3DGameplayHUD>())throw new Exception("Gameplay skin already applied; edit the prefab directly.");
             var view=root.GetComponent<Match3DUIView>();var bindings=view.bindings.ToList();
-            var header=Rect("Header - safe area",root.transform,new Vector2(0,1),Vector2.zero,new Vector2(720,180));header.pivot=new Vector2(0,1);
+            var header=Rect("Header - safe area",root.transform,new Vector2(0,1),new Vector2(0,14),new Vector2(720,180));header.pivot=new Vector2(0,1);
             var footer=Rect("Tools - safe area",root.transform,Vector2.zero,Vector2.zero,new Vector2(720,180));footer.pivot=Vector2.zero;
             foreach(string key in new[]{"Title","Remaining","Peer","Freeze"})view.Show(key,false);
             var settings=Image("Settings",header,"image_setting 拷贝",new Vector2(0,1),new Vector2(75,-111),new Vector2(70,70));settings.raycastTarget=true;settings.gameObject.SetActive(false);
@@ -41,7 +41,7 @@ public static class Match3DGameplaySkinBuilder {
             timerBg.transform.SetAsFirstSibling();
             Image("Clock",header,"img_icon_time",new Vector2(0,1),new Vector2(286.5f,-59.5f),new Vector2(53,55));
             var timer=view.Get<Text>("Timer");Place(timer.rectTransform,header,new Vector2(0,1),new Vector2(390,-60),new Vector2(144,62));timer.fontSize=50;timer.fontStyle=FontStyle.Bold;timer.color=Color.white;timer.alignByGeometry=true;timer.text="7:35";
-            var outline=timer.GetComponent<Outline>()??timer.gameObject.AddComponent<Outline>();outline.effectColor=new Color32(7,92,171,255);outline.effectDistance=new Vector2(3,-3);
+            var outline=timer.GetComponent<Outline>();if(outline)UnityEngine.Object.DestroyImmediate(outline);
             var skin=root.AddComponent<Match3DGameplayHUD>();skin.header=header;skin.footer=footer;skin.quantities=new Text[3];
             var keys=new[]{"Undo","Hint","Shuffle"};var labels=new[]{"移出","吸附","洗牌"};var icons=new[]{"image_btn_remove","image_btn_adsorpt","image_btn_shuffle"};
             float[] centerX={157,361,565};

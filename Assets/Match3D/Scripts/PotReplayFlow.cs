@@ -78,7 +78,12 @@ public partial class Match3DFlow {
             if(!current()){CancelPotReplayDownloadTip();return;}
             if(reply==null||!reply.ok){Failed(reply?.error);return;}
             if(validate!=null&&!validate(reply.detail)){Failed("关卡或录像已变化，请重新打开列表");return;}
-            try{StartupService<PotReplayPlayer>().Load(reply.detail);started?.Invoke();}
+            try{
+                var player=StartupService<PotReplayPlayer>();
+                player.Load(reply.detail);
+                player.BeginFragmentWatch(id);
+                started?.Invoke();
+            }
             catch(System.Exception error){CancelPotReplayDownloadTip();failed?.Invoke(error.Message);Notice("回放加载失败："+error.Message);}
         }),error=>Failed(error.Message)));
     }
@@ -110,6 +115,15 @@ public partial class Match3DFlow {
     }
     public RectTransform PotReplayToolTarget(int type)=>gameplayHUD?gameplayHUD.ReplayToolTarget(type):null;
     public void EndPotReplay(){
-        if(potReplayOverlay)Destroy(potReplayOverlay.gameObject);LocalPreview=false;bool glory=potReplayReturnToGlory;potReplayReturnToGlory=false;bool masters=potReplayReturnToMasters;potReplayReturnToMasters=false;Home();if(masters)ShowPotMasterReplays();else if(glory)ShowPotGlory();
+        if(potReplayOverlay)Destroy(potReplayOverlay.gameObject);
+        LocalPreview=false;
+        bool glory=potReplayReturnToGlory,masters=potReplayReturnToMasters;
+        var position=potReplayGloryPosition;
+        potReplayReturnToGlory=potReplayReturnToMasters=false;
+        potReplayGloryPosition=null;
+        Home();
+        if(position!=null)ShowPotGlory(position);
+        else if(masters)ShowPotMasterReplays();
+        else if(glory)ShowPotGlory();
     }
 }

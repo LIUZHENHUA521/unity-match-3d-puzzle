@@ -7,7 +7,8 @@ public sealed class Match3DModelThemes : ScriptableObject {
         public string id, title;
         public Sprite background;
         public LevelLayoutConfig.Profile profile;
-        [Range(.1f,2f)] public float ambientMultiplier=1f,lightMultiplier=1f;
+        [Range(.1f,2f)] public float ambientMultiplier=1f;
+        [Range(.1f,3f)] public float lightMultiplier=1f;
     }
     public Entry[] themes;
     public static Entry Find(string id,GameObject model=null) {

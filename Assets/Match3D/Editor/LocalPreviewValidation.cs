@@ -29,7 +29,7 @@ public static class LocalPreviewValidation {
             flow.RestartStage();deadline=Time.realtimeSinceStartup+60;
             while(flow.CreationInProgress&&Time.realtimeSinceStartup<deadline)yield return null;
             Check(flow.LocalPreview&&GameManager.Instance.GameIsPlaying(),"retry preserves preview");
-            var ad=flow.gameObject.AddComponent<Match3DRewardedVideo>();bool completed=false;ad.Show(false,(ok,error)=>completed=ok);Check(completed,"preview revival completes");UnityEngine.Object.Destroy(ad);
+            var ad=flow.gameObject.AddComponent<Match3DRewardedVideo>();bool completed=false;ad.ShowClearRevival((ok,error)=>completed=ok);Check(completed,"preview revival completes");UnityEngine.Object.Destroy(ad);
             flow.Home();
             var unbound=(IList)typeof(Match3DGameRecords).GetField("unbound",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(Match3DGameRecords.Instance);
             Check(unbound.Count==0,"preview records must not await account binding");

@@ -4,7 +4,8 @@ using UnityEngine;
 using UnityEngine.Networking;
 public sealed class Match3DRewards : MonoBehaviour {
     [Serializable] public class Voucher {public string id,type,runId,recordId,rewardTier,status;public int money;public long createTime,expiresAt;}
-    [Serializable] public class Reply {public bool ok,testToolsEnabled;public string error,code,runId,rewardTier,ruleVersion;public Match3DDailyLevel level;public Voucher[] vouchers;public int nextCursor=-1;}
+    [Serializable] public class FragmentEntry {public string kind;public int delta;public long createdAt;public Voucher voucher;}
+    [Serializable] public class Reply {public int balance,sequence,dailyReward,ledgerCursor,clubGranted;public string date,communityQr,watchToken;public bool canClaim,bachelorClaimed,eliteClaimed,clubJoined,recommended,communityClaimed;public int[] clubTasks,clubLegacyTasks,clubProgress;public int replaysToday;public long serverNow,nextRefreshAt;public FragmentEntry[] entries;public Voucher voucher;public bool ok,testToolsEnabled;public string error,code,runId,rewardTier,ruleVersion;public Match3DDailyLevel level;public Voucher[] vouchers;public int nextCursor=-1;}
     [Serializable] class StartBody {public string requestId,tier,themeId;public int levelProtocol=3;public string openingVersion=Match3DDailySnapshot.ResourceVersion;}
     public static Match3DRewards Instance {get;private set;}
     string endpoint;bool starting;

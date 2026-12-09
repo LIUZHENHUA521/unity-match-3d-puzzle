@@ -15,6 +15,10 @@ public sealed class PotReplayPlayer : MonoBehaviour {
     readonly List<Behaviour> disabled=new List<Behaviour>();PotReplayProgress slider;
     PotReplayGestures gestures;
     PotReplayAudio audio;float audioTail;
+    string fragmentToken, fragmentOwner;
+    int fragmentSession;
+    float watchedThrough;
+    bool fragmentSubmitted;
     public float Duration=>data?.duration??0;
     public float CurrentTime=>time;
     public float Speed=>speed;
@@ -24,7 +28,7 @@ public sealed class PotReplayPlayer : MonoBehaviour {
     public void Load(PotReplayData value){
         if(Active)throw new InvalidOperationException("请先关闭当前回放");
         if(value==null||!value.Supported||value.frames==null||value.frames.Count==0||value.level==null||!Match3DModelThemes.TryGet(value.level.modelThemeId,Match3DFlow.Instance.SourceEnvironmentForTheme(0),out var profile)||value.opening==null||!value.opening.IsValid(value.stage==1?15:value.level.initialCount,profile.prefabs.Length))throw new InvalidOperationException("录像版本或资源不兼容，请更新游戏");
-        Instance=this;data=value;time=audioTail=0;speed=1;ready=playing=settingsOpen=scrubbing=false;StartCoroutine(Prepare());
+        Instance=this;data=value;fragmentSession++;fragmentToken=fragmentOwner=null;watchedThrough=0;fragmentSubmitted=false;time=audioTail=0;speed=1;ready=playing=settingsOpen=scrubbing=false;StartCoroutine(Prepare());
     }
     IEnumerator Prepare(){
         Exception failure=null;yield return Match3DStartupRunner.Run(PrepareCore(),e=>failure=e);
@@ -53,7 +57,56 @@ public sealed class PotReplayPlayer : MonoBehaviour {
 #endif
     }
     void Disable(Behaviour b){if(b&&b.enabled){b.enabled=false;disabled.Add(b);}}
-    void LateUpdate(){if(!ready)return;if(IsPlaying)time=Mathf.Min(Duration,time+Time.unscaledDeltaTime*speed);else if(time>=Duration&&!settingsOpen&&!scrubbing)audioTail+=Time.unscaledDeltaTime*speed;if(time>=Duration&&playing){playing=false;presentationTime=float.NaN;}Apply(time);}
+    void LateUpdate(){
+        if(!ready)return;
+        if(IsPlaying){
+            float before=time;
+            time=Mathf.Min(Duration,time+Time.unscaledDeltaTime*speed);
+            if(before <= watchedThrough + .05f)watchedThrough=Mathf.Max(watchedThrough,time);
+            SubmitFragmentWatchIfComplete();
+        }else if(time>=Duration&&!settingsOpen&&!scrubbing)audioTail+=Time.unscaledDeltaTime*speed;
+        if(time>=Duration&&playing){playing=false;presentationTime=float.NaN;}
+        Apply(time);
+    }
+
+    internal void BeginFragmentWatch(string replayId) {
+#if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
+        if(data?.status!="win" || string.IsNullOrEmpty(replayId))return;
+        var rewards=Match3DRewards.Instance;
+        var account=Match3DInvitations.Instance;
+        if(!rewards||!account||!account.Ready)return;
+        int session=fragmentSession;
+        string owner=account.State.inviteCode;
+        rewards.StartCoroutine(rewards.Request("pot-fragments/watch-start",JsonUtility.ToJson(new WatchInput{id=replayId,requestId=Guid.NewGuid().ToString("N")}), reply=>{
+            if(!this||data==null||fragmentSession!=session||!reply.ok||!account.Ready||account.State.inviteCode!=owner)return;
+            fragmentToken=reply.watchToken;
+            fragmentOwner=owner;
+            SubmitFragmentWatchIfComplete();
+        }));
+#endif
+    }
+
+    void SubmitFragmentWatchIfComplete() {
+        if(fragmentSubmitted || string.IsNullOrEmpty(fragmentToken) || Duration <= 0 || watchedThrough < Duration)return;
+        var rewards=Match3DRewards.Instance;
+        if(!rewards)return;
+        fragmentSubmitted=true;
+        rewards.StartCoroutine(FinishFragmentWatch(rewards,fragmentOwner,fragmentToken));
+    }
+
+    static IEnumerator FinishFragmentWatch(Match3DRewards rewards,string owner,string token) {
+        string json=JsonUtility.ToJson(new WatchInput{watchToken=token});
+        for(int attempt=0;attempt<3;attempt++){
+            var account=Match3DInvitations.Instance;
+            if(!account||!account.Ready||account.State.inviteCode!=owner)yield break;
+            Match3DRewards.Reply result=null;
+            yield return rewards.Request("pot-fragments/watch-finish",json,reply=>result=reply);
+            if(result?.ok==true)yield break;
+            if(attempt<2)yield return new WaitForSecondsRealtime(2<<attempt);
+        }
+    }
+
+    [Serializable] sealed class WatchInput { public string id,watchToken,requestId; }
     public void Seek(float value){seeking=true;presentationTime=float.NaN;time=Mathf.Clamp(value,0,Duration);audioTail=0;audio?.Seek(time);currentFrame=-1;if(ready)Apply(time);seeking=false;}
     public void SetSpeed(float value){if(ControlsEnabled)speed=Mathf.Clamp(value,.5f,3);}
     public void SetSettingsOpen(bool value){

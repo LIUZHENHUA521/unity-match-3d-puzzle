@@ -12,7 +12,7 @@ public static class BoardAmbientValidation {
  [Serializable] class Pointer {public int m_FileID;public long m_PathID;}
  [Serializable] class Settings {
   public int m_AmbientMode,m_DefaultReflectionMode,m_DefaultReflectionResolution,m_ReflectionBounces,m_FogMode;
-  public RGBA m_AmbientSkyColor,m_AmbientEquatorColor,m_AmbientGroundColor,m_SubtractiveShadowColor,m_FogColor;
+  public RGBA m_AmbientEquatorColor,m_AmbientGroundColor,m_SubtractiveShadowColor,m_FogColor;
   public float m_AmbientIntensity,m_ReflectionIntensity,m_FogDensity,m_LinearFogStart,m_LinearFogEnd;
   public bool m_Fog;public Pointer m_SkyboxMaterial,m_CustomReflection;
  }
@@ -40,9 +40,9 @@ public static class BoardAmbientValidation {
  static void Check(bool ok,string message){if(!ok)throw new Exception("SOURCE_AMBIENT_VALIDATION: "+message);}
  static void Near(float actual,float expected,string label){Check(Mathf.Abs(actual-expected)<.00001f,label+": actual="+actual+", expected="+expected);}
  static void Colour(Color actual,Color expected,string label){Near(actual.r,expected.r,label+".r");Near(actual.g,expected.g,label+".g");Near(actual.b,expected.b,label+".b");Near(actual.a,expected.a,label+".a");}
- static void CheckSource(Settings e){
+ static void CheckApplied(Settings e){
   Check((int)AmbientMode.Flat==3&&(int)DefaultReflectionMode.Skybox==0,"enum mapping");Check((int)RenderSettings.ambientMode==e.m_AmbientMode,"ambient mode");
-  Colour(RenderSettings.ambientSkyColor,e.m_AmbientSkyColor.Value,"HDR sky");Colour(RenderSettings.ambientEquatorColor,e.m_AmbientEquatorColor.Value,"equator");Colour(RenderSettings.ambientGroundColor,e.m_AmbientGroundColor.Value,"ground");Colour(RenderSettings.subtractiveShadowColor,e.m_SubtractiveShadowColor.Value,"subtractive shadow");Near(RenderSettings.ambientIntensity,e.m_AmbientIntensity,"ambient intensity");
+  Colour(RenderSettings.ambientSkyColor,BoardLighting.ItemAmbientColor,"board ambient color");Colour(RenderSettings.ambientEquatorColor,e.m_AmbientEquatorColor.Value,"equator");Colour(RenderSettings.ambientGroundColor,e.m_AmbientGroundColor.Value,"ground");Colour(RenderSettings.subtractiveShadowColor,e.m_SubtractiveShadowColor.Value,"subtractive shadow");Near(RenderSettings.ambientIntensity,e.m_AmbientIntensity,"ambient intensity");
   Check(e.m_SkyboxMaterial.m_PathID==0&&e.m_CustomReflection.m_PathID==0,"source reflection references null");Check(!RenderSettings.skybox&&!RenderSettings.customReflectionTexture,"applied reflection references null");
   Check((int)RenderSettings.defaultReflectionMode==e.m_DefaultReflectionMode&&RenderSettings.defaultReflectionResolution==e.m_DefaultReflectionResolution&&RenderSettings.reflectionBounces==e.m_ReflectionBounces,"reflection configuration");Near(RenderSettings.reflectionIntensity,e.m_ReflectionIntensity,"reflection intensity");
   Check(RenderSettings.fog==e.m_Fog&&(int)RenderSettings.fogMode==e.m_FogMode,"fog state");Colour(RenderSettings.fogColor,e.m_FogColor.Value,"fog color");Near(RenderSettings.fogDensity,e.m_FogDensity,"fog density");Near(RenderSettings.fogStartDistance,e.m_LinearFogStart,"fog start");Near(RenderSettings.fogEndDistance,e.m_LinearFogEnd,"fog end");
@@ -62,9 +62,9 @@ public static class BoardAmbientValidation {
    RenderSettings.skybox=sentinelSky;RenderSettings.defaultReflectionMode=DefaultReflectionMode.Custom;RenderSettings.defaultReflectionResolution=64;RenderSettings.reflectionBounces=2;RenderSettings.reflectionIntensity=.67f;RenderSettings.customReflectionTexture=cube;
    RenderSettings.fog=true;RenderSettings.fogMode=FogMode.Linear;RenderSettings.fogColor=new Color(.12f,.14f,.16f,1);RenderSettings.fogDensity=.03f;RenderSettings.fogStartDistance=2;RenderSettings.fogEndDistance=53;
    var sh=new SphericalHarmonicsL2();for(int rgb=0;rgb<3;rgb++)for(int n=0;n<9;n++)sh[rgb,n]=(rgb*9+n+1)*.003f;RenderSettings.ambientProbe=sh;var sentinel=new State();
-   lighting.Begin();CheckSource(source);lighting.Begin();CheckSource(source);lighting.End();sentinel.CheckRestored();lighting.End();sentinel.CheckRestored();
-   lighting.Begin();CheckSource(source);UnityEngine.Object.DestroyImmediate(rig);rig=null;sentinel.CheckRestored();
-   return "PASS source environment: level0 RenderSettings 55 matches Flat=3, HDR sky 1.4148108, equator/ground/intensity/subtractive, null skybox/custom reflection, reflection mode/resolution/bounces/intensity, fog; repeated Begin/End and OnDestroy restore nondefault environment, reflection objects and 27 SH coefficients. No claim about original-device pixels or runtime GI/probe generation.";
+   lighting.Begin();CheckApplied(source);lighting.Begin();CheckApplied(source);lighting.End();sentinel.CheckRestored();lighting.End();sentinel.CheckRestored();
+   lighting.Begin();CheckApplied(source);UnityEngine.Object.DestroyImmediate(rig);rig=null;sentinel.CheckRestored();
+   return "PASS board ambient color, source environment settings, and restoration after repeated Begin/End and OnDestroy, including all 27 ambient probe coefficients.";
   } finally {if(rig){lighting.End();UnityEngine.Object.DestroyImmediate(rig);}before.Restore();UnityEngine.Object.DestroyImmediate(sentinelSky);UnityEngine.Object.DestroyImmediate(cube);}
  }
 }

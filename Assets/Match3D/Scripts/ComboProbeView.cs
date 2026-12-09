@@ -70,9 +70,10 @@ public sealed class ComboProbeView : MonoBehaviour {
         comboText = Label("Counter", "0", badge, new Vector2(0, -22.303f), new Vector2(120, 88.2f), 60, new Color32(253, 251, 172, 255));
         Vector2[] starPositions = { new Vector2(-88.646f, -30.912f), new Vector2(-1.736f, 88.811f), new Vector2(87.397f, -31.31f) };
         Chances = badge.gameObject.AddComponent<ComboProbeChanceFeedback>(); Chances.Initialize(assets, starPositions);
-        // Center within the raised tab itself (source texture x=253, y=23.5).
-        hintText = Label("Interaction hint", "", panel, new Vector2(253 * 558f / 507, (76 - 23.5f) * 167 / 152), new Vector2(260, 28), 19, Color.white);
-        Match3DDefaultFont.ApplyPotLabelStyle(hintText);
+        // Center the visible glyphs within the raised tab (source texture x=253, y=22).
+        hintText = Label("Interaction hint", "", panel, new Vector2(253 * 558f / 507, (76 - 22f) * 167 / 152), new Vector2(260, 28), 19, Color.white);
+        hintText.fontStyle = FontStyle.Bold;
+        hintText.alignByGeometry = true;
         hintText.resizeTextForBestFit = true; hintText.resizeTextMinSize = 15; hintText.resizeTextMaxSize = 19;
         hintText.horizontalOverflow = HorizontalWrapMode.Wrap; hintText.verticalOverflow = VerticalWrapMode.Truncate;
         var lockSprite = Resources.Load<Sprite>("Match3D/GameplaySkin/pot_probe_video_lock");

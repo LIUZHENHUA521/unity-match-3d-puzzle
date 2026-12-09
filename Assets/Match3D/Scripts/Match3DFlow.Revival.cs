@@ -22,7 +22,7 @@ public partial class Match3DFlow {
         var view=OpenModal("ReviveClear").GetComponent<Match3DReviveView>();
         var offer=Match3DRewardAcquisition.Next(Match3DRewardAcquisition.Entry.Revive);
         view.Configure(progress,()=>WatchRevivalVideo(version,view,offer),()=>DeclineRevival(version));
-        view.DescribeReturnRevival(false);
+        view.DescribeReturnRevival();
         view.SetAcquisitionRoute(offer.route);
         return true;
     }
@@ -30,7 +30,7 @@ public partial class Match3DFlow {
         if(!revivePending||version!=reviveVersion||!view)return;
         if(!reviveAds){var host=new GameObject("Pot Revival Ads");host.transform.SetParent(transform,false);reviveAds=host.AddComponent<Match3DRewardedVideo>();}
         view.ShowAcquisitionStatus(offer.route);
-        reviveAds.Acquire(offer,false,(completed,error)=>{
+        reviveAds.Acquire(offer,(completed,error)=>{
             if(!revivePending||version!=reviveVersion||!view)return;
             if(completed&&Match3DRewardAcquisition.IsCurrent(offer))AcceptRevival(version,offer);
             else view.AllowRetry(string.IsNullOrEmpty(error)?"获取未完成，请重试":error);

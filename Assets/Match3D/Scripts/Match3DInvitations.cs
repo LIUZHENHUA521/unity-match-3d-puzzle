@@ -8,8 +8,8 @@ using UnityEngine.Networking;
 // The server is authoritative. PlayerPrefs stores only an unfinished request, never rewards.
 public sealed partial class Match3DInvitations : MonoBehaviour {
     [Serializable] public class Reply {public PotBenefits.State potBenefits;public Match3DRewardAcquisition.PotRemoteConfiguration potAcquisition;public string token,inviteCode,error,requestId;public int invited;public long createdAt;public int[] inventory;public bool refunded,unlimitedMagnet;public Match3DMail[] mails;public int nextCursor;public bool attention;public Match3DSignInState signIn;public Match3DSignInReceipt signInReceipt;}
-    [Serializable] class Bridge {public string code,inviter,error;public bool refresh;}
-    [Serializable] class LoginBody {public string code,inviter;}
+    [Serializable] class Bridge {public string code,inviter,error,communityCode;public bool refresh;}
+    [Serializable] class LoginBody {public string code,inviter,communityCode;}
     [Serializable] class UseBody {public string requestId;public int type;}
     public static Match3DInvitations Instance {get;private set;}
     public Reply State {get;private set;}
@@ -19,6 +19,18 @@ public sealed partial class Match3DInvitations : MonoBehaviour {
     public string OperatorEndpoint=>endpoint;
     public void RefreshRecordLogin(){if(!Busy&&!logging){token=null;Refresh();}}
     public bool Ready=>State!=null&&!string.IsNullOrEmpty(token);
+    public string PlayerId {
+        get {
+#if UNITY_EDITOR
+            if(!string.IsNullOrEmpty(PotEditorPlayerId))return PotEditorPlayerId;
+#endif
+            return Ready?State.inviteCode:null;
+        }
+    }
+#if UNITY_EDITOR
+    public const string PotEditorPlayerIdPreference="pot.editor.playerId";
+    public string PotEditorPlayerId {get;private set;}
+#endif
     // Share the startup login instead of treating an in-flight login as a failure.
     public IEnumerator EnsureReady(Action<bool> completed,Func<bool> cancelled=null){
         if(!Ready&&!Busy&&!logging)Refresh();
@@ -46,6 +58,9 @@ public sealed partial class Match3DInvitations : MonoBehaviour {
     [DllImport("__Internal")] static extern void GooseInvitesShare(string code);
 #endif
     public void Initialize(string url){Instance=this;endpoint=url.TrimEnd('/');Match3DRewardAcquisition.SetEnvironment(endpoint);
+#if UNITY_EDITOR
+        PotEditorPlayerId=UnityEditor.EditorPrefs.GetString(PotEditorPlayerIdPreference,"").Trim();
+#endif
 #if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
         GooseInvitesInit(gameObject.name);
 #endif
@@ -58,13 +73,15 @@ public sealed partial class Match3DInvitations : MonoBehaviour {
     public void Refresh(){if(Busy||logging)return;
 #if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
         logging=true;loginDeadline=Time.realtimeSinceStartup+25;SetStatus("正在登录微信…");GooseInvitesLogin();
+#elif UNITY_EDITOR
+        SetStatus(string.IsNullOrEmpty(PotEditorPlayerId)?"请在微信小游戏中登录（编辑器仅预览）":"编辑器模拟登录");
 #else
         SetStatus("请在微信小游戏中登录（编辑器仅预览）");
 #endif
     }
     [UnityEngine.Scripting.Preserve]
     public void OnInvitationBridge(string json){var data=JsonUtility.FromJson<Bridge>(json);if(data.refresh){Refresh();return;}if(!string.IsNullOrEmpty(data.error)){logging=false;SetStatus(data.error);return;}if(!string.IsNullOrEmpty(data.code)){logging=false;if(!Busy)StartCoroutine(Login(data));}}
-    IEnumerator Login(Bridge data){Busy=true;Reply reply=null;yield return Request("login",JsonUtility.ToJson(new LoginBody{code=data.code,inviter=data.inviter}),r=>reply=r,false);
+    IEnumerator Login(Bridge data){Busy=true;Reply reply=null;yield return Request("login",JsonUtility.ToJson(new LoginBody{code=data.code,inviter=data.inviter,communityCode=data.communityCode}),r=>reply=r,false);
         if(reply!=null){if(State!=null&&State.inviteCode!=reply.inviteCode){Mails.Clear();MailLoaded=false;MailAttention=false;MailNextCursor=-1;MailChanged?.Invoke();}token=reply.token;Match3DRewardAcquisition.ApplyRemote(reply.potAcquisition);Apply(reply);yield return Recover();yield return FetchMail("list",null,0);}Busy=false;Changed?.Invoke();if(Ready)RefreshSignIn();
     }
     void Apply(Reply reply){if(State==null||State.inviteCode!=reply.inviteCode)ClearSignIn();State=reply;SetStatus("");}

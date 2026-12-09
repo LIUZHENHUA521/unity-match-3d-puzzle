@@ -17,8 +17,8 @@ public sealed class BoardSizePreview : IDisposable {
         camera.orthographic=true;camera.nearClipPlane=.1f;camera.farClipPlane=100;
         camera.transform.SetPositionAndRotation(-(Match3DThemePresentation.SourceRotation*Vector3.forward)*20,Match3DThemePresentation.SourceRotation);
         camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=new Color(.13f,.14f,.16f);camera.allowHDR=false;
-        utility.lights[0].type=LightType.Directional;utility.lights[0].intensity=.38f;utility.lights[0].transform.rotation=BoardLighting.SavedRotation;
-        utility.lights[1].intensity=0;utility.ambientColor=new Color(1.4148f,1.4148f,1.4148f);
+        utility.lights[0].type=LightType.Directional;utility.lights[0].intensity=BoardLighting.ItemLightIntensity;utility.lights[0].transform.rotation=BoardLighting.SavedRotation;
+        utility.lights[1].intensity=0;utility.ambientColor=BoardLighting.ItemAmbientColor;
         var vertices=new System.Collections.Generic.List<Vector3>();
         for(int i=-4;i<=4;i++){
             vertices.Add(new Vector3(i,-2,-4));vertices.Add(new Vector3(i,-2,4));

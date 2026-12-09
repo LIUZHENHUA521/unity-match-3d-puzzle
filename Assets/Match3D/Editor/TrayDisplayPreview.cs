@@ -23,8 +23,8 @@ public sealed class TrayDisplayPreview : IDisposable {
         utility.camera.orthographic=true;utility.camera.nearClipPlane=.3f;utility.camera.farClipPlane=20;
         utility.camera.transform.SetPositionAndRotation(Vector3.zero,Match3DThemePresentation.SourceRotation);
         utility.camera.clearFlags=CameraClearFlags.SolidColor;utility.camera.backgroundColor=new Color(.13f,.14f,.16f,1);utility.camera.allowHDR=false;
-        utility.lights[0].type=LightType.Directional;utility.lights[0].intensity=.38f;utility.lights[0].transform.rotation=BoardLighting.SavedRotation;
-        utility.lights[1].intensity=0;utility.ambientColor=new Color(1.4148f,1.4148f,1.4148f,1);
+        utility.lights[0].type=LightType.Directional;utility.lights[0].intensity=BoardLighting.ItemLightIntensity;utility.lights[0].transform.rotation=BoardLighting.SavedRotation;
+        utility.lights[1].intensity=0;utility.ambientColor=BoardLighting.ItemAmbientColor;
         tray=UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Match3D/UI/CollectionTray"));
         tray.hideFlags=HideFlags.HideAndDontSave;utility.AddSingleGO(tray);
         var canvas=tray.GetComponent<Canvas>();canvas.renderMode=RenderMode.WorldSpace;canvas.worldCamera=utility.camera;
@@ -48,6 +48,9 @@ public sealed class TrayDisplayPreview : IDisposable {
     public void Select(GameObject source){
         if(prefab==source&&item)return;
         if(item)UnityEngine.Object.DestroyImmediate(item);prefab=source;if(!source)return;
+        var theme=Match3DModelThemes.Find(null,source);
+        utility.ambientColor=BoardLighting.AmbientFor(theme);
+        utility.lights[0].intensity=BoardLighting.IntensityFor(theme);
         item=UnityEngine.Object.Instantiate(source);item.name=source.name;item.hideFlags=HideFlags.HideAndDontSave;utility.AddSingleGO(item);
         overlay=new ColliderPreviewOverlay(item);
         foreach(var body in item.GetComponentsInChildren<Rigidbody>(true)){body.isKinematic=true;body.detectCollisions=false;}

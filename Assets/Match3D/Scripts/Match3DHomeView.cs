@@ -1,13 +1,15 @@
 using UnityEngine;
+using UnityEngine.UI;
 
-// Artwork and controls are authored in Home/CollectionTab/PetsTab prefabs.
+// Artwork and controls are authored in the Home prefab.
 // Safe-area layout preserves authored button positions; entrance motion returns to them.
 public sealed class Match3DHomeView : MonoBehaviour {
-    public const string BachelorReward="2", EliteReward="10";
-    public enum Tab { Home, Collection, Pets }
     public UnityEngine.UI.Button signIn, invite, community, sameGames, glory;
     public RectTransform artwork;
     Match3DUIView view;
+    PotGloryView gloryPage;
+    PotLeaderboardView leaderboard;
+    PotBottomTabs bottomTabs;
     Rect lastSafe;Vector2 lastSize;Vector2Int lastScreen;
 #if UNITY_WEBGL && !UNITY_EDITOR
     static Sprite originalBackground;
@@ -28,34 +30,78 @@ public sealed class Match3DHomeView : MonoBehaviour {
             if(image.sprite&&image.sprite.name=="img_Homepage_bg2")image.sprite=originalBackground;
     }
 #endif
-    public static Match3DHomeView Create(Match3DFlow flow,RectTransform parent,Tab tab){
-        var ui=Match3DUIView.Load(tab==Tab.Home?"Home":tab==Tab.Collection?"CollectionTab":"PetsTab",parent);
+    public static Match3DHomeView Create(Match3DFlow flow,RectTransform parent){
+        var ui=Match3DUIView.Load("Home",parent);
 #if UNITY_WEBGL && !UNITY_EDITOR
         RestoreOriginalBackground(ui);
 #endif
         var home=ui.GetComponent<Match3DHomeView>();home.view=ui;
-        ui.Bind("Tab Home",()=>flow.ShowHomeTab(Tab.Home));
-        ui.Bind("Tab Collection",()=>flow.ShowHomeTab(Tab.Collection));
-        ui.Bind("Tab Pets",()=>flow.ShowHomeTab(Tab.Pets));
-        if(tab==Tab.Home){
-            ui.Bind("Settings",()=>{var existing=home.GetComponentInChildren<Match3DHomeMenu>();if(existing){Destroy(existing.gameObject);return;}var menu=Match3DUIView.Load("HomeMenu",home.transform);var controller=menu.GetComponent<Match3DHomeMenu>();controller.FollowArtwork(home.artwork);controller.Connect(flow);});ui.Bind("Rewards",()=>{if(home.artwork)flow.ShowHomeFeatureNotice("月底抽 iPad 活动尚未接入");else flow.ShowRewardInfo();});
-            home.gameObject.AddComponent<PotHomeReplayEntry>().Configure(ui);
-        }
+        var exchangeTab=ui.Bind("Tab Exchange",()=>{flow.ClosePotGlory();home.CloseLeaderboard();flow.ShowPotExchange();});
+        var gloryTab=ui.Bind("Tab Glory",()=>{home.CloseLeaderboard();flow.ShowPotGlory();});
+        var homeTab=ui.Bind("Tab Home",()=>{home.CloseLeaderboard();flow.ClosePotGlory();});
+        var rankingTab=ui.Bind("Tab Ranking",flow.ShowPotLeaderboard);
+        var collectionTab=ui.Bind("Tab Collection",flow.ShowCollection);
+        var tabBar=ui.Get<RectTransform>("Pot Home Tabs");
+        tabBar.GetComponent<Image>().enabled=false;
+        var homeHit=(RectTransform)homeTab.transform;
+        var regularHit=(RectTransform)gloryTab.transform;
+        homeHit.sizeDelta=regularHit.sizeDelta;
+        homeHit.anchoredPosition=new Vector2(homeHit.anchoredPosition.x,regularHit.anchoredPosition.y);
+        home.bottomTabs=PotBottomTabs.Attach(tabBar,ui.Get<RectTransform>("Footer background"),
+            PotBottomTabs.Tab.Home,exchangeTab,gloryTab,homeTab,rankingTab,collectionTab);
+        ui.Bind("Pot Elementary",()=>flow.ShowHomeFeatureNotice("小学局暂未开放"));
+        ui.Bind("Settings",()=>{var existing=home.GetComponentInChildren<Match3DHomeMenu>();if(existing){Destroy(existing.gameObject);return;}var menu=Match3DUIView.Load("HomeMenu",home.transform);var controller=menu.GetComponent<Match3DHomeMenu>();controller.FollowArtwork(home.artwork);controller.Connect(flow);});
+        home.gameObject.AddComponent<PotHomeReplayEntry>().Configure(ui);
         if(home.signIn){home.signIn.gameObject.SetActive(true);home.signIn.onClick.AddListener(()=>{flow.HomeClick();flow.ShowSignIn();});home.signIn.gameObject.AddComponent<Match3DSignInBadge>();}
         if(home.invite)home.invite.onClick.AddListener(()=>{flow.HomeClick();flow.ShowInvites();});
-        if(tab==Tab.Home && home.artwork)home.gameObject.AddComponent<PotBenefits>().Configure(home);
-        if(tab==Tab.Home && home.glory)home.glory.onClick.AddListener(()=>{flow.HomeClick();flow.ShowPotGlory();});
-        if(tab==Tab.Home && home.sameGames)home.sameGames.onClick.AddListener(()=>{flow.HomeClick();flow.ShowPotSameGames();});
+        if(home.artwork)home.gameObject.AddComponent<PotBenefits>().Configure(home);
+        if(home.sameGames)home.sameGames.onClick.AddListener(()=>{flow.HomeClick();flow.ShowPotSameGames();});
         if(!home.artwork)home.Layout();
-        if(tab==Tab.Home){
-            Match3DHomeButtonMotion.Attach(ui.Get<UnityEngine.UI.Button>("Elite"),.08f,true);
-            Match3DHomeButtonMotion.Attach(ui.Get<UnityEngine.UI.Button>("Bachelor"),.18f,true);
-            Match3DHomeButtonMotion.Attach(ui.Get<UnityEngine.UI.Button>("Settings"),0,false);
-            Match3DHomeButtonMotion.Attach(home.invite,.04f,false);
-            Match3DHomeButtonMotion.Attach(home.community,.08f,false);
-            Match3DHomeButtonMotion.Attach(home.sameGames,.12f,false);
-        }
+        Match3DHomeButtonMotion.Attach(ui.Get<UnityEngine.UI.Button>("Pot Elementary"),.13f,true);
+        Match3DHomeButtonMotion.Attach(ui.Get<UnityEngine.UI.Button>("Elite"),.08f,true);
+        Match3DHomeButtonMotion.Attach(ui.Get<UnityEngine.UI.Button>("Bachelor"),.18f,true);
+        Match3DHomeButtonMotion.Attach(ui.Get<UnityEngine.UI.Button>("Settings"),0,false);
+        Match3DHomeButtonMotion.Attach(home.invite,.04f,false);
+        Match3DHomeButtonMotion.Attach(home.community,.08f,false);
+        Match3DHomeButtonMotion.Attach(home.sameGames,.12f,false);
         return home;
+    }
+    public void OpenLeaderboard(string endpoint){
+        if(leaderboard)return;
+        var rankingTab=view.Get<Button>("Tab Ranking");
+        var footer=view.Get<RectTransform>("Footer background");
+        leaderboard=PotLeaderboardView.Open(transform,endpoint);
+        leaderboard.transform.SetSiblingIndex(Mathf.Min(rankingTab.transform.parent.GetSiblingIndex(),footer.GetSiblingIndex()));
+        view.Show("Safe content",false);
+        bottomTabs.Select(PotBottomTabs.Tab.Ranking);
+        Layout();
+    }
+
+    void CloseLeaderboard(){
+        if(!leaderboard)return;
+        leaderboard.gameObject.SetActive(false);
+        Destroy(leaderboard.gameObject);
+        leaderboard=null;
+        view.Show("Safe content",true);
+        bottomTabs.Select(PotBottomTabs.Tab.Home);
+    }
+    public PotGloryView OpenGlory(){
+        if(gloryPage)return gloryPage;
+        var tabs=view.Get<RectTransform>("Pot Home Tabs");
+        gloryPage=Match3DUIView.Load("PotGlory",transform).GetComponent<PotGloryView>();
+        gloryPage.transform.SetSiblingIndex(Mathf.Min(tabs.GetSiblingIndex(),view.Get<RectTransform>("Footer background").GetSiblingIndex()));
+        view.Show("Safe content",false);
+        bottomTabs.Select(PotBottomTabs.Tab.Glory);
+        Layout();
+        return gloryPage;
+    }
+    public void CloseGlory(){
+        if(!gloryPage)return;
+        gloryPage.gameObject.SetActive(false);
+        Destroy(gloryPage.gameObject);
+        gloryPage=null;
+        view.Show("Safe content",true);
+        bottomTabs.Select(PotBottomTabs.Tab.Home);
     }
     void LateUpdate(){
         if(!view)return;
@@ -65,21 +111,38 @@ public sealed class Match3DHomeView : MonoBehaviour {
         if(!view)return;
         // Device Simulator can briefly report editor viewport dimensions during creation.
         if(Screen.width<=0 || Screen.height<=0 || Screen.safeArea.xMax>Screen.width || Screen.safeArea.yMax>Screen.height)return;
-        lastSize=((RectTransform)transform).rect.size;lastSafe=Screen.safeArea;
-        lastScreen=new Vector2Int(Screen.width,Screen.height);
-        float scale=lastSize.x/Mathf.Max(1,Screen.width);
+        ApplyLayout(new Vector2Int(Screen.width,Screen.height),Screen.safeArea);
+    }
+    void ApplyLayout(Vector2Int screen,Rect safeArea){
+        lastSize=((RectTransform)transform).rect.size;lastSafe=safeArea;lastScreen=screen;
+        float scale=lastSize.x/screen.x;
+        float bottomInset=safeArea.yMin*scale;
         var safe=view.Get<RectTransform>("Safe content");
-        safe.offsetMin=new Vector2(lastSafe.xMin*scale,lastSafe.yMin*scale);
-        safe.offsetMax=new Vector2(-(Screen.width-lastSafe.xMax)*scale,-(Screen.height-lastSafe.yMax)*scale);
+        safe.offsetMin=new Vector2(safeArea.xMin*scale,bottomInset);
+        safe.offsetMax=new Vector2(-(screen.x-safeArea.xMax)*scale,-(screen.y-safeArea.yMax)*scale);
         if(artwork){
-            Canvas.ForceUpdateCanvases();
-            float fit=Mathf.Min(1,Mathf.Min(safe.rect.width/artwork.sizeDelta.x,safe.rect.height/artwork.sizeDelta.y));
-            artwork.localScale=Vector3.one*Mathf.Max(.001f,fit);
+            var tabs=view.Get<RectTransform>("Pot Home Tabs");
+            float tabsScale=lastSize.x/tabs.sizeDelta.x;
+            float tabsHeight=tabs.sizeDelta.y*tabsScale;
+            tabs.localScale=Vector3.one*tabsScale;
+            tabs.anchoredPosition=new Vector2(0,bottomInset);
+            var inset=view.Get<RectTransform>("Footer background");
+            inset.sizeDelta=new Vector2(0,bottomInset);
+
+            // The artwork canvas includes the tab row in its design height.
+            float contentHeight=artwork.sizeDelta.y-tabs.sizeDelta.y;
+            float fit=Mathf.Min(1,Mathf.Min(safe.rect.width/artwork.sizeDelta.x,(safe.rect.height-tabsHeight)/contentHeight));
+            fit=Mathf.Max(.001f,fit);
+            artwork.localScale=Vector3.one*fit;
+            artwork.anchoredPosition=new Vector2(0,(tabsHeight-tabs.sizeDelta.y*fit)*.5f);
+            if(gloryPage)gloryPage.FitInsets(new Vector2(safe.offsetMin.x,bottomInset+tabsHeight),safe.offsetMax);
+            if(leaderboard)leaderboard.FitInsets(new Vector2(safe.offsetMin.x,bottomInset+tabsHeight),safe.offsetMax);
             return;
         }
         var footer=view.Get<RectTransform>("Footer background");
         // Match the authored tab-bar height rather than hard-coding button positions.
         var bar=(RectTransform)view.Get<Transform>("Tab Home").parent;
-        footer.sizeDelta=new Vector2(footer.sizeDelta.x,bar.rect.height+lastSafe.yMin*scale);
+        footer.sizeDelta=new Vector2(footer.sizeDelta.x,bar.rect.height+bottomInset);
+        if(leaderboard)leaderboard.FitInsets(new Vector2(safe.offsetMin.x,bottomInset+bar.rect.height),safe.offsetMax);
     }
 }

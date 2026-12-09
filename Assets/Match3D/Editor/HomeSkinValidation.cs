@@ -1,13 +1,16 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 public static class HomeSkinValidation {
     static int step;static double due,deadline;static string report="";
+    static Vector3 elementaryCenter;
     static void Check(bool value,string message){if(!value)throw new Exception(message);report+="PASS "+message+"\n";}
     public static void Run(){
         HomeSkinAssets.Ensure();Directory.CreateDirectory("Builds/HomePreview");
@@ -16,42 +19,114 @@ public static class HomeSkinValidation {
         EditorApplication.isPlaying=true;step=0;due=EditorApplication.timeSinceStartup+5;deadline=due+90;EditorApplication.update+=Tick;
     }
     static Button Button(string name){return UnityEngine.Object.FindObjectsOfType<Button>().First(b=>b.name==name);}
+    static readonly string[] Tabs={"Tab Exchange","Tab Glory","Tab Home","Tab Ranking","Tab Collection"};
+    static void Click(string name){
+        var button=Button(name);
+        var rect=(RectTransform)button.transform;
+        var pointer=new PointerEventData(EventSystem.current){button=PointerEventData.InputButton.Left,position=RectTransformUtility.WorldToScreenPoint(null,rect.TransformPoint(rect.rect.center))};
+        var hits=new System.Collections.Generic.List<RaycastResult>();
+        EventSystem.current.RaycastAll(pointer,hits);
+        Check(hits.Count>0&&hits[0].gameObject==button.gameObject,"hit area "+name);
+        ExecuteEvents.Execute(button.gameObject,pointer,ExecuteEvents.pointerClickHandler);
+    }
+    static void CheckNotice(string expected){
+        var notice=UnityEngine.Object.FindObjectOfType<Match3DTips>();
+        Check(notice&&notice.GetComponent<Match3DUIView>().Get<Text>("Message").text==expected,expected);
+    }
     static void Tick(){
         if(EditorApplication.timeSinceStartup<due||!EditorApplication.isPlaying)return;
         try{
             if(EditorApplication.timeSinceStartup>deadline)throw new Exception("Timed out");
-            var flow=Match3DFlow.Instance;if(!flow||string.IsNullOrEmpty(flow.ScreenName))return;
+            var flow=Match3DFlow.Instance;if(!flow||!flow.StartupComplete)return;
             switch(step++){
                 case 0:
                     Check(flow.ScreenName=="home","launch home");
-                    Check(UnityEngine.Object.FindObjectsOfType<Button>().Count(b=>b.name.StartsWith("Tab "))==3,"exactly three home tabs");
-                    Check(UnityEngine.Object.FindObjectsOfType<Image>().Where(i=>i.transform.IsChildOf(UnityEngine.Object.FindObjectOfType<Match3DHomeView>().transform)&&i.name!="Footer background"&&i.name!="Rewards").All(i=>i.sprite!=null),"home sprites resolve");
-                    Capture(720,1560,"phone-long");Capture(720,1280,"phone-standard");Capture(768,1024,"tablet");
-                    Button("Tab Collection").onClick.Invoke();break;
-                case 1:Check(flow.ScreenName=="collection-tab","collection placeholder");Button("Tab Pets").onClick.Invoke();break;
-                case 2:Check(flow.ScreenName=="pets-tab","pets placeholder");Button("Tab Home").onClick.Invoke();break;
-                case 3:Button("Settings").onClick.Invoke();Check(flow.BlocksGameplay,"settings opens");break;
-                case 4:UnityEngine.Object.FindObjectsOfType<Button>().First(b=>b.GetComponentInChildren<Text>()?.text=="完成").onClick.Invoke();Check(!flow.BlocksGameplay,"settings closes");Button("Rewards").onClick.Invoke();break;
-                case 5:Check(flow.BlocksGameplay,"reward explanation opens");UnityEngine.Object.FindObjectsOfType<Button>().First(b=>b.GetComponentInChildren<Text>()?.text=="知道了").onClick.Invoke();Check(!flow.BlocksGameplay,"reward explanation closes");Button("Elite").onClick.Invoke();Check(flow.ScreenName!="themes"&&flow.library.themes[0].sourceEnvironment=="CountrysideStove","elite skips theme selection and uses countryside");flow.Home();break;
-                case 6:Button("Bachelor").onClick.Invoke();Check(flow.ScreenName=="game"&&flow.ThemeIndex==0&&flow.Stage==1,"bachelor starts ordinary tutorial");Check(LevelGenerator.Instance.objectsOnScene.Count==12,"ordinary gameplay unchanged");flow.Home();break;
-                case 7:Check(flow.ScreenName=="home"&&LevelGenerator.Instance.objectsOnScene.Count==0,"return clears board");Finish(null);break;
+                    Check(UnityEngine.Object.FindObjectsOfType<Button>().Where(b=>b.name.StartsWith("Tab ")).Select(b=>b.name).OrderBy(n=>n).SequenceEqual(Tabs.OrderBy(n=>n)),"exactly five home tabs");
+                    Check(!Button("Tab Home").IsInteractable(),"selected home tab is disabled");
+                    Check(Button("Pot Elementary").image.sprite.name=="PotHomeElementary","elementary uses Photoshop sprite");
+                    Check(Button("Tab Home").transform.parent.GetComponent<PotBottomTabs>(),"tabs use layered Photoshop artwork");
+                    due=EditorApplication.timeSinceStartup+1;
+                    return;
+                case 1:
+                    Capture(720,1565,"phone-long");Capture(720,1280,"phone-standard");Capture(768,1024,"tablet");
+                    Capture(820,1792,"phone-bottom-inset",68,65);
+                    break;
+                case 2:
+                    var elementary=(RectTransform)Button("Pot Elementary").transform;
+                    elementaryCenter=elementary.TransformPoint(elementary.rect.center);
+                    ExecuteEvents.Execute(elementary.gameObject,new PointerEventData(EventSystem.current),ExecuteEvents.pointerDownHandler);
+                    break;
+                case 3:
+                    var pressed=(RectTransform)Button("Pot Elementary").transform;
+                    Check(pressed.localScale.x<.99f,"elementary shrinks when pressed");
+                    Check(Vector3.Distance(elementaryCenter,pressed.TransformPoint(pressed.rect.center))<.01f,"elementary shrinks around its center");
+                    ExecuteEvents.Execute(pressed.gameObject,new PointerEventData(EventSystem.current),ExecuteEvents.pointerUpHandler);
+                    Click("Tab Home");Check(flow.ScreenName=="home","selected tab stays on home");Click("Tab Ranking");
+                    Check(UnityEngine.Object.FindObjectOfType<PotLeaderboardView>()&&!Button("Tab Ranking").IsInteractable(),"ranking opens and selects its tab");
+                    Click("Tab Home");break;
+                case 4:Click("Pot Elementary");CheckNotice("小学局暂未开放");Check(flow.ScreenName=="home","elementary display does not start a run");Click("Tab Exchange");break;
+                case 5:
+                    var exchange=UnityEngine.Object.FindObjectOfType<PotExchangeView>();
+                    Check(exchange&&flow.BlocksGameplay,"exchange opens fragment wallet");
+                    Click("Exchange Home");
+                    Click("Tab Glory");break;
+                case 6:
+                    var glory=UnityEngine.Object.FindObjectOfType<PotGloryView>();
+                    Check(glory&&flow.BlocksGameplay&&!Button("Tab Glory").IsInteractable(),"glory opens the album and selects its tab");
+                    Click("Tab Home");
+                    Click("Tab Collection");break;
+                case 7:Check(flow.ScreenName=="collection","collection opens existing collection page");Button("Back").onClick.Invoke();break;
+                case 8:
+                    Check(flow.ScreenName=="home","collection back restores home");
+                    Check(Button("Bachelor").transform.Find("Pot replay caption")&&Button("Elite").transform.Find("Pot replay caption"),"both existing tiers retain replay captions");
+                    Finish(null);break;
             }
             due=EditorApplication.timeSinceStartup+.5;
         }catch(Exception e){Finish(e);}
     }
-    static void Capture(int width,int height,string name){
+    static void Capture(int width,int height,string name,int bottom=0,int top=0){
         var canvas=GameObject.Find("Goose UI").GetComponent<Canvas>();var cam=Camera.main;
         var target=new RenderTexture(width,height,24);target.Create();
         cam.targetTexture=target;canvas.renderMode=RenderMode.ScreenSpaceCamera;canvas.worldCamera=cam;canvas.planeDistance=1;
         Canvas.ForceUpdateCanvases();
-        var view=UnityEngine.Object.FindObjectOfType<Match3DHomeView>();view.SendMessage("Layout");Canvas.ForceUpdateCanvases();
-        foreach(string button in new[]{"Bachelor","Elite","Tab Home","Tab Collection","Tab Pets"}){
-            var rect=Button(button).GetComponent<RectTransform>();var corners=new Vector3[4];rect.GetWorldCorners(corners);
+        var view=UnityEngine.Object.FindObjectOfType<Match3DHomeView>();
+        typeof(Match3DHomeView).GetMethod("ApplyLayout",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(view,
+            new object[]{new Vector2Int(width,height),new Rect(0,bottom,width,height-bottom-top)});
+        Canvas.ForceUpdateCanvases();
+        var ui=view.GetComponent<Match3DUIView>();
+        var corners=new Vector3[4];
+        var tabs=ui.Get<RectTransform>("Pot Home Tabs");
+        tabs.GetWorldCorners(corners);
+        var lowerLeft=cam.WorldToViewportPoint(corners[0]);var upperRight=cam.WorldToViewportPoint(corners[2]);
+        Check(Mathf.Abs(lowerLeft.x)<.003f&&Mathf.Abs(upperRight.x-1)<.003f,name+" tab bar spans screen width");
+        Check(Mathf.Abs(lowerLeft.y-(float)bottom/height)<.003f,name+" tab controls sit above bottom inset");
+        ui.Get<RectTransform>("Footer background").GetWorldCorners(corners);
+        Check(Mathf.Abs(cam.WorldToViewportPoint(corners[0]).y)<.003f&&Mathf.Abs(cam.WorldToViewportPoint(corners[2]).y-lowerLeft.y)<.003f,name+" bottom inset filled to screen edge");
+        Button("Elite").GetComponent<RectTransform>().GetWorldCorners(corners);
+        Check(cam.WorldToViewportPoint(corners[0]).y>upperRight.y,name+" clear gap above tab bar");
+        foreach(string button in new[]{"Pot Elementary","Bachelor","Elite"}.Concat(Tabs)){
+            var rect=Button(button).GetComponent<RectTransform>();rect.GetWorldCorners(corners);
             var points=corners.Select(p=>cam.WorldToViewportPoint(p)).ToArray();
             Check(points.All(p=>p.x>=-.01f&&p.x<=1.01f&&p.y>=-.01f&&p.y<=1.01f),name+" bounds "+button);
         }
+        float Y(string key){
+            var rect=(RectTransform)Button(key).transform;
+            return cam.WorldToViewportPoint(rect.TransformPoint(rect.rect.center)).y;
+        }
+        float elementary=Y("Pot Elementary"),bachelor=Y("Bachelor"),elite=Y("Elite"),home=Y("Tab Home");
+        Check(elementary>bachelor&&bachelor>elite&&elite>home,$"{name} tier order ({elementary:F3}, {bachelor:F3}, {elite:F3}, {home:F3})");
         cam.Render();var previous=RenderTexture.active;RenderTexture.active=target;
         var texture=new Texture2D(width,height,TextureFormat.RGB24,false);texture.ReadPixels(new Rect(0,0,width,height),0,0);texture.Apply();
+        if(bottom>0){
+            bool matches=true;
+            foreach(float fraction in new[]{.1f,.5f,.9f}){
+                int x=Mathf.RoundToInt(width*fraction);
+                var edge=texture.GetPixel(x,bottom);
+                var fill=texture.GetPixel(x,0);
+                matches&=Mathf.Abs(edge.r-fill.r)+Mathf.Abs(edge.g-fill.g)+Mathf.Abs(edge.b-fill.b)<.08f;
+            }
+            Check(matches,name+" rendered bottom background continues tab artwork");
+        }
         File.WriteAllBytes("Builds/HomePreview/"+name+".png",texture.EncodeToPNG());
         RenderTexture.active=previous;cam.targetTexture=null;canvas.renderMode=RenderMode.ScreenSpaceOverlay;
         UnityEngine.Object.DestroyImmediate(texture);UnityEngine.Object.DestroyImmediate(target);

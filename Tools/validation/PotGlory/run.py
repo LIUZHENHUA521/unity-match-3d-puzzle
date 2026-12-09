@@ -16,7 +16,12 @@ class Handler(BaseHTTPRequestHandler):
  def do_POST(self):
   body=json.loads(self.rfile.read(int(self.headers['Content-Length'])));mode=(OUT/'mode').read_text();requests.append(self.path)
   code=200
-  if self.path.endswith('/honors'):
+  if self.path=='/invites/pot-leaderboards':
+   if self.headers.get('Authorization')!='Bearer fixture':
+    code=401;data={'ok':False,'error':'invalid fixture authorization'}
+   else:
+    data={'ok':True,'ready':True,'top':[{'rank':1,'value':800,'nickname':'HTTP fixture player'}]}
+  elif self.path.endswith('/honors'):
    if mode=='slow':time.sleep(1)
    if mode=='error':code=503;data={'ok':False,'error':'fixture unavailable'}
    elif mode=='empty':data={'ok':True,'honors':[],'total':0}
@@ -31,5 +36,6 @@ script=ROOT/'Assets/Match3D/Editor/PotGloryValidation.cs';shutil.copy2(Path(__fi
 try:
  subprocess.run(['/Applications/Unity/Unity.app/Contents/MacOS/Unity','-batchmode','-projectPath',str(ROOT),'-executeMethod','PotGloryValidation.Run','-logFile',str(OUT/'unity.log')],check=True,timeout=600,cwd=ROOT)
  print((OUT/'checks.txt').read_text());assert requests.count('/pot-replays/download-start')==1
+ assert requests.count('/invites/pot-leaderboards')==1
 finally:
  server.shutdown();script.unlink(missing_ok=True);script.with_suffix('.cs.meta').unlink(missing_ok=True)

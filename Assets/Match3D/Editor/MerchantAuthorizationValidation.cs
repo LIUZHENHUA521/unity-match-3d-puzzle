@@ -75,7 +75,7 @@ public static class MerchantAuthorizationValidation {
         Match3DFlow.Instance.Home();yield return new WaitForSecondsRealtime(.2f);Check(!Dialog,"skip is respected on subsequent home visits");
         Setup("authorized");yield return new WaitForSecondsRealtime(.3f);Check(!Dialog,"already authorized player is not prompted");
         Setup("status-error");yield return new WaitForSecondsRealtime(.3f);Check(!Dialog,"status errors are not mistaken for missing consent");
-        Setup("delayed");Match3DFlow.Instance.ShowHomeTab(Match3DHomeView.Tab.Collection);yield return new WaitForSecondsRealtime(.7f);Check(!Dialog,"late startup result does not interrupt another screen");
+        Setup("delayed");Match3DFlow.Instance.ShowCollection();yield return new WaitForSecondsRealtime(.7f);Check(!Dialog,"late startup result does not interrupt another screen");
         Setup("slow-prepare");yield return Wait(()=>Dialog);int launches=0;Match3DMerchantAuthorization.EditorOpenOverride=(r,done)=>launches++;
         Dialog.right.onClick.Invoke();Dialog.right.onClick.Invoke();Check(Dialog.left.interactable&&Dialog.close.interactable&&!Dialog.right.interactable,"in-flight request prevents repeats but can be dismissed");
         Dialog.left.onClick.Invoke();yield return new WaitForSecondsRealtime(.7f);Check(!Dialog&&launches==0,"closing during preparation prevents late native launch");

@@ -6,6 +6,7 @@ Source GLBs are preserved byte-for-byte outside Assets; runtime uses native mesh
 """
 import hashlib
 import json
+import math
 from pathlib import Path
 import shutil
 import struct
@@ -32,9 +33,9 @@ def single_food_item(model):
     Lamb meat and its bone are separate islands, so retain both positive-X islands.
     Original purchased GLBs remain untouched.
     """
-    expected = {'ChickenWings': [48, 48, 48], 'LambChops': [41, 41, 66, 66],
+    expected = {'ChickenWings': [48, 48, 48], 'HamSlices': [68, 70, 72], 'LambChops': [41, 41, 66, 66],
                 'Meatballs': [38, 38, 38, 38, 38], 'SwissRoll': [65, 78],
-                'Licorice': [126, 126], 'JellyBeans': [40] * 6,
+                'Licorice': [126, 126], 'JellyBeans': [40] * 6, 'SandwichCookies': [108, 108],
                 'Mushrooms': [40, 40, 98, 98], 'Leek': [26, 26, 26, 62],
                 'Corn': [28, 28, 28, 34, 70], 'Beet': [24, 24, 24, 30, 30, 30, 88],
                 'Turnip': [24, 24, 24, 30, 30, 30, 88],
@@ -74,6 +75,9 @@ def single_food_item(model):
     if model['name'] == 'LambChops':
         selected = [g for g in groups if sum(vertices[i]['x'] for i in g) > 0]
         assert sorted(map(len, selected)) == [41, 66], 'Keep one complete chop with its bone'
+    elif model['name'] == 'HamSlices':
+        # The unraised slice retains the original thickness of a slice on the board.
+        selected = [min(groups, key=lambda g: max(vertices[i]['y'] for i in g) - min(vertices[i]['y'] for i in g))]
     elif model['name'] == 'Mushrooms':
         # The larger cap and its stem are both centered on the lower-Z side.
         selected = [g for g in groups if sum(vertices[i]['z'] for i in g) < 0]
@@ -91,6 +95,8 @@ def single_food_item(model):
         selected = [max(groups, key=len)]
     elif model['name'] == 'SwissRoll':
         selected = [max(groups, key=len)]  # Whole roll, without the loose slice.
+    elif model['name'] == 'SandwichCookies':
+        selected = [min(groups, key=lambda g: min(vertices[i]['y'] for i in g))]
     elif model['name'] == 'Licorice':
         selected = [min(groups, key=lambda g: sum(vertices[i]['x'] for i in g) / len(g))]
     else:
@@ -106,6 +112,33 @@ def single_food_item(model):
             'uv': [model['uv'][i] for i in indices],
             'triangles': [remap[j] for k in range(0, len(triangles), 3)
                           if triangles[k] in remap for j in triangles[k:k + 3]]}
+
+def close_pancake_bottoms(model):
+    """Cap the four open pancake rims, using the unsyruped pancake atlas island."""
+    vertices = model['vertices'][:]
+    normals = model['normals'][:]
+    uv = model['uv'][:]
+    triangles = model['triangles'][:]
+    for height in (0, 0.0135, 0.027, 0.0405):
+        rim = {(p['x'], p['z']): p for p in model['vertices'] if abs(p['y'] - height) < 1e-6}
+        if len(rim) != 10:
+            raise ValueError(f'Expected a ten-point pancake rim at y={height}')
+        center_x = sum(x for x, _ in rim) / len(rim)
+        center_z = sum(z for _, z in rim) / len(rim)
+        # Increasing angle in XZ gives a downward-facing triangle normal.
+        ring = sorted(rim, key=lambda p: math.atan2(p[1] - center_z, p[0] - center_x))
+        radius = max(math.hypot(x - center_x, z - center_z) for x, z in ring)
+        center = len(vertices)
+        vertices.append(dict(x=center_x, y=rim[ring[0]]['y'], z=center_z))
+        vertices.extend(rim[p] for p in ring)
+        normals.extend(dict(x=0, y=-1, z=0) for _ in range(len(ring) + 1))
+        uv.append(dict(x=0.6274, y=0.9319))
+        uv.extend(dict(x=0.6274 - 0.039 * (x - center_x) / radius,
+                       y=0.9319 - 0.039 * (z - center_z) / radius) for x, z in ring)
+        for i in range(len(ring)):
+            triangles.extend((center, center + 1 + i, center + 1 + (i + 1) % len(ring)))
+    return {**model, 'vertices': vertices, 'normals': normals, 'uv': uv, 'triangles': triangles}
+
 
 def prepare(source):
     root = ROOT / 'Assets/Match3D/IncomingModels/PotFoodPacks'
@@ -177,11 +210,14 @@ def prepare(source):
         atlas_models = models
         models = [single_food_item(m) for m in models]
         if pack in ('meat', 'sweets'):
-            atlas_models = [source if source['name'] in ('Bacon', 'Sausages') else trimmed
+            atlas_models = [source if source['name'] in ('Bacon', 'HamSlices', 'Sausages', 'SandwichCookies') else trimmed
                             for source, trimmed in zip(atlas_models, models)]
         for name, original in source_images.items():
             users = [m for m in atlas_models if mats[m['material']]['texture'] == name]
             (root / 'Textures' / name).write_bytes(brighten_atlas(original, users, pack))
+        if pack == 'sweets':
+            # Keep the baked atlas stable. The new faces reuse its existing pancake color.
+            models = [close_pancake_bottoms(m) if m['name'] == 'Pancakes' else m for m in models]
         payload = {'id': 'pot-' + pack, 'pack': pack, 'title': title, 'materials': mats, 'models': models}
         (root / 'Editor' / f'pot-{pack}.json').write_text(json.dumps(payload, ensure_ascii=False, separators=(',', ':')))
         manifests.append({'file': path.name, 'sha256': hashlib.sha256(blob).hexdigest(), 'theme': payload['id'], 'title': title,

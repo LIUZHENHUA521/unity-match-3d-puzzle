@@ -47,6 +47,28 @@ public sealed class PotCertificateView : MonoBehaviour {
         nickname.text=string.IsNullOrWhiteSpace(data.nickName)?"微信玩家":data.nickName;
         date.text=(data.dateKey??"").Replace('-','.');number.text=string.IsNullOrEmpty(data.certificateNo)?"待同步":data.certificateNo;
     }
+    public void ApplyCollected(PotCertificateData data){
+        Apply(data);
+        title.text=data.rewardTier=="elite"?"清北局毕业奖状":"本科局毕业奖状";
+        mode.text="每日挑战";
+        stamp.localRotation=Quaternion.Euler(0,0,-12);
+    }
+    public Button ConfigureCollection(PotReplayService.Honor honor,string owner,Action back,Action watch){
+        ApplyCollected(honor.certificate);
+        shade.color=new Color32(9,32,61,255);
+        GetComponent<PotCertificateLayout>().FitCollection();
+        mainGroup.alpha=bannerGroup.alpha=stampGroup.alpha=footerGroup.alpha=actionsGroup.alpha=1;
+        var backdrop=gameObject.AddComponent<Button>();
+        backdrop.targetGraphic=shade;
+        backdrop.transition=Selectable.Transition.None;
+        backdrop.navigation=new Navigation{mode=Navigation.Mode.None};
+        Match3DUIView.AddClickListener(backdrop,back);
+        claim.name="Watch replay";
+        buttonLabel.text="查看回放";
+        claim.interactable=PotGloryReplayState.Resolve(honor,owner)=="ready";
+        Match3DUIView.AddClickListener(claim,watch);
+        return claim;
+    }
     public void Message(string text,bool terminal=false){status.text=text;if(Confirmed&&Match3DFlow.Instance)Match3DFlow.Instance.Notice(text);if(terminal){buttonLabel.text="已完成";claim.interactable=false;}}
     public void Skip(){StopAllCoroutines();PlayStamp();Sample(2);Playing=false;}
     void PlayStamp(){if(stampPlayed)return;stampPlayed=true;var flow=Match3DFlow.Instance;if(flow&&flow.SettingsEffects&&stampSound){flow.PlayPotCertificateSound(stampSound);StampSoundCount++;}}

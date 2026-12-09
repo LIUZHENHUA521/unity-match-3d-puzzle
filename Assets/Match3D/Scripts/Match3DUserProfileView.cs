@@ -23,10 +23,11 @@ public sealed class Match3DUserProfileView : MonoBehaviour {
  }
  void ResetProfile(){nickname.text="微信玩家";gender.text=location.text="未提供";avatar.texture=defaultAvatar;avatarUrl=null;StopAvatar();}
  void RefreshAccount(){
-  bool ready=service&&service.Ready;copy.interactable=ready;sync.interactable=!service||!service.Busy;
-  string next=ready?service.State.inviteCode:null;
+  bool ready=service&&service.Ready;
+  string next=service?service.PlayerId:null;
+  copy.interactable=!string.IsNullOrEmpty(next);sync.interactable=!service||!service.Busy;
   if(next!=account){CloseBridge();ResetProfile();account=next;}
-  userId.text=ready?ShortId(account):"未登录";
+  userId.text=ShortId(account);
   registered.text=ready&&service.State.createdAt>0?DateTimeOffset.FromUnixTimeMilliseconds(service.State.createdAt).ToOffset(TimeSpan.FromHours(8)).ToString("yyyy-MM-dd HH:mm:ss"):"未提供";
   if(!ready){status.text=service!=null?service.Status:"账号服务尚未连接";return;}
   if(!bridgeOpen)OpenBridge();
@@ -49,7 +50,7 @@ public sealed class Match3DUserProfileView : MonoBehaviour {
   if(!bridgeOpen)OpenBridge();
 #endif
  }
- void CopyId(){status.gameObject.SetActive(true);if(!service||!service.Ready||string.IsNullOrEmpty(account))return;Match3DFlow.Instance.HomeClick();
+ void CopyId(){status.gameObject.SetActive(true);if(!service||string.IsNullOrEmpty(account)||service.PlayerId!=account)return;Match3DFlow.Instance.HomeClick();
 #if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
   GooseProfileCopy(account);
 #else

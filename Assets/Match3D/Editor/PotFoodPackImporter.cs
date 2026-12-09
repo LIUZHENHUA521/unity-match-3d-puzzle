@@ -47,7 +47,8 @@ public static class PotFoodPackImporter {
                 var source = new GameObject(id);
                 try {
                     source.AddComponent<MeshFilter>().sharedMesh = mesh;
-                    source.AddComponent<MeshRenderer>().sharedMaterial = materials[model.material];
+                    var itemMaterial = AssetDatabase.LoadAssetAtPath<Material>(Root + "/Materials/" + id + ".mat");
+                    source.AddComponent<MeshRenderer>().sharedMaterial = itemMaterial ? itemMaterial : materials[model.material];
                     PrefabUtility.SaveAsPrefabAsset(source, inputPath);
                 } finally { UnityEngine.Object.DestroyImmediate(source); }
                 var report = ModelAdapterService.Generate(inputPath, id, model.label, true, true, new ModelAdapterResourceOptions { optimizeTextures = false });
@@ -63,10 +64,11 @@ public static class PotFoodPackImporter {
             // All 26 models participate in the first challenge layer. Other gameplay parameters remain authored defaults.
             profile.layers[0].types = 26;
             LevelLayoutConfig.GetTutorial(profile);
+            int existing = entries.FindIndex(t => t.id == pack.id);
+            var previous = existing >= 0 ? entries[existing] : null;
             var entry = new Match3DModelThemes.Entry { id = pack.id, title = pack.title, profile = profile,
                 background = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Match3D/Resources/Match3D/ThemeBackgrounds/" + pack.id + ".jpg") ?? baseline.background,
-                ambientMultiplier = .75f, lightMultiplier = .85f };
-            int existing = entries.FindIndex(t => t.id == pack.id);
+                ambientMultiplier = previous?.ambientMultiplier ?? 1f, lightMultiplier = previous?.lightMultiplier ?? 1f };
             if (existing >= 0) entries[existing] = entry; else entries.Add(entry);
         }
         catalog.themes = entries.ToArray();
@@ -84,12 +86,12 @@ public static class PotFoodPackImporter {
     // Rebuild only these corrected meshes; keep prefab GUIDs, theme indices and authored tray poses.
     [MenuItem("Pot/Rebuild Single Meat Items")]
     public static void RebuildSingleMeatItems() {
-        RebuildSingleItems("meat", new[] { "ChickenWings", "LambChops", "Meatballs" }, new[] { 48, 107, 38 });
+        RebuildSingleItems("meat", new[] { "ChickenWings", "HamSlices", "LambChops", "Meatballs" }, new[] { 48, 68, 107, 38 });
     }
 
     [MenuItem("Pot/Rebuild Single Sweet Items")]
     public static void RebuildSingleSweetItems() {
-        RebuildSingleItems("sweets", new[] { "SwissRoll", "Licorice", "JellyBeans" }, new[] { 78, 126, 40 });
+        RebuildSingleItems("sweets", new[] { "SwissRoll", "Licorice", "JellyBeans", "SandwichCookies" }, new[] { 78, 126, 40, 108 });
     }
 
     [MenuItem("Pot/Rebuild Trimmed Vegetable Items")]

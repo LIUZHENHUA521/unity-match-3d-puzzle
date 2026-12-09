@@ -195,7 +195,16 @@ public sealed class PotReplayService : MonoBehaviour {
         if(daily==null||!daily.ok||daily.level==null){done(new Reply{error=daily?.error??"每日关卡暂不可用"});yield break;}
         yield return Send("list",new RequestBody{kind="pot-masters",date=daily.level.date,tier="bachelor",levelVersion=daily.level.version},done,expectedOwner:owner);
     }
-    public IEnumerator Honors(int skip,Action<Reply> done){yield return Send("honors",new RequestBody{skip=skip},done);}
+    public IEnumerator Honors(int skip,Action<Reply> done){
+#if UNITY_EDITOR
+        var account=Match3DInvitations.Instance;
+        if(account&&!string.IsNullOrEmpty(account.PotEditorPlayerId)){
+            done(new Reply{ok=true,honors=Array.Empty<Honor>()});
+            yield break;
+        }
+#endif
+        yield return Send("honors",new RequestBody{skip=skip},done);
+    }
     public void RecordingFailed(string reason){Status="回放保存失败："+reason;Debug.LogWarning(Status);}
     public IEnumerator Detail(string id,Action<Reply> done){
         var account=Match3DInvitations.Instance;

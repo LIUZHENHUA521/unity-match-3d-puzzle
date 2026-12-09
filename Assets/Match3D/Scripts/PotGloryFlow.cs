@@ -1,25 +1,66 @@
+using System;
 using UnityEngine;
+using UnityEngine.UI;
 
 public partial class Match3DFlow {
     bool potReplayReturnToGlory;
-    public void ShowPotGlory(){
-        if(PotReplayPlayer.Active)return;
-        CancelPotReplayDownloadTip();BlocksGameplay=true;
-        var view=OpenModal("PotGlory");
-        view.GetComponent<PotGloryView>().Connect(this,()=>{CancelPotReplayDownloadTip();CloseModal();});
+    PotGloryView.Position potReplayGloryPosition;
+    Match3DHomeView potGloryHome;
+    PotCertificateView potGloryDetail;
+
+    public void ShowPotGlory() => ShowPotGlory(null);
+
+    void ShowPotGlory(PotGloryView.Position position) {
+        if (PotReplayPlayer.Active || potGloryHome) return;
+        var home = page.GetComponentInChildren<Match3DHomeView>();
+        if (!home || ScreenName != "home") return;
+        CloseModal();
+        CancelPotReplayDownloadTip();
+        potGloryHome = home;
+        BlocksGameplay = true;
+        home.OpenGlory().Connect(this, ClosePotGlory, position);
     }
-    public void ShowPotCollectedCertificate(PotCertificateData data){
-        CancelPotReplayDownloadTip();BlocksGameplay=true;
-        // A collection preview is separate from the settlement state/claim callbacks.
-        var view=OpenModal("PotCertificate").GetComponent<PotCertificateView>();
-        view.Configure(data,ShowPotGlory);
-        view.GuardCollection(Match3DInvitations.Instance.State.inviteCode,()=>{CloseModal();Notice("账号已变化，请重新打开我的荣耀");});
-        view.status.text="已珍藏的通关奖状";view.buttonLabel.text="返回我的荣耀";
+
+    public void ClosePotGlory() {
+        if (!potGloryHome) return;
+        if (potGloryDetail) CloseModal();
+        potGloryDetail = null;
+        CancelPotReplayDownloadTip();
+        potGloryHome.CloseGlory();
+        potGloryHome = null;
+        BlocksGameplay = false;
     }
-    public void OpenPotGloryReplay(string id,System.Func<bool> current,System.Action<string> failed){
-        potReplayReturnToGlory=true;OpenPotReplay(id,current,failed);
+
+    public void ShowPotCollectedCertificate(PotGloryView album, PotReplayService.Honor honor, string owner, Action closed) {
+        var view = OpenModal("PotCertificate").GetComponent<PotCertificateView>();
+        potGloryDetail = view;
+        bool Current() => view && view.isActiveAndEnabled && PotOwnerMatches(owner);
+        void Back() {
+            CancelPotReplayDownloadTip();
+            CloseModal();
+            potGloryDetail = null;
+            BlocksGameplay = true;
+            closed();
+        }
+        Button replay = null;
+        replay = view.ConfigureCollection(honor, owner, Back, () => {
+            if (!Current() || !replay.interactable) return;
+            replay.interactable = false;
+            var position = album.SavePosition();
+            OpenPotReplay(honor.replayId, Current, _ => { if (Current()) replay.interactable = true; },
+                started: () => potReplayGloryPosition = position);
+        });
+        view.GuardCollection(owner, () => {
+            ClosePotGlory();
+            Notice("账号已变化，请重新打开荣誉");
+        });
     }
-    public void ShowPotGloryRecordings(bool masters){
-        CancelPotReplayDownloadTip();CloseModal();potReplayReturnToGlory=true;ShowPotReplays(masters);
+
+    public void ShowPotGloryRecordings(bool masters) {
+        ClosePotGlory();
+        CancelPotReplayDownloadTip();
+        CloseModal();
+        potReplayReturnToGlory = true;
+        ShowPotReplays(masters);
     }
 }

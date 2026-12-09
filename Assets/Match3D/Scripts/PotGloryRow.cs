@@ -3,34 +3,32 @@ using UnityEngine;
 using UnityEngine.UI;
 
 public sealed class PotGloryRow : MonoBehaviour {
-    public Text tier,date,duration,replayState;
     public GameObject badge;
-    public Button certificate,replay;
-    void BuildThumbnail(PotCertificateData data){
-        // Reuse the actual certificate card so every field and the deterministic seal match the full view.
-        var prefab=Resources.Load<GameObject>("Match3D/UI/PotCertificate");
-        var preview=Instantiate(prefab,transform,false).GetComponent<PotCertificateView>();
-        preview.gameObject.SetActive(false);preview.Apply(data);
-        var card=preview.card;card.SetParent(transform,false);card.name="Certificate thumbnail";
-        card.anchorMin=card.anchorMax=new Vector2(0,1);card.pivot=new Vector2(.5f,.5f);
-        card.anchoredPosition=new Vector2(158,-102);card.localScale=Vector3.one*(224f/590f);
-        preview.stamp.localRotation=Quaternion.Euler(0,0,-12);
-        foreach(var graphic in card.GetComponentsInChildren<Graphic>())graphic.raycastTarget=false;
+    public Button certificate;
+    RectTransform card;
+
+    public void Configure(PotCertificateView prefab, PotReplayService.Honor honor, bool fresh, Action open) {
+        // Keep the settlement controls and animation off the scroll surface.
+        var preview = Instantiate(prefab, transform, false);
+        preview.gameObject.SetActive(false);
+        preview.ApplyCollected(honor.certificate);
+        card = preview.card;
+        card.SetParent(transform, false);
+        card.SetAsFirstSibling();
+        card.anchorMin = card.anchorMax = new Vector2(.5f, .5f);
+        card.anchoredPosition = Vector2.zero;
+        Match3DDefaultFont.Apply(card.gameObject);
         Destroy(preview.gameObject);
-    }
-    public void Configure(PotReplayService.Honor honor,bool fresh,Action showCertificate,Action showReplay,string owner=null){
-        var data=honor.certificate;tier.text=data.rewardTier=="elite"?"清北局":"本科局";
-        date.text=(data.dateKey??"").Replace('-','.');
-        long seconds=Math.Max(0,data.activeDurationMs/1000);duration.text=$"{seconds/60:00}:{seconds%60:00}";
-        BuildThumbnail(data);
+
         badge.SetActive(fresh);
-        certificate.onClick.AddListener(()=>{if(Match3DFlow.Instance)Match3DFlow.Instance.HomeClick();showCertificate();});
-        replay.onClick.AddListener(()=>{if(Match3DFlow.Instance)Match3DFlow.Instance.HomeClick();showReplay();});
-        RefreshReplayState(honor,owner);
+        Match3DUIView.AddClickListener(certificate, open);
     }
-    public void RefreshReplayState(PotReplayService.Honor honor,string owner){
-        string state=PotGloryReplayState.Resolve(honor,owner);bool ready=state=="ready";
-        replayState.transform.parent.gameObject.SetActive(!ready);
-        replayState.text=PotGloryReplayState.Caption(state);replay.image.color=ready?Color.white:new Color(.65f,.65f,.65f,1);
+
+    public void Fit(float width, float top) {
+        var rect = (RectTransform)transform;
+        float scale = width / card.rect.width;
+        rect.sizeDelta = new Vector2(width, card.rect.height * scale);
+        rect.anchoredPosition = new Vector2(0, -top);
+        card.localScale = Vector3.one * scale;
     }
 }

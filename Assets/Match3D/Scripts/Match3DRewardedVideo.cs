@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using UnityEngine;
 
 public sealed class Match3DRewardedVideo : MonoBehaviour {
-    [Serializable] public class Configuration {public string clearAdUnitId,timeAdUnitId,toolAdUnitId;}
+    [Serializable] public class Configuration {public string clearAdUnitId,toolAdUnitId;}
     [Serializable] class Reply {public string requestId,error;public bool completed;}
     Action<bool,string> callback;string requestId;
     Match3DRewardAcquisition.Offer acquisition;
@@ -18,14 +18,14 @@ public sealed class Match3DRewardedVideo : MonoBehaviour {
     [DllImport("__Internal")] static extern void GooseRewardShare(string target,string request,float minAwaySeconds);
     [DllImport("__Internal")] static extern void GooseRewardShareCancel(string request);
 #endif
-    public void Acquire(Match3DRewardAcquisition.Offer offer,bool timeout,Action<bool,string> done,int toolType=0){
+    public void Acquire(Match3DRewardAcquisition.Offer offer,Action<bool,string> done,int toolType=0){
         if(callback!=null||!Match3DRewardAcquisition.TryBegin(offer)){done(false,"获取状态已变化或正在获取中，请关闭后重试");return;}
         acquisition=offer;
         var finish=done;done=(ok,error)=>{try{finish(ok,error);}finally{Match3DRewardAcquisition.End(offer);if(acquisition==offer)acquisition=null;}};
         switch(offer.route){
             case Match3DRewardAcquisition.Route.Free:done(true,null);return;
             case Match3DRewardAcquisition.Route.Share:ShowShare(done);return;
-            case Match3DRewardAcquisition.Route.Ad:ShowVideo(timeout,offer.entry==Match3DRewardAcquisition.Entry.Tool,done,toolType);return;
+            case Match3DRewardAcquisition.Route.Ad:ShowVideo(offer.entry==Match3DRewardAcquisition.Entry.Tool,done,toolType);return;
             default:done(false,"暂时无法获取，请稍后再试");return;
         }
     }
@@ -44,14 +44,14 @@ public sealed class Match3DRewardedVideo : MonoBehaviour {
         Complete(requestId,false,"请在微信小游戏中分享");
 #endif
     }
-    public void Show(bool timeout,Action<bool,string> done){ShowVideo(timeout,false,done);}
-    public void ShowTool(Action<bool,string> done){ShowVideo(false,true,done);}
-    public void ShowPotMasterReplay(Action<bool,string> done){ShowVideo(false,true,done,0,true);}
-    public void ShowPotZoom(Action<bool,string> done){ShowVideo(false,true,done,0,false,true);}
+    public void ShowClearRevival(Action<bool,string> done){ShowVideo(false,done);}
+    public void ShowTool(Action<bool,string> done){ShowVideo(true,done);}
+    public void ShowPotMasterReplay(Action<bool,string> done){ShowVideo(true,done,0,true);}
+    public void ShowPotZoom(Action<bool,string> done){ShowVideo(true,done,0,false,true);}
     public void ShowPotProbeSlot(Action<bool,string> done) {
-        ShowVideo(false, true, done, potProbeSlot: true);
+        ShowVideo(true, done, potProbeSlot: true);
     }
-    void ShowVideo(bool timeout,bool tool,Action<bool,string> done,int toolType=0,bool masterReplay=false,bool potZoom=false,bool potProbeSlot=false){
+    void ShowVideo(bool tool,Action<bool,string> done,int toolType=0,bool masterReplay=false,bool potZoom=false,bool potProbeSlot=false){
         if(callback!=null){done(false,"广告正在播放，请稍候");return;}
         requestId=Guid.NewGuid().ToString("N");callback=done;
 #if UNITY_EDITOR
@@ -62,11 +62,11 @@ public sealed class Match3DRewardedVideo : MonoBehaviour {
 #endif
         var asset=Resources.Load<TextAsset>("Match3D/RewardedVideoConfig");
         var config=asset?JsonUtility.FromJson<Configuration>(asset.text):null;
-        string id=config==null?null:tool?config.toolAdUnitId:timeout?config.timeAdUnitId:config.clearAdUnitId;
+        string id=config==null?null:tool?config.toolAdUnitId:config.clearAdUnitId;
         if(string.IsNullOrWhiteSpace(id)||!id.StartsWith("adunit-",StringComparison.Ordinal)){Complete(requestId,false,"激励广告尚未配置，请稍后再试");return;}
 #if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
         if(tool&&(toolType<0||toolType>3)){Complete(requestId,false,"广告用途无效，请重试");return;}
-        string placement=potProbeSlot?"pot_probe_slot":potZoom?"pot_zoom":masterReplay?"pot_master_replay":tool?new[]{"tool_remove","tool_magnet","tool_shuffle","tool_time"}[toolType]:timeout?"revive_time":"revive_clear";
+        string placement=potProbeSlot?"pot_probe_slot":potZoom?"pot_zoom":masterReplay?"pot_master_replay":tool?new[]{"tool_remove","tool_magnet","tool_shuffle","tool_time"}[toolType]:"revive_clear";
         string context="";
         try{
             var telemetry=Match3DAdTelemetry.Instance;

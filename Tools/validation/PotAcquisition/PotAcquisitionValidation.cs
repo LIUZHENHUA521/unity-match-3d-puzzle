@@ -41,10 +41,10 @@ public static class PotAcquisitionValidation {
   P.Configure(new P.Configuration());PlayerPrefs.SetInt(key,0);
   var video=host.AddComponent<Match3DRewardedVideo>();Action<bool,string> complete=null;
   Match3DRewardedVideo.EditorShowOverride=done=>complete=done;
-  var failed=P.Next(P.Entry.Tool);video.Acquire(failed,false,(ok,e)=>{if(ok&&P.IsCurrent(failed))P.Commit(failed);});complete(false,"cancelled");Check(PlayerPrefs.GetInt(key)==0,"failure no progress");
-  video.Acquire(failed,false,(ok,e)=>{if(ok&&P.IsCurrent(failed))P.Commit(failed);});complete(true,null);complete(true,null);Check(PlayerPrefs.GetInt(key)==1,"retry exactly once");
-  var switched=P.Next(P.Entry.Tool);video.Acquire(switched,false,(ok,e)=>{if(ok&&P.IsCurrent(switched))P.Commit(switched);});account.State.inviteCode="pot-other";complete(true,null);Check(PlayerPrefs.GetInt(key)==1&&PlayerPrefs.GetInt(P.CounterKey(P.Entry.Tool,"pot-other"),0)==0,"switch identity no cross-account grant");
-  account.State.inviteCode="pot-test";var cancel=P.Next(P.Entry.Tool);video.Acquire(cancel,false,(ok,e)=>{if(ok)P.Commit(cancel);});video.Cancel();complete(true,null);Check(PlayerPrefs.GetInt(key)==1,"cancel ignores callback");
+  var failed=P.Next(P.Entry.Tool);video.Acquire(failed,(ok,e)=>{if(ok&&P.IsCurrent(failed))P.Commit(failed);});complete(false,"cancelled");Check(PlayerPrefs.GetInt(key)==0,"failure no progress");
+  video.Acquire(failed,(ok,e)=>{if(ok&&P.IsCurrent(failed))P.Commit(failed);});complete(true,null);complete(true,null);Check(PlayerPrefs.GetInt(key)==1,"retry exactly once");
+  var switched=P.Next(P.Entry.Tool);video.Acquire(switched,(ok,e)=>{if(ok&&P.IsCurrent(switched))P.Commit(switched);});account.State.inviteCode="pot-other";complete(true,null);Check(PlayerPrefs.GetInt(key)==1&&PlayerPrefs.GetInt(P.CounterKey(P.Entry.Tool,"pot-other"),0)==0,"switch identity no cross-account grant");
+  account.State.inviteCode="pot-test";var cancel=P.Next(P.Entry.Tool);video.Acquire(cancel,(ok,e)=>{if(ok)P.Commit(cancel);});video.Cancel();complete(true,null);Check(PlayerPrefs.GetInt(key)==1,"cancel ignores callback");
   P.ApplyRemote(new P.PotRemoteConfiguration{adsBeforeShare=7});P.SetEnvironment("pot-other-environment");Check(P.Config.adsBeforeShare==3,"environment isolated");
   Match3DRewardedVideo.EditorShowOverride=null;UnityEngine.Object.DestroyImmediate(host);
  }

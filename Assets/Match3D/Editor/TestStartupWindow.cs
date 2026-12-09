@@ -7,6 +7,14 @@ public sealed class TestStartupWindow:EditorWindow {
     [MenuItem("Goose/测试启动配置")]
     public static void Open(){GetWindow<TestStartupWindow>("测试启动配置");}
     void OnGUI(){
+        EditorGUILayout.LabelField("模拟登录",EditorStyles.boldLabel);
+        using(new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode)){
+            string playerId=UnityEditor.EditorPrefs.GetString(Match3DInvitations.PotEditorPlayerIdPreference,"");
+            string nextPlayerId=EditorGUILayout.TextField("模拟玩家 ID",playerId);
+            if(nextPlayerId!=playerId)EditorPrefs.SetString(Match3DInvitations.PotEditorPlayerIdPreference,nextPlayerId);
+        }
+        EditorGUILayout.HelpBox("进入播放模式后生效，留空为未登录。此身份仅用于本地预览。",MessageType.Info);
+        EditorGUILayout.Space();
         EditorGUILayout.LabelField("Unity 测试关卡试玩",EditorStyles.boldLabel);
         int source=Match3DFlow.PotEditorSource;
         int nextSource=EditorGUILayout.Popup("配置来源",source,new[]{"内测每日关卡","纯本地配置","后台编辑器配置"});

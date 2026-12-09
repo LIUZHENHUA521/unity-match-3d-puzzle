@@ -35,7 +35,6 @@ public partial class Match3DFlow : MonoBehaviour {
     ItemPhysicsController pilePhysics;
     LayeredItemPile layeredPile;
     Match3DStagePreloader stagePreloader;
-    Match3DDiagnostics diagnostics;
     Match3DGameplayHUD gameplayHUD;
     Button moveToolButton,findToolButton,shuffleToolButton;
     AudioSource music,effects;bool resultShown;
@@ -133,7 +132,6 @@ public partial class Match3DFlow : MonoBehaviour {
             StartupService<BoardItemPool>();
             stagePreloader=StartupService<Match3DStagePreloader>();
             StartupService<Match3DTray>();
-            diagnostics=StartupService<Match3DDiagnostics>();
 #if !DAILY_WEB_PREVIEW
         endpoint=PlayerPrefs.GetString("goose.endpoint",library.pvpEndpoint);
         if(endpoint.TrimEnd('/')=="https://goose-3d-pvp-197372-5-1312757046.sh.run.tcloudbase.com"||endpoint.TrimEnd('/')=="https://lzh.tax") {
@@ -196,6 +194,7 @@ public partial class Match3DFlow : MonoBehaviour {
 
     void Clear(bool preserveReplayTip=false){
         ScreenVersion++;potUploading=false;
+        potGloryHome=null;potGloryDetail=null;
         if(!preserveReplayTip)CancelPotReplayDownloadTip();
         ResetToolOffer();
         displayedTime=displayedCount=-1;
@@ -218,32 +217,21 @@ public partial class Match3DFlow : MonoBehaviour {
     }
     public void SelectSound(){if(SettingsEffects&&library.selectSound)effects.PlayOneShot(library.selectSound);}
     public void MatchSound(){if(SettingsEffects&&library.matchSound)effects.PlayOneShot(library.matchSound);}
-    void StopBoard(bool preservePool=false){ComboProbeController.End();ResetToolOffer();if(Match3DGameRecords.Instance)Match3DGameRecords.Instance.Finish("quit","home");ResetRevival();if(stagePreloader)stagePreloader.Cancel();if(Camera.main){var highlight=Camera.main.GetComponent<ItemHighlight>();if(highlight)highlight.ClearAll();}GameAudioCatalog.ResetLevel();CancelSourceCreation();BoardPhysicsSettings.End();if(InputController.Instance)InputController.Instance.CancelSelection();if(layeredPile)layeredPile.Clear();if(pilePhysics)pilePhysics.Clear();if(diagnostics)diagnostics.ResetProbe();Time.timeScale=1;StopAllCoroutines();GameManager.Instance.StopAllCoroutines();GameManager.Instance.gameStatus=GameManager.GameStatus.PREPARING;LevelGenerator.Instance.ClearBoard();if(!preservePool)BoardItemPool.Clear();resultShown=false;}
+    void StopBoard(bool preservePool=false){ComboProbeController.End();ResetToolOffer();if(Match3DGameRecords.Instance)Match3DGameRecords.Instance.Finish("quit","home");ResetRevival();if(stagePreloader)stagePreloader.Cancel();if(Camera.main){var highlight=Camera.main.GetComponent<ItemHighlight>();if(highlight)highlight.ClearAll();}GameAudioCatalog.ResetLevel();CancelSourceCreation();BoardPhysicsSettings.End();if(InputController.Instance)InputController.Instance.CancelSelection();if(layeredPile)layeredPile.Clear();if(pilePhysics)pilePhysics.Clear();Time.timeScale=1;StopAllCoroutines();GameManager.Instance.StopAllCoroutines();GameManager.Instance.gameStatus=GameManager.GameStatus.PREPARING;LevelGenerator.Instance.ClearBoard();if(!preservePool)BoardItemPool.Clear();resultShown=false;}
     public void Home(){
 #if DAILY_WEB_PREVIEW
         if(DailyWebPreview.Instance)DailyWebPreview.Instance.Replay();
         return;
 #else
         StopBoard();LocalPreview=false;IsPvp=false;Clear();ScreenName="home";Music(library.homeMusic);
-        Match3DHomeView.Create(this,page,Match3DHomeView.Tab.Home);
+        Match3DHomeView.Create(this,page);
         if(Match3DMerchantAuthorization.Instance)Match3DMerchantAuthorization.Instance.OnHome();
 #endif
-    }
-    public void ShowHomeTab(Match3DHomeView.Tab tab){
-        if(tab==Match3DHomeView.Tab.Home){Home();return;}
-        StopBoard();IsPvp=false;Clear();
-        ScreenName=tab==Match3DHomeView.Tab.Collection?"collection-tab":"pets-tab";
-        Music(library.homeMusic);Match3DHomeView.Create(this,page,tab);
     }
 #if DAILY_WEB_PREVIEW
     public void SetDailyPreviewBusy(bool value){startupInput.interactable=!value;BlocksGameplay=value;}
 #endif
     public void HomeClick(){Click();}
-    public void ShowRewardInfo(){
-        BlocksGameplay=true;var view=OpenModal("Reward");
-        view.Text("Amounts","本科局：毕业可领 "+Match3DHomeView.BachelorReward+" 元奖励\n\n清北局：毕业可领 "+Match3DHomeView.EliteReward+" 元奖励");
-        view.Bind("Close",()=>CloseModal());
-    }
     public void ShowThemes(){
         // Both home challenge entries use the Match3D board directly.
         BeginReward(0,"elite");
@@ -251,6 +239,7 @@ public partial class Match3DFlow : MonoBehaviour {
     public bool HasPot(string id){return PlayerPrefs.GetInt("goose.collection."+id,0)>0;}
     public void ShowCollection(){
         Clear();ScreenName="collection";var view=Match3DUIView.Load("Collection",page);view.Bind("Back",Home);
+        PotBottomTabs.AttachToCollection(view,this);
         view.Text("Count","已收集 "+library.themes.Count(t=>HasPot(t.id))+" / "+library.themes.Length);
         for(int i=0;i<library.themes.Length;i++){
             int index=i;var theme=library.themes[i];bool got=HasPot(theme.id);
@@ -280,7 +269,22 @@ public partial class Match3DFlow : MonoBehaviour {
         BeginProgressRun();unlimitedMagnetRun=testToolsEnabled;runModelTheme=null;dailyLevel=level;challengeTier=tier;LocalPreview=false;
         StopBoard();IsPvp=false;ThemeIndex=theme;Stage=startStage;runDate=level!=null?level.date:Today;Match3DGameRecords.Instance.QualifiedRun(runId,tier,version,level);StartStage();
     }
-    public void ShowRedPackets(){BlocksGameplay=true;var view=OpenModal("RedPackets");view.Bind("Close",()=>CloseModal());view.GetComponent<Match3DRewardsView>().Connect();}
+    public void ShowPotExchange(){
+        CloseModal();BlocksGameplay=true;modal=PotExchangeView.Open(page,this);
+    }
+    public void ClosePotExchange()=>CloseModal();
+    public void ShowPotClubRewards(){
+        CloseModal();BlocksGameplay=true;modal=PotClubRewardsView.Open(page,()=>CloseModal());
+    }
+    public void ShowPotLeaderboard(){
+        if(ScreenName!="home")return;
+        var home=page.GetComponentInChildren<Match3DHomeView>();
+        if(!home)return;
+        ClosePotGlory();
+        CloseModal();
+        home.OpenLeaderboard(endpoint);
+    }
+    public void ShowRedPackets(Action closed=null){BlocksGameplay=true;var view=OpenModal("RedPackets");view.Bind("Close",closed??(()=>CloseModal()));view.GetComponent<Match3DRewardsView>().Connect();}
     public void BeginDailyPractice(int theme,Match3DDailyLevel level){
         if(level==null){Begin(theme);return;}
         BeginProgressRun();runModelTheme=null;

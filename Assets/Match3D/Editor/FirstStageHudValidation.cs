@@ -30,11 +30,12 @@ public static class FirstStageHudValidation {
         BoardCreationTestSupport.FinishPending(flow);yield return null;yield return null;
         var hud=HUD();var skin=hud.GetComponent<Match3DGameplayHUD>();
         float inset=Match3DGameplayHUD.HeaderInset(((RectTransform)skin.transform).rect.width,Screen.width,Screen.height,Screen.safeArea);
-        Check(Mathf.Abs(skin.header.anchoredPosition.y+inset)<.1f,"header follows safe area without an extra top offset");
-        foreach(string key in new[]{"Pause","Timer"}){
-            var corners=new Vector3[4];hud.Get<RectTransform>(key).GetWorldCorners(corners);
+        Check(Mathf.Abs(skin.header.anchoredPosition.y+inset-14)<.1f,"header keeps the authored lift after applying the safe area");
+        var topControls=new[]{hud.Get<RectTransform>("Pause"),(RectTransform)skin.header.Find("Timer frame"),(RectTransform)skin.header.Find("Camera zoom")};
+        foreach(var control in topControls){
+            var corners=new Vector3[4];control.GetWorldCorners(corners);
             float top=RectTransformUtility.WorldToScreenPoint(null,corners[1]).y;
-            Check(top<Screen.safeArea.yMax,"top controls lie below device safe-area top: "+key);
+            Check(top<Screen.safeArea.yMax,"top controls lie below device safe-area top: "+control.name);
         }
         Check(BoardTools.Enabled,"stage one tools enabled");
         foreach(string key in new[]{"Undo","Hint","Shuffle"})Check(hud.Get<Button>(key).gameObject.activeInHierarchy,"first stage tool visible "+key);

@@ -8,8 +8,8 @@ public sealed class BoardLighting : MonoBehaviour {
  // Keep the source azimuth, but shorten shadows from the tall upright pile.
  // At 24 units above the bowl, an 8-degree tilt offsets the shadow by 3.4 units.
  public static readonly Quaternion TopDownRotation=Quaternion.Euler(82f,-150f,0);
- public static readonly Color ItemAmbientColor=new Color(1.4148107767105103f,1.4148107767105103f,1.4148107767105103f,1);
- public const float ItemLightIntensity=.3799999952316284f;
+ public static readonly Color ItemAmbientColor=new Color(1.2f,1.2f,1.2f,1);
+ public const float ItemLightIntensity=.4f;
  public static Color AmbientFor(Match3DModelThemes.Entry theme)=>ItemAmbientColor*(theme==null?1:theme.ambientMultiplier);
  public static float IntensityFor(Match3DModelThemes.Entry theme)=>ItemLightIntensity*(theme==null?1:theme.lightMultiplier);
  public Light SourceLight {get; private set;}
@@ -31,7 +31,7 @@ public sealed class BoardLighting : MonoBehaviour {
   sun=RenderSettings.sun;ambientMode=RenderSettings.ambientMode;sky=RenderSettings.ambientSkyColor;equator=RenderSettings.ambientEquatorColor;ground=RenderSettings.ambientGroundColor;ambientIntensity=RenderSettings.ambientIntensity;reflectionIntensity=RenderSettings.reflectionIntensity;subtractive=RenderSettings.subtractiveShadowColor;skybox=RenderSettings.skybox;fog=RenderSettings.fog;
   fogColor=RenderSettings.fogColor;fogMode=RenderSettings.fogMode;fogDensity=RenderSettings.fogDensity;fogStart=RenderSettings.fogStartDistance;fogEnd=RenderSettings.fogEndDistance;
   reflectionMode=RenderSettings.defaultReflectionMode;reflectionResolution=RenderSettings.defaultReflectionResolution;reflectionBounces=RenderSettings.reflectionBounces;customReflection=RenderSettings.customReflectionTexture;ambientProbe=RenderSettings.ambientProbe;
-  // WX data.unity3d / level0 RenderSettings 55. HDR values are not clamped or gamma-converted.
+  // Keep the authored board tint and use the WX level0 RenderSettings for the remaining environment settings.
   // Flat=3 and Skybox reflection=0 are verified against UnityEngine.CoreModule enums.
   RenderSettings.ambientMode=AmbientMode.Flat;
   var theme=Match3DModelThemes.Find(Match3DFlow.Instance?Match3DFlow.Instance.ActiveModelTheme:null);

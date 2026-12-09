@@ -55,7 +55,7 @@ public sealed class Match3DSignInProbe : MonoBehaviour {
         var page=(RectTransform)typeof(Match3DFlow).GetField("page",Flags).GetValue(flow);
         foreach(Transform child in page)Destroy(child.gameObject);yield return null;
         account=new GameObject("Sign in account fixture").AddComponent<Match3DInvitations>();account.Initialize(endpoint);
-        var home=Match3DHomeView.Create(flow,page,Match3DHomeView.Tab.Home);yield return null;
+        var home=Match3DHomeView.Create(flow,page);yield return null;
         Assert(home.signIn&&home.signIn.gameObject.activeInHierarchy,"real home entry is visible");
         yield return new WaitForSecondsRealtime(.7f);
         Capture(720,1560,"home-long");Capture(720,1280,"home-standard");Capture(720,960,"home-short");

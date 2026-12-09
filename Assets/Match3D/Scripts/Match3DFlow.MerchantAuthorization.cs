@@ -1,6 +1,6 @@
 using System;
 public partial class Match3DFlow {
-    internal bool CanPromptMerchantAuthorization=>StartupComplete&&ScreenName=="home"&&!modal&&!(rewardPresenter&&rewardPresenter.IsShowing);
+    internal bool CanPromptMerchantAuthorization=>StartupComplete&&ScreenName=="home"&&!potGloryHome&&!modal&&!(rewardPresenter&&rewardPresenter.IsShowing);
     internal Match3DCommonDialog ShowMerchantAuthorization(Action skip,Action authorize){
         if(!CanPromptMerchantAuthorization)return null;
         BlocksGameplay=true;

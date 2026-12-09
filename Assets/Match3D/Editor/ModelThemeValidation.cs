@@ -41,9 +41,10 @@ public static class ModelThemeValidation {
             var picker=GameObject.Find("Test theme selection");Check(picker,"test picker visible");
             var buttons=picker.GetComponentsInChildren<UnityEngine.UI.Button>();Check(buttons.Length==Resources.Load<Match3DModelThemes>("Match3D/ModelThemes").themes.Count(t=>t!=null&&t.profile!=null&&t.profile.environment=="CountrysideStove")+2,"all themes, default and cancel available");
             buttons.Single(b=>b.name.Contains(Match3DModelThemes.Title(id,"missing"))).onClick.Invoke();yield return Ready();
-            var expectedAmbient=BoardLighting.ItemAmbientColor.r*(id=="playful-toys"?.65f:id=="tasty-kitchen"?.75f:1f);
+            var expectedAmbient=BoardLighting.ItemAmbientColor.r;
             Check(Mathf.Abs(RenderSettings.ambientSkyColor.r-expectedAmbient)<.001f,id+" theme ambient");
-            Check(Mathf.Abs(RenderSettings.sun.intensity-BoardLighting.ItemLightIntensity*(id=="playful-toys"?.8f:id=="tasty-kitchen"?.85f:1f))<.001f,id+" theme light");
+            var expectedLight=BoardLighting.IntensityFor(Match3DModelThemes.Find(id));
+            Check(Mathf.Abs(RenderSettings.sun.intensity-expectedLight)<.001f,id+" theme light");
             var board=LevelGenerator.Instance.objectsOnScene;
             Check(flow.Stage==1&&board.Count==15&&board.All(o=>names.Contains(o.GetComponent<BoardItemIdentity>().LogicalId)),id+" tutorial pool");Background(id);
             var triple=board.GroupBy(o=>o.name).First().Take(3).ToArray();foreach(var item in triple)input.AddObjectOnStack(item);yield return new WaitForSeconds(1);

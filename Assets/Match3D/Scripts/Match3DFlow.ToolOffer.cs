@@ -63,7 +63,7 @@ public partial class Match3DFlow {
             if(!Current())return;
             if(!toolAds){var host=new GameObject("Goose Tool Ads");host.transform.SetParent(transform,false);toolAds=host.AddComponent<Match3DRewardedVideo>();}
             view.ShowAcquisitionStatus(offer.route);
-            toolAds.Acquire(offer,false,(completed,error)=>{
+            toolAds.Acquire(offer,(completed,error)=>{
                 if(!Current())return;
                 if(!completed||!Match3DRewardAcquisition.IsCurrent(offer)){view.AllowRetry(string.IsNullOrEmpty(error)?"获取未完成，请重试":error);return;}
                 Close();

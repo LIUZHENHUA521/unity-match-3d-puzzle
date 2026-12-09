@@ -1,15 +1,9 @@
-# 复活弹窗
+# 满槽复活弹窗
 
-资源从 Photoshop「普通框-复活移出物体.psd」「普通框-复活延长时间.psd」临时副本导出透明 PNG。源文件保持不变，原图 720×1564；Unity 按 720×1280 重新排布，切图不拉伸。
+`Match3D/UI/ReviveClear` 使用 720×1280 布局。复活切图来自 Photoshop「普通框-复活移出物体.psd」。通过 Unity 菜单 Goose Match3D → UI → Build Clear Revival 重建预制体。
 
-Prefab：`Match3D/UI/ReviveClear`、`Match3D/UI/ReviveTime`。
-重建菜单：Goose Match3D → UI → Build Revive Screens。
-验证入口：`Match3DReviveValidation.Run`；真实关卡验证及 720×1280 截图输出到 `work/revive-ui/`。
+满槽时每局可复活一次，槽内物品全部移至暂存区，继续原关卡和游戏记录。当前获取配置决定使用免费、分享或广告。取消或获取失败可以重试。关闭弹窗或复活次数用尽后进入失败结算。时间耗尽直接进入失败结算，独立加时道具仍可在关卡进行中使用。
 
-满槽先提供移出全部槽内物体的复活，转入原暂存区而非删除；超时先提供 +300 秒复活。两种复活每关各一次，完整看完微信激励视频后生效。提前关闭、加载/播放失败不扣次数，可重试。关闭复活或相应次数耗尽，进入失败结算；失败页「继续」「重新挑战」仍然重新开始当前关。第一关自动晋级及 PVP 保持原流程。
+激励广告读取 `Assets/Match3D/Resources/Match3D/RewardedVideoConfig.json` 的 `clearAdUnitId`。
 
-弹窗用非缩放时间淡入和回弹，暂停状态下正常播放。入场和点击后禁用按钮，防止重复处理；复活沿用当前关卡及游戏记录。
-
-广告位配置：`Assets/Match3D/Resources/Match3D/RewardedVideoConfig.json` 的 `clearAdUnitId` / `timeAdUnitId`，可填写同一个合法微信激励视频广告位 ID。当前两个入口均配置为 `adunit-29119d7476389ec0`；缺少 ID 时不会发放复活。编辑器默认不模拟成功；验证脚本仅在 UNITY_EDITOR 下显式注入模拟广告结果。
-
-广告桥接验证：`node Tools/wechat/test-revive-ads.cjs`，覆盖完整观看、提前关闭、缺失结果、重复回调、加载/播放失败、加载超时、取消及过期回调。最终实际广告展示需用本小游戏广告位在微信真机检查。
+运行 `python3 Tools/validation/PotTrayRevival/run.py` 验证满槽复活、超时结算和独立加时道具。截图保存在验证工程的 `work/revive-ui/`。
