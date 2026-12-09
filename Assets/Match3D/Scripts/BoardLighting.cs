@@ -8,7 +8,7 @@ public sealed class BoardLighting : MonoBehaviour {
  // Keep the source azimuth, but shorten shadows from the tall upright pile.
  // At 24 units above the bowl, an 8-degree tilt offsets the shadow by 3.4 units.
  public static readonly Quaternion TopDownRotation=Quaternion.Euler(82f,-150f,0);
- public static readonly Color ItemAmbientColor=new Color(1.2f,1.2f,1.2f,1);
+ public static readonly Color ItemAmbientColor=new Color(1.5f,1.5f,1.5f,1);
  public const float ItemLightIntensity=.4f;
  public static Color AmbientFor(Match3DModelThemes.Entry theme)=>ItemAmbientColor*(theme==null?1:theme.ambientMultiplier);
  public static float IntensityFor(Match3DModelThemes.Entry theme)=>ItemLightIntensity*(theme==null?1:theme.lightMultiplier);
