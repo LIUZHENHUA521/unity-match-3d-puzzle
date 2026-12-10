@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using UnityEngine;
 using UnityEngine.Networking;
 using UnityEngine.UI;
@@ -49,6 +50,18 @@ public sealed class PotLeaderboardView : MonoBehaviour {
     float nextRefresh;
     bool activeBoard, annual;
     readonly List<(PotMasterReplayAvatar avatar, string url)> pendingAvatars = new List<(PotMasterReplayAvatar, string)>();
+
+#if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
+    [Serializable] sealed class RankProfile : Match3DUserProfileView.WechatData {
+        public int requestId;
+    }
+    [DllImport("__Internal")] static extern void PotRankProfileRead(string target, int requestId, string owner);
+    [DllImport("__Internal")] static extern void PotRankProfileCancel(int requestId);
+    static int nextProfileRequest;
+    int profileRequest;
+    string profileOwner;
+    bool profileSaved;
+#endif
 
     public static PotLeaderboardView Open(Transform parent, string endpoint) {
         var rect = Rect(parent, "Pot Leaderboards", 0, 0, Width, 0);
@@ -207,10 +220,18 @@ public sealed class PotLeaderboardView : MonoBehaviour {
         var account = Match3DInvitations.Instance;
         if (owner != null && (!account || account.PlayerId != owner)) {
             owner = null;
+            CancelProfile();
             ClearResults();
             Fetch();
-        } else if (fetch == null && Time.realtimeSinceStartup >= nextRefresh) {
-            Fetch();
+        } else if (fetch == null) {
+#if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
+            if (profileSaved) {
+                profileSaved = false;
+                Fetch();
+                return;
+            }
+#endif
+            if (Time.realtimeSinceStartup >= nextRefresh) Fetch();
         }
     }
 
@@ -250,7 +271,50 @@ public sealed class PotLeaderboardView : MonoBehaviour {
     }
 #endif
 
-    void OnDisable() => CancelFetch();
+    void OnDisable() {
+        CancelProfile();
+        CancelFetch();
+    }
+
+    void CancelProfile() {
+#if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
+        PotRankProfileCancel(profileRequest);
+        profileRequest = 0;
+        profileOwner = null;
+        profileSaved = false;
+#endif
+    }
+
+#if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
+    void ReadRankProfile(string player) {
+        if (profileOwner == player) return;
+        CancelProfile();
+        profileOwner = player;
+        profileRequest = ++nextProfileRequest;
+        gameObject.name = "Pot Leaderboards " + GetInstanceID();
+        PotRankProfileRead(gameObject.name, profileRequest, player);
+    }
+
+    [UnityEngine.Scripting.Preserve]
+    public void OnPotRankProfile(string json) {
+        RankProfile profile;
+        try { profile = JsonUtility.FromJson<RankProfile>(json); }
+        catch (ArgumentException) { return; }
+        var account = Match3DInvitations.Instance;
+        var replay = PotReplayService.Instance;
+        if (!isActiveAndEnabled || profile == null || profile.requestId != profileRequest ||
+            !account || !account.Ready || account.PlayerId != profileOwner || !replay ||
+            string.IsNullOrWhiteSpace(profile.nickName) || !Match3DUserProfileView.AllowedAvatar(profile.avatarUrl)) return;
+
+        int requestedProfile = profileRequest;
+        string nickname = profile.nickName.Trim();
+        if (nickname.Length > 64) nickname = nickname.Substring(0, char.IsHighSurrogate(nickname[63]) ? 63 : 64);
+        replay.SyncPublicProfile(profileOwner, nickname, profile.avatarUrl, saved => {
+            if (this && isActiveAndEnabled && requestedProfile == profileRequest &&
+                account && account.Ready && account.PlayerId == profileOwner) profileSaved = saved;
+        });
+    }
+#endif
 
     void CancelFetch() {
         transport?.Abort();
@@ -271,6 +335,9 @@ public sealed class PotLeaderboardView : MonoBehaviour {
 
         string requestedOwner = account.State.inviteCode;
         owner = requestedOwner;
+#if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
+        ReadRankProfile(requestedOwner);
+#endif
         string json = JsonUtility.ToJson(new Query {
             kind = activeBoard ? "active" : "scholarship", period = annual ? "year" : "month"
         });
@@ -334,19 +401,19 @@ public sealed class PotLeaderboardView : MonoBehaviour {
 
     void Render(Reply reply) {
         if (reply.mine?.rank <= 0) reply.mine = null;
+        var top = reply.top ?? Array.Empty<Score>();
+        var previous = shown?.top ?? Array.Empty<Score>();
         if (shown != null && shown.cutoff == reply.cutoff && shown.startAt == reply.startAt &&
-            shown.mine?.rank == reply.mine?.rank && shown.mine?.value == reply.mine?.value &&
-            shown.mine?.activeMs == reply.mine?.activeMs)
-        {
+            SameScore(shown.mine, reply.mine) && SameRanking(previous, top)) {
             SetStamp(reply);
             return;
         }
+        float position = results && scroll ? scroll.verticalNormalizedPosition : 1f;
         ClearResults();
         shown = reply;
         SetStamp(reply);
         message.text = "";
         results = Rect(design, "Rankings", 0, 0, Width, 0).gameObject;
-        var top = reply.top ?? Array.Empty<Score>();
         if (top.Length == 0) message.text = "本期暂无成绩";
         if (top.Length > 0) {
             var positions = new[] {248f, 16f, 480f};
@@ -377,7 +444,23 @@ public sealed class PotLeaderboardView : MonoBehaviour {
         results.GetComponent<RectTransform>().offsetMax = Vector2.zero;
         Row(personal, reply.mine, 0, true);
         Fit();
+        scroll.verticalNormalizedPosition = position;
         LoadVisibleAvatars();
+    }
+
+    static bool SameRanking(Score[] previous, Score[] current) {
+        if (previous.Length != current.Length) return false;
+        for (int i = 0; i < previous.Length; i++)
+            if (!SameScore(previous[i], current[i])) return false;
+        return true;
+    }
+
+    static bool SameScore(Score previous, Score current) {
+        if (previous == current) return true;
+        return previous != null && current != null && previous.rank == current.rank &&
+            previous.value == current.value && previous.activeMs == current.activeMs &&
+            previous.scholarshipCents == current.scholarshipCents && previous.activityCents == current.activityCents &&
+            previous.nickname == current.nickname && previous.avatarUrl == current.avatarUrl;
     }
 
     void SetStamp(Reply reply) {

@@ -161,6 +161,8 @@ shutil.copy2(replica_resources / 'HomeSkinPS/img_Homepage_bg2.jpg',
              replica_resources / 'HomeBackgroundOriginal.bytes')
 for skin in ('GameplaySkin', 'HomeSkinPS', 'SettingsSkinPS', 'InviteSkinPS', 'PotBenefits'):
     for meta in (replica_resources / skin).glob('*.meta'):
+        if meta == replica_resources / 'HomeSkinPS/PotBottomTabs.png.meta':
+            continue  # Preserve the uncompressed, full-resolution home tab artwork.
         text = meta.read_text()
         if 'TextureImporter:' not in text:
             continue

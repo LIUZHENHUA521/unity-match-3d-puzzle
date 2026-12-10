@@ -183,8 +183,8 @@ public sealed class PotReplayService : MonoBehaviour {
         }
         yield return Send("list",new RequestBody{kind=masters?"masters":"mine",skip=skip,date=level?.date,tier=level?.tier,levelVersion=level?.version},done);
     }
-    public void SyncPublicProfile(string owner,string name,string avatar){
-        StartCoroutine(Send("profile",new RequestBody{nickName=name,avatarUrl=Match3DUserProfileView.AllowedAvatar(avatar)?avatar:""},reply=>{},expectedOwner:owner));
+    public void SyncPublicProfile(string owner,string name,string avatar,Action<bool> done=null){
+        StartCoroutine(Send("profile",new RequestBody{nickName=name,avatarUrl=Match3DUserProfileView.AllowedAvatar(avatar)?avatar:""},reply=>done?.Invoke(reply?.ok==true),expectedOwner:owner));
     }
     public IEnumerator Masters(Action<Reply> done){
         var account=Match3DInvitations.Instance;

@@ -9,6 +9,57 @@ mergeInto(LibraryManager.library, {
    }else GooseProfile.emit(version,{state:'denied',message:'未获取微信资料，可点击头像旁的相机重试'});
   }
  },
+ $PotRankProfile: {
+  request:null, prompted:{},
+  finish:function(request,user){
+   if(PotRankProfile.request!==request)return;
+   PotRankProfile.request=null;
+   Module.SendMessage(request.target,'OnPotRankProfile',JSON.stringify({
+    requestId:request.id,nickName:user&&user.nickName||'',avatarUrl:user&&user.avatarUrl||''
+   }));
+  }
+ },
+ PotRankProfileRead__deps:['$PotRankProfile'],
+ PotRankProfileRead:function(target,id,owner){
+  var request={target:UTF8ToString(target),id:id};
+  var player=UTF8ToString(owner);
+  PotRankProfile.request=request;
+  function current(){return PotRankProfile.request===request;}
+  function finish(res){PotRankProfile.finish(request,res&&res.userInfo);}
+  function fail(){finish(null);}
+  function read(){
+   if(!current())return;
+   try{wx.getUserInfo({withCredentials:false,lang:'zh_CN',success:finish,fail:fail});}catch(e){fail();}
+  }
+  if(typeof wx==='undefined'){fail();return;}
+  var declineKey='pot.rank.profileDeclined.'+player;
+  function prompt(){
+   if(PotRankProfile.prompted[player]||typeof wx.getUserProfile!=='function'){fail();return;}
+   try{if(wx.getStorageSync&&wx.getStorageSync(declineKey)===true){fail();return;}}catch(e){}
+   PotRankProfile.prompted[player]=true;
+   wx.getUserProfile({desc:'用于在排行榜展示头像和昵称',success:finish,fail:function(error){
+    if(!current())return;
+    if(error&&/deny|denied|cancel|refus/i.test(error.errMsg||'')){
+     try{if(wx.setStorageSync)wx.setStorageSync(declineKey,true);}catch(e){}
+    }
+    fail();
+   }});
+  }
+  try{wx.getSetting({success:function(settings){
+   if(!current())return;
+   if(!settings||!settings.authSetting){fail();return;}
+   try{
+    if(settings.authSetting['scope.userInfo']!==true){prompt();return;}
+    if(wx.removeStorageSync)try{wx.removeStorageSync(declineKey);}catch(e){}
+    if(typeof wx.requirePrivacyAuthorize==='function')wx.requirePrivacyAuthorize({success:read,fail:fail});
+    else read();
+   }catch(e){fail();}
+  },fail:fail});}catch(e){fail();}
+ },
+ PotRankProfileCancel__deps:['$PotRankProfile'],
+ PotRankProfileCancel:function(id){
+  if(PotRankProfile.request&&PotRankProfile.request.id===id)PotRankProfile.request=null;
+ },
  GooseProfileOpen__deps:['$GooseProfile'],
  GooseProfileOpen:function(target){
   GooseProfile.close();GooseProfile.target=UTF8ToString(target);var version=GooseProfile.generation,readVersion=++GooseProfile.readVersion;

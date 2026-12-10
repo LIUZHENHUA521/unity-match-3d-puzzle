@@ -32,6 +32,11 @@ class Match3DFlow {
     public bool BlocksGameplay = false;
     public static implicit operator bool(Match3DFlow flow) { return flow != null; }
 }
+class BoardCameraZoom {
+    public static BoardCameraZoom Instance = null;
+    public static implicit operator bool(BoardCameraZoom zoom) { return zoom != null; }
+    public bool ProcessTouches(Func<int, bool> pointerOnButton) { return false; }
+}
 class Probe {
     int? activeFinger;
     bool held;
@@ -41,6 +46,8 @@ class Probe {
     void UpdatePointer(int position) {}
     void EndPointer(int position) { if(held)picks++; held=false; }
     void CancelPointer() { held=false; }
+    void CancelSelection() { CancelPointer(); activeFinger=null; }
+    bool PointerOnButton(int position) { return false; }
     UPDATE_METHOD
     void Frame(int id, TouchPhase phase) {
         Input.touches=new[]{new Touch{fingerId=id, phase=phase}}; Update();

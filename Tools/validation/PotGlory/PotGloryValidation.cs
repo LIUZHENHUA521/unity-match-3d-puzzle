@@ -172,6 +172,12 @@ public static class PotGloryValidation {
                 case 11:
                     var ranking = home.GetComponentInChildren<PotLeaderboardView>();
                     Check(ranking && HasLabel(ranking, "HTTP fixture player"), "ranking tab loads authenticated HTTP results");
+                    var render = typeof(PotLeaderboardView).GetMethod("Render", Flags);
+                    var updatedProfile = JsonUtility.FromJson(
+                        "{\"ok\":true,\"ready\":true,\"top\":[{\"rank\":1,\"value\":800,\"nickname\":\"Synced WeChat player\"}]}",
+                        render.GetParameters()[0].ParameterType);
+                    render.Invoke(ranking, new[] {updatedProfile});
+                    Check(HasLabel(ranking, "Synced WeChat player"), "ranking redraws profiles even when the daily scores are unchanged");
                     CheckTabs(homeUI.Get<RectTransform>("Pot Home Tabs"), PotBottomTabs.Tab.Ranking);
                     Press(homeUI.Get<Button>("Tab Exchange"));
                     CheckEntering((RectTransform)((RectTransform)Get(flow, "modal")).Find("Exchange Layout/Exchange tab content"), -1, "exchange");
