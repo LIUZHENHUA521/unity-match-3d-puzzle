@@ -64,8 +64,6 @@ public sealed partial class PotExchangeView {
         (redeem, redeemSkin) = ArtButton(tasks.transform, "Redeem", 456, 294, "", 28, ConfirmExchange);
         redeemLabel = redeemSkin.GetComponentInChildren<Text>();
 
-        var history = Label(tasks.transform, "我的红包 ›", 532, 442, 168, 55, 24, Color.white, TextAnchor.MiddleRight);
-        Hit(history.rectTransform, () => flow.ShowRedPackets(flow.ShowPotExchange));
         Art(tasks.transform, "Heading", 22, 455);
         BuildTaskRows();
 

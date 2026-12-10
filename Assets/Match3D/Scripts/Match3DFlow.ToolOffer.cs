@@ -4,7 +4,8 @@ using UnityEngine;
 public partial class Match3DFlow {
     Match3DRewardedVideo toolAds;
     int toolOfferVersion;
-    void ResetToolOffer(){toolOfferVersion++;if(toolAds)toolAds.Cancel();}
+    internal int? PendingPotProbeSlot { get; private set; }
+    void ResetToolOffer(){toolOfferVersion++;PendingPotProbeSlot=null;if(toolAds)toolAds.Cancel();}
     public bool PotZoomUnlocked { get; private set; }
     public void ShowPotZoomOffer(){
         if(PotZoomUnlocked||BlocksGameplay||IsPvp||ScreenName!="game"||!GameManager.Instance.GameIsPlaying())return;
@@ -32,6 +33,7 @@ public partial class Match3DFlow {
         int version = ++toolOfferVersion;
         int generation = owner.Generation;
         float speed = Time.timeScale;
+        PendingPotProbeSlot = column;
         BlocksGameplay = true;
         Time.timeScale = 0;
         InputController.Instance.CancelSelection();
@@ -43,6 +45,7 @@ public partial class Match3DFlow {
         }
         toolAds.ShowPotProbeSlot((completed, error) => {
             if (version != toolOfferVersion) return;
+            PendingPotProbeSlot = null;
             BlocksGameplay = false;
             Time.timeScale = speed;
             if (!owner || !owner.Running || owner.ReplayMode || owner.Generation != generation || ScreenName != "game") return;

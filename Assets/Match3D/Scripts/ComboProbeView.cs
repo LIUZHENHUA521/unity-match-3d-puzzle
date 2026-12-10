@@ -132,13 +132,21 @@ public sealed class ComboProbeView : MonoBehaviour {
     }
     public void Refresh() {
         if (!owner || !root) return;
-        bool visible = owner.Running && Match3DFlow.Instance && (Match3DFlow.Instance.ScreenName == "game" || owner.ReplayMode);
+        var flow = Match3DFlow.Instance;
+        bool visible = owner.Running && flow && (flow.ScreenName == "game" || owner.ReplayMode);
         root.gameObject.SetActive(visible); if (!visible) { if (Preview) Preview.Clear(); return; }
+        int? pendingSlot = flow.PendingPotProbeSlot;
+        bool canInteract = owner.CanInteract;
         for (int i = 2; i < unlockButtons.Length; i++) {
             var button = unlockButtons[i];
             bool locked = !owner.State.IsOpen(i);
             if (button.gameObject.activeSelf != locked) button.gameObject.SetActive(locked);
-            button.interactable = locked && owner.CanInteract;
+            var colors = button.colors;
+            // Block both buttons during the ad, but only dim the slot that requested it.
+            colors.disabledColor = pendingSlot.HasValue && pendingSlot.Value != i
+                ? colors.normalColor : ColorBlock.defaultColorBlock.disabledColor;
+            button.colors = colors;
+            button.interactable = locked && canInteract;
         }
         // Successful probe use is learning state, independent of the board revision.
         RefreshHint();

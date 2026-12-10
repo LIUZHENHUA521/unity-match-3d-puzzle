@@ -42,8 +42,10 @@ public static class PotEditorBetaValidation {
             flow.NextStage();while(flow.CreationInProgress)yield return null;
             Check(LevelGenerator.Instance.objectsOnScene.Count==expected,"second stage count "+tier);
             Check(GameManager.Instance.currentLevelTime>level.seconds-5&&GameManager.Instance.currentLevelTime<=level.seconds,"server time limit "+tier);
+            var opening=flow.CaptureDailyOpening();
             flow.RestartStage();while(flow.CreationInProgress)yield return null;
             Check(LevelGenerator.Instance.objectsOnScene.Count==expected,"retry keeps loaded level "+tier);
+            Check(opening.items.Zip(flow.CaptureDailyOpening().items,(a,b)=>a.type!=b.type||a.position!=b.position).Any(changed=>changed),"retry generates a fresh beta opening "+tier);
         }
         EditorPrefs.SetInt(Match3DFlow.PotEditorSourcePreference,1);
         EditorPrefs.SetBool(Match3DFlow.PotEditorConfigurationPreference,true);

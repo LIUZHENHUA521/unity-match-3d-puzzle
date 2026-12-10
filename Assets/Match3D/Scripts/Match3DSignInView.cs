@@ -7,7 +7,7 @@ public sealed class Match3DSignInView : MonoBehaviour {
         public GameObject highlight,claimed;public Text tag,caption;
         public Image[] icons;public Text[] amounts;
     }
-    public Card[] cards;public Sprite[] toolIcons;public Button claim;public Text buttonLabel,status;
+    public Card[] cards;public Sprite[] toolIcons;public Button claim;public Text buttonLabel;
     Match3DInvitations service;
     static readonly string[] Names={"移出","吸附","洗牌","加时"};
     public void Connect(Match3DInvitations value){
@@ -23,14 +23,12 @@ public sealed class Match3DSignInView : MonoBehaviour {
         var state=service?service.SignInState:null;
         bool current=service&&service.SignInCurrent,busy=service&&(service.SignInBusy||service.Busy);
         string label=busy?"请稍候…":!current?"刷新重试":state.canClaim?"立即签到":"今日已签到";
-        string message=service?service.SignInStatus:"请在微信小游戏中登录后签到";
-        if(string.IsNullOrEmpty(message))message=state!=null&&!state.canClaim?(state.claimedDays==7?"本轮已领完，明日开启新一轮":"今日奖励已到账，明天继续领取"):"累计签到，漏签不重置 · 每日零点刷新";
-        Render(state??Match3DSignInState.Preview(),label,message,current);
+        Render(state??Match3DSignInState.Preview(),label,current);
         claim.interactable=service&&!busy&&(!current||state.canClaim);
     }
-    public void Render(Match3DSignInState state,string label,string message,bool current=true){
+    public void Render(Match3DSignInState state,string label,bool current=true){
         if(state?.days==null||state.days.Length!=7)return;
-        buttonLabel.text=label;status.text=message;
+        buttonLabel.text=label;
         for(int i=0;i<cards.Length;i++){
             var card=cards[i];bool done=i<state.claimedDays,today=current&&state.canClaim&&i==state.day-1;
             card.highlight.SetActive(today);card.claimed.SetActive(done);

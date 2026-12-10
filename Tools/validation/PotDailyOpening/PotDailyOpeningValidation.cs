@@ -31,8 +31,8 @@ public static class PotDailyOpeningValidation {
         var first=flow.CaptureDailyOpening();var second=JsonUtility.FromJson<Match3DDailyStage>(JsonUtility.ToJson(first));second.stage=2;
         var level=new Match3DDailyLevel{date="2026-11-13",tier="bachelor",version="pot-probe-fixture",generatorVersion="shared-v2",seed=123,seconds=300,initialCount=15,limitHeight=3.5f,layers=new[]{new ChallengeLayer(15,5,4)},opening=new Match3DDailySnapshot{stages=new[]{first,second}}};
         first.items[0].visible=false;second.items[0].visible=false;
-        foreach(bool testTools in new[]{false,true}){
-            flow.BeginQualified(0,"pot-local-fixture","bachelor","fixture",level,testTools);
+        for(int attempt=1;attempt<=2;attempt++){
+            flow.BeginDailyPractice(0,level);
             for(int stage=1;stage<=2;stage++){
                 var expected=level.opening.stages[stage-1];bool sawIntermediate=false;int animationFrames=0;
                 float seconds=GameManager.Instance.currentLevelTime;
@@ -49,7 +49,7 @@ public static class PotDailyOpeningValidation {
                     }
                     yield return null;
                 }
-                Check(sawIntermediate&&animationFrames>3,"visible growth across multiple frames, stage="+stage+" testTools="+testTools);
+                Check(sawIntermediate&&animationFrames>3,"visible growth across multiple frames, stage="+stage+" attempt="+attempt);
                 var actual=flow.CaptureDailyOpening();
                 Check(actual.threshold==expected.threshold&&actual.physicsThreshold==expected.physicsThreshold&&actual.touchHeight==expected.touchHeight&&actual.maxHeight==expected.maxHeight,"snapshot height thresholds preserved");
                 foreach(var item in actual.items){
@@ -63,7 +63,7 @@ public static class PotDailyOpeningValidation {
             }
             flow.Home();
         }
-        flow.BeginQualified(0,"pot-local-fixture","bachelor","fixture",level,false);
+        flow.BeginDailyPractice(0,level);
         while(LevelGenerator.Instance.objectsOnScene.Count<15)yield return null;
         for(int i=0;i<4;i++)yield return null;
         Time.timeScale=0;
@@ -73,7 +73,7 @@ public static class PotDailyOpeningValidation {
         Time.timeScale=1;flow.Home();
         for(int i=0;i<5;i++)yield return null;
         Check(!flow.CreationInProgress&&flow.ScreenName=="home"&&LevelGenerator.Instance.objectsOnScene.Count==0,"home cancels opening without stale completion");
-        flow.BeginQualified(0,"pot-local-fixture","bachelor","fixture",level,false);
+        flow.BeginDailyPractice(0,level);
         yield return null;flow.RestartStage();
         while(flow.CreationInProgress)yield return null;
         Check(LevelGenerator.Instance.objectsOnScene.Count==15,"restart during opening replaces old board");
@@ -84,5 +84,32 @@ public static class PotDailyOpeningValidation {
             yield return null;
         }
         Check(!replayShrank,"replay restores full scale without entrance animation");flow.Home();
+        foreach(string tier in new[]{"bachelor","elite"}){
+            level.tier=tier;
+            flow.BeginQualified(0,"pot-local-fixture",tier,"fixture",level,tier=="elite");
+            BoardCreationTestSupport.FinishPending(flow);
+            var generatedFirst=flow.CaptureDailyOpening();
+            Check(!flow.LocalPreview&&flow.UnlimitedTools==(tier=="elite"),tier+" keeps challenge tool eligibility");
+            Check(generatedFirst.items.Length==15&&DifferentLayout(first,generatedFirst),tier+" generates first stage on device");
+            flow.RestartStage();BoardCreationTestSupport.FinishPending(flow);
+            Check(DifferentLayout(generatedFirst,flow.CaptureDailyOpening()),tier+" regenerates first stage on restart");
+            flow.NextStage();BoardCreationTestSupport.FinishPending(flow);
+            var generatedSecond=flow.CaptureDailyOpening();
+            Check(generatedSecond.items.Length==level.initialCount&&DifferentLayout(second,generatedSecond),tier+" generates configured second stage on device");
+            Check(generatedSecond.items.GroupBy(item=>item.type).All(group=>group.Count()%3==0),tier+" preserves complete triples");
+            Check(GameManager.Instance.currentLevelTime==level.seconds&&flow.TodaySeed==level.seed,tier+" keeps configured time and settlement seed");
+            var records=Match3DGameRecords.Instance;
+            records.Finish("quit","restart");
+            var record=records.LastFinished;
+            Check(record!=null&&record.rewardTier==tier&&record.levelVersion==level.version&&record.levelSeed==level.seed&&record.initialCount==level.initialCount&&record.timeLimitSeconds==level.seconds,tier+" keeps qualified record metadata");
+            flow.BeginQualified(0,"pot-local-retry",tier,"fixture",level,false,startStage:2);
+            BoardCreationTestSupport.FinishPending(flow);
+            Check(DifferentLayout(generatedSecond,flow.CaptureDailyOpening()),tier+" generates a new second stage on qualified retry");
+            flow.Home();
+        }
+    }
+    static bool DifferentLayout(Match3DDailyStage previous,Match3DDailyStage current){
+        return previous.items.Zip(current.items,(a,b)=>a.type!=b.type||
+            (a.position-b.position).sqrMagnitude>.0001f||Quaternion.Angle(a.rotation,b.rotation)>.01f).Any(changed=>changed);
     }
 }

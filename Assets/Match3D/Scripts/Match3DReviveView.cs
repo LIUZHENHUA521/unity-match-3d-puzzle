@@ -51,12 +51,15 @@ public sealed class Match3DReviveView : MonoBehaviour {
     public void ConfigurePotZoom(Action accept,Action decline){
         ConfigureTool(0,accept,decline);
         animatedContent.Find("Tool title").gameObject.SetActive(false);
-        AddToolText("Pot zoom title",animatedContent,new Vector2(0,310),new Vector2(450,76),"自由缩放",42,Color.white);
+        var title=AddToolText("Pot zoom title",animatedContent,new Vector2(0,316),new Vector2(450,76),"自由缩放",42,Color.white);
+        title.fontStyle=FontStyle.Bold;
         var icon=animatedContent.Find("Icon").GetComponent<Image>();
         icon.sprite=Resources.Load<Sprite>("Match3D/GameplaySkin/pot-zoom-icon");
         icon.rectTransform.sizeDelta=new Vector2(150,150);
         animatedContent.Find("Tool description").GetComponent<Text>().text="观看视频，本局可自由放大缩小";
-        revive.transform.Find("Tool ad label").GetComponent<Text>().text="看视频解锁";
+        var label=revive.transform.Find("Tool ad label").GetComponent<Text>();
+        label.text="看视频解锁";
+        label.GetComponent<Outline>().enabled=false;
     }
     void AddToolArtwork(string name,Transform parent,Vector2 position,string asset){
         var sprite=Resources.Load<Sprite>("Match3D/ToolTextSkinPS/"+asset);
@@ -67,10 +70,11 @@ public sealed class Match3DReviveView : MonoBehaviour {
         // Pixel dimensions map to the existing 720 x 1280 UI canvas, not the PSD's 1564px height.
         rect.sizeDelta=sprite.rect.size;
     }
-    void AddToolText(string name,Transform parent,Vector2 position,Vector2 size,string value,int fontSize,Color color){
+    Text AddToolText(string name,Transform parent,Vector2 position,Vector2 size,string value,int fontSize,Color color){
         var obj=new GameObject(name,typeof(RectTransform),typeof(CanvasRenderer),typeof(Text));obj.transform.SetParent(parent,false);
         var rect=(RectTransform)obj.transform;rect.sizeDelta=size;rect.anchoredPosition=position;
         var text=obj.GetComponent<Text>();text.font=progress.font;text.fontSize=fontSize;text.alignment=TextAnchor.MiddleCenter;text.color=color;text.text=value;text.raycastTarget=false;
+        return text;
     }
     static void StyleAcquisitionLabel(Text text){
         text.fontSize=32;

@@ -36,6 +36,7 @@ def single_food_item(model):
     expected = {'ChickenWings': [48, 48, 48], 'HamSlices': [68, 70, 72], 'LambChops': [41, 41, 66, 66],
                 'Meatballs': [38, 38, 38, 38, 38], 'SwissRoll': [65, 78],
                 'Licorice': [126, 126], 'JellyBeans': [40] * 6, 'SandwichCookies': [108, 108],
+                'Macarons': [141, 141],
                 'Mushrooms': [40, 40, 98, 98], 'Leek': [26, 26, 26, 62],
                 'Corn': [28, 28, 28, 34, 70], 'Beet': [24, 24, 24, 30, 30, 30, 88],
                 'Turnip': [24, 24, 24, 30, 30, 30, 88],
@@ -97,6 +98,9 @@ def single_food_item(model):
         selected = [max(groups, key=len)]  # Whole roll, without the loose slice.
     elif model['name'] == 'SandwichCookies':
         selected = [min(groups, key=lambda g: min(vertices[i]['y'] for i in g))]
+    elif model['name'] == 'Macarons':
+        # The green macaron is stacked above the pink one in the source mesh.
+        selected = [max(groups, key=lambda g: min(vertices[i]['y'] for i in g))]
     elif model['name'] == 'Licorice':
         selected = [min(groups, key=lambda g: sum(vertices[i]['x'] for i in g) / len(g))]
     else:
@@ -210,7 +214,7 @@ def prepare(source):
         atlas_models = models
         models = [single_food_item(m) for m in models]
         if pack in ('meat', 'sweets'):
-            atlas_models = [source if source['name'] in ('Bacon', 'HamSlices', 'Sausages', 'SandwichCookies') else trimmed
+            atlas_models = [source if source['name'] in ('Bacon', 'HamSlices', 'Sausages', 'SandwichCookies', 'Macarons') else trimmed
                             for source, trimmed in zip(atlas_models, models)]
         for name, original in source_images.items():
             users = [m for m in atlas_models if mats[m['material']]['texture'] == name]

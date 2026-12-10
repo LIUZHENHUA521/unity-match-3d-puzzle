@@ -91,7 +91,8 @@ public static class PotFoodPackImporter {
 
     [MenuItem("Pot/Rebuild Single Sweet Items")]
     public static void RebuildSingleSweetItems() {
-        RebuildSingleItems("sweets", new[] { "SwissRoll", "Licorice", "JellyBeans", "SandwichCookies" }, new[] { 78, 126, 40, 108 });
+        RebuildSingleItems("sweets", new[] { "SwissRoll", "Licorice", "JellyBeans", "SandwichCookies", "Macarons" },
+            new[] { 78, 126, 40, 108, 141 });
     }
 
     [MenuItem("Pot/Rebuild Trimmed Vegetable Items")]

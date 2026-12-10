@@ -45,9 +45,7 @@ public static class Match3DStartupBuilder {
             view.artwork.raycastTarget=false;
             view.artworkData=AssetDatabase.LoadAssetAtPath<TextAsset>(ArtworkDataPath);
             var content=Rect("Content",root,Vector2.zero,new Vector2(720,1280));view.content=content;
-            Picture("Age8",content,new Vector2(92,129),new Vector2(78,104),"Age8");
-            Label("HealthTitle",content,new Vector2(360,200),new Vector2(440,30),"健康游戏忠告",23,FontStyle.Bold);
-            Label("HealthAdvice",content,new Vector2(360,130),new Vector2(440,114),Match3DStartupView.HealthAdvice,21,FontStyle.Normal);
+            BuildHealthNotice(content);
             var track=Rect("ProgressTrack",content,new Vector2(0,-396),new Vector2(450,12));
             track.gameObject.AddComponent<Image>().color=new Color32(98,150,179,150);
             var fill=Rect("Progress",track,Vector2.zero,new Vector2(450,12));
@@ -66,6 +64,12 @@ public static class Match3DStartupBuilder {
             Render(root.gameObject,ShortCoverPath,841,1495,true);
             AssetDatabase.SaveAssets();AssetDatabase.ImportAsset(CoverPath);AssetDatabase.ImportAsset(ShortCoverPath);
         }finally{UnityEngine.Object.DestroyImmediate(root.gameObject);}
+    }
+    static void BuildHealthNotice(RectTransform content){
+        var advice=Label("HealthAdvice",content,new Vector2(317,132),new Vector2(546,80),Match3DStartupView.HealthAdvice,19,FontStyle.Bold);
+        advice.alignment=TextAnchor.MiddleLeft;
+        advice.lineSpacing=1.14f;
+        Picture("Age8",content,new Vector2(638,132),new Vector2(72,96),"Age8");
     }
     static RectTransform Rect(string name,Transform parent,Vector2 pos,Vector2 size){
         var rect=new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>();rect.SetParent(parent,false);

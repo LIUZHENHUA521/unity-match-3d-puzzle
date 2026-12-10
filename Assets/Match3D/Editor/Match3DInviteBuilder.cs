@@ -25,7 +25,6 @@ public static class Match3DInviteBuilder {
    var invite=Picture("邀请好友",content,new Rect(217,917,291,132)).gameObject.AddComponent<Button>();
    close.GetComponent<Image>().raycastTarget=true;invite.GetComponent<Image>().raycastTarget=true;close.targetGraphic=close.GetComponent<Image>();invite.targetGraphic=invite.GetComponent<Image>();
    skin.invite=invite;skin.count=Label("InviteCount",content,new Vector2(4,-216),new Vector2(500,55),"当前邀请：0个好友",30);
-   skin.status=Label("Status",content,new Vector2(0,-385),new Vector2(520,48),"",20);
    view.bindings=new[]{new Match3DUIView.Binding{key="Close",target=close.gameObject},new Match3DUIView.Binding{key="Invite",target=invite.gameObject}};
    PrefabUtility.SaveAsPrefabAsset(root.gameObject,Root+"UI/InviteRewards.prefab");AssetDatabase.SaveAssets();
   }finally{Object.DestroyImmediate(root.gameObject);}

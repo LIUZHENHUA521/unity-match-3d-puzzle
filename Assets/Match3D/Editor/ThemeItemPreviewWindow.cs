@@ -20,8 +20,14 @@ public sealed class ThemeItemGamePreview : IDisposable {
         utility.camera.backgroundColor = new Color(.22f, .22f, .22f, 1);
     }
     public Texture Render(GameObject source, Rect rect, Vector2 orbit, float zoom) {
-        var theme=Match3DModelThemes.Find(null,source);utility.ambientColor=BoardLighting.AmbientFor(theme);utility.lights[0].intensity=BoardLighting.IntensityFor(theme);
+        var theme = Match3DModelThemes.Find(null, source);
+        return Render(source, rect, orbit, zoom, BoardLighting.AmbientFor(theme), BoardLighting.IntensityFor(theme), BoardLighting.SavedRotation);
+    }
+    public Texture Render(GameObject source, Rect rect, Vector2 orbit, float zoom, Color ambientColor, float lightIntensity, Quaternion lightRotation) {
         if (!source) return null;
+        utility.ambientColor = ambientColor;
+        utility.lights[0].intensity = lightIntensity;
+        utility.lights[0].transform.rotation = lightRotation;
         if (prefab != source || !instance) {
             if (instance) UnityEngine.Object.DestroyImmediate(instance);
             prefab = source;

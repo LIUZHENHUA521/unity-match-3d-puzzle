@@ -164,7 +164,7 @@ public sealed class ThemeItemsEditorWindow : EditorWindow {
                 }
         }
     }
-    static string DisplayName(GameObject prefab) {
+    internal static string DisplayName(GameObject prefab) {
         var identity = prefab.GetComponent<BoardItemIdentity>();
         return identity && !string.IsNullOrEmpty(identity.DisplayName) ? identity.DisplayName : prefab.name;
     }

@@ -36,11 +36,11 @@ public static class Match3DGameplaySkinBuilder {
             var settings=Image("Settings",header,"image_setting 拷贝",new Vector2(0,1),new Vector2(75,-111),new Vector2(70,70));settings.raycastTarget=true;settings.gameObject.SetActive(false);
             var settingsButton=settings.gameObject.AddComponent<Button>();settingsButton.targetGraphic=settings;
             bindings.Add(new Match3DUIView.Binding{key="Settings",target=settings.gameObject});
-            var pause=view.Get<RectTransform>("Pause");Place(pause,header,new Vector2(0,1),new Vector2(75,-60),new Vector2(70,70));view.Get<Image>("Pause").sprite=Sprite("image_pause");
-            var timerBg=Image("Timer frame",header,"img_whiteLine_cube",new Vector2(0,1),new Vector2(360,-60),new Vector2(254,82));
+            var pause=view.Get<RectTransform>("Pause");Place(pause,header,new Vector2(0,1),new Vector2(75,-56),new Vector2(70,70));view.Get<Image>("Pause").sprite=Sprite("image_pause");
+            var timerBg=Image("Timer frame",header,"img_whiteLine_cube",new Vector2(0,1),new Vector2(360,-56),new Vector2(254,82));
             timerBg.transform.SetAsFirstSibling();
-            Image("Clock",header,"img_icon_time",new Vector2(0,1),new Vector2(286.5f,-59.5f),new Vector2(53,55));
-            var timer=view.Get<Text>("Timer");Place(timer.rectTransform,header,new Vector2(0,1),new Vector2(390,-60),new Vector2(144,62));timer.fontSize=50;timer.fontStyle=FontStyle.Bold;timer.color=Color.white;timer.alignByGeometry=true;timer.text="7:35";
+            Image("Clock",header,"img_icon_time",new Vector2(0,1),new Vector2(286.5f,-55.5f),new Vector2(53,55));
+            var timer=view.Get<Text>("Timer");Place(timer.rectTransform,header,new Vector2(0,1),new Vector2(390,-56),new Vector2(144,62));timer.fontSize=50;timer.fontStyle=FontStyle.Bold;timer.color=Color.white;timer.alignByGeometry=true;timer.text="7:35";
             var outline=timer.GetComponent<Outline>();if(outline)UnityEngine.Object.DestroyImmediate(outline);
             var skin=root.AddComponent<Match3DGameplayHUD>();skin.header=header;skin.footer=footer;skin.quantities=new Text[3];
             var keys=new[]{"Undo","Hint","Shuffle"};var labels=new[]{"移出","吸附","洗牌"};var icons=new[]{"image_btn_remove","image_btn_adsorpt","image_btn_shuffle"};

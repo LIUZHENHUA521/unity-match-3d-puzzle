@@ -12,7 +12,7 @@ public sealed class BoardCameraZoomControls : MonoBehaviour {
         root = new GameObject("Camera zoom", typeof(RectTransform)).GetComponent<RectTransform>();
         root.SetParent(header, false);
         root.anchorMin = root.anchorMax = new Vector2(.5f, 1);
-        root.anchoredPosition = new Vector2(0, -145); root.sizeDelta = new Vector2(244, 58);
+        root.anchoredPosition = new Vector2(0, -131); root.sizeDelta = new Vector2(244, 58);
         minus = MakeButton("Zoom out", "img_btn_reduce", new Vector2(-94, -2));
         reset = MakeButton("Reset camera", "img_whiteLine_cube02", Vector2.zero);
         plus = MakeButton("Zoom in", "img_btn_add", new Vector2(94, -2));

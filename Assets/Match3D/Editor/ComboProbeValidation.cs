@@ -283,13 +283,21 @@ public static class ComboProbeValidation {
         Check(lockedToken != 0 && !owner.UseTop(3, lockedToken), "completed reward stays in its locked slot until a video finishes");
         Capture("pot-probe-locked-rewards",720,1565);
         System.Action<bool,string> finishAd = null;
-        Match3DRewardedVideo.EditorShowOverride = done => finishAd = done;
-        var fourth = view.Slot(3).GetComponentInChildren<UnityEngine.UI.Button>();
-        Check(fourth && fourth.interactable, "locked slot displays an active video button");
+        int adRequests = 0;
+        Match3DRewardedVideo.EditorShowOverride = done => { finishAd = done; adRequests++; };
+        var third = view.Slot(2).GetComponentInChildren<Button>();
+        var fourth = view.Slot(3).GetComponentInChildren<Button>();
+        Check(third && third.interactable && fourth && fourth.interactable, "locked slots display active video buttons");
         fourth.onClick.Invoke();
-        Check(finishAd != null && !fourth.interactable && Time.timeScale == 0, "video request pauses play and disables duplicate clicks");
+        Check(finishAd != null && !third.interactable && !fourth.interactable && Time.timeScale == 0, "video request pauses play and disables duplicate clicks");
+        third.OnPointerClick(new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left });
+        Check(adRequests == 1, "the other video button cannot submit a second request");
+        yield return new WaitForSecondsRealtime(fourth.colors.fadeDuration + .1f);
+        Check(third.targetGraphic.canvasRenderer.GetColor() == third.colors.normalColor &&
+            fourth.targetGraphic.canvasRenderer.GetColor() == fourth.colors.disabledColor,
+            "only the tapped video button dims while the request is pending");
         finishAd(false, "incomplete");
-        Check(!owner.State.IsOpen(3) && fourth.interactable, "incomplete video leaves the requested slot locked and retryable");
+        Check(!owner.State.IsOpen(3) && third.interactable && fourth.interactable, "incomplete video leaves both locked slots retryable");
         fourth.onClick.Invoke(); finishAd(true, null);
         Check(owner.State.IsOpen(3) && !owner.State.IsOpen(2) && !fourth.gameObject.activeSelf, "completed video opens only the tapped slot");
         Check(owner.State.Top(3) == lockedToken, "unlock preserves the existing top reward");
@@ -300,7 +308,7 @@ public static class ComboProbeValidation {
         Check(replay.IsOpen(3) && !replay.IsOpen(2), "replay preserves the independently unlocked slot");
         replay.RestoreReplay(0, 0, 0, emptyColumns);
         Check(replay.OpenMask == 15, "legacy replay retains its four original usable slots");
-        view.Slot(2).GetComponentInChildren<UnityEngine.UI.Button>().onClick.Invoke(); finishAd(true, null);
+        third.onClick.Invoke(); finishAd(true, null);
         Match3DRewardedVideo.EditorShowOverride = null;
         long top = owner.State.Top(1); var target = owner.Target(top);
         int accepts = InputController.Instance.AcceptedPicks;

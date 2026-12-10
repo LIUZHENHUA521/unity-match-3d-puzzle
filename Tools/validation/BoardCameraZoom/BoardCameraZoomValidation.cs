@@ -43,6 +43,11 @@ public static class BoardCameraZoomValidation {
         zoom.Step(.2f);
         Check(!flow.PotZoomUnlocked&&zoom.Zoom==1&&flow.BlocksGameplay&&Time.timeScale==0,"locked button opens paused offer without zooming");
         var offer=View();flow.ShowPotZoomOffer();Check(View()==offer,"offer is not duplicated");
+        var title = offer.animatedContent.Find("Pot zoom title").GetComponent<Text>();
+        Check(title.fontStyle == FontStyle.Bold, "zoom popup title is bold");
+        var label = offer.revive.transform.Find("Tool ad label").GetComponent<Text>();
+        var outline = label.GetComponent<Outline>();
+        Check(!outline || !outline.enabled, "zoom video button label has no outline");
         var icon = offer.animatedContent.Find("Icon").GetComponent<Image>();
         Check(icon.sprite.texture.width == 256 && icon.sprite.texture.height == 256, "popup loads full 256 pixel icon");
         Check(icon.rectTransform.sizeDelta == new Vector2(150, 150), "popup icon occupies 150 canvas units");

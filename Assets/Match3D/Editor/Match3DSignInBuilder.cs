@@ -64,10 +64,9 @@ public static class Match3DSignInBuilder {
             view.buttonLabel=Label("Label",buttonImage.transform,-3,8,248,74,43,Color.white,"立即签到");
             var stroke=view.buttonLabel.gameObject.AddComponent<Match3DTextStroke>();stroke.color=new Color32(177,31,71,255);stroke.radius=3;
             view.buttonLabel.resizeTextForBestFit=true;view.buttonLabel.resizeTextMinSize=28;view.buttonLabel.resizeTextMaxSize=43;
-            view.status=Label("Rules and status",content,0,-523,650,52,21,Color.white);
             view.toolIcons=new[]{Sprite("GameplaySkin/image_btn_remove"),Sprite("GameplaySkin/image_btn_adsorpt"),Sprite("GameplaySkin/image_btn_shuffle"),Sprite("GameplaySkin/img_btn_clock")};
             ui.bindings=new[]{new Match3DUIView.Binding{key="Close",target=close.gameObject},new Match3DUIView.Binding{key="Claim",target=view.claim.gameObject}};
-            view.Render(Match3DSignInState.Preview(),"立即签到","累计签到，漏签不重置 · 每日零点刷新");
+            view.Render(Match3DSignInState.Preview(),"立即签到");
             PrefabUtility.SaveAsPrefabAsset(root.gameObject,Root+"UI/SevenDaySignIn.prefab");AssetDatabase.SaveAssets();
         } finally {UnityEngine.Object.DestroyImmediate(root.gameObject);}
     }

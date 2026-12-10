@@ -11,6 +11,11 @@ public partial class Match3DFlow : MonoBehaviour {
     public Match3DTheme library;
     public bool IsPvp {get;private set;}
     public bool LocalPreview {get;private set;}
+#if UNITY_EDITOR
+    bool potThemeLightingPreview;
+#else
+    const bool potThemeLightingPreview=false;
+#endif
     bool unlimitedMagnetRun;
     public bool UnlimitedTools=>!IsPvp&&unlimitedMagnetRun;
     public bool UnlimitedMagnet=>UnlimitedTools;
@@ -259,6 +264,7 @@ public partial class Match3DFlow : MonoBehaviour {
         }
     }
     Match3DDailyLevel dailyLevel;
+    bool randomizeDailyOpening;
     string challengeTier="bachelor";
     string CurrentModelThemeTitle => Match3DModelThemes.Title(ActiveModelTheme,CurrentTheme.title);
     LevelLayoutConfig.Profile potEditorRunProfile;
@@ -276,6 +282,7 @@ public partial class Match3DFlow : MonoBehaviour {
     }
     public void BeginQualified(int theme,string runId,string tier,string version,Match3DDailyLevel level=null,bool testToolsEnabled=false,int startStage=1){
         BeginProgressRun();unlimitedMagnetRun=testToolsEnabled;runModelTheme=null;dailyLevel=level;challengeTier=tier;LocalPreview=false;
+        randomizeDailyOpening=true;
         StopBoard();IsPvp=false;ThemeIndex=theme;Stage=startStage;runDate=level!=null?level.date:Today;Match3DGameRecords.Instance.QualifiedRun(runId,tier,version,level);StartStage();
     }
     public void ShowPotExchange(){
@@ -294,23 +301,31 @@ public partial class Match3DFlow : MonoBehaviour {
         home.OpenLeaderboard(endpoint);
     }
     public void ShowRedPackets(Action closed=null){BlocksGameplay=true;var view=OpenModal("RedPackets");view.Bind("Close",closed??(()=>CloseModal()));view.GetComponent<Match3DRewardsView>().Connect();}
-    public void BeginDailyPractice(int theme,Match3DDailyLevel level){
+    public void BeginDailyPractice(int theme,Match3DDailyLevel level,bool randomizeOpening=false){
         if(level==null){Begin(theme);return;}
         BeginProgressRun();runModelTheme=null;
+        randomizeDailyOpening=randomizeOpening;
         StopBoard();IsPvp=false;unlimitedMagnetRun=Match3DTestPrivileges.AccountEnabled;dailyLevel=level;ThemeIndex=theme;Stage=1;runDate=level.date;
         if(Match3DGameRecords.Instance)Match3DGameRecords.Instance.NewDailyRun(level);StartStage();
     }
     public void Begin(int theme){BeginLocal(theme,"bachelor",false);}
-    void BeginLocal(int theme,string tier,bool localPreview,LevelLayoutConfig.Profile editorProfile=null,string editorTheme=null){
+    void BeginLocal(int theme,string tier,bool localPreview,LevelLayoutConfig.Profile editorProfile=null,string editorTheme=null,int startStage=1){
         BeginProgressRun();
-        dailyLevel=null;runModelTheme=null;challengeTier=tier;potEditorRunProfile=editorProfile;
+        dailyLevel=null;randomizeDailyOpening=false;runModelTheme=null;challengeTier=tier;potEditorRunProfile=editorProfile;
 #if UNITY_EDITOR
         var selectedTheme=editorTheme??UnityEditor.EditorPrefs.GetString(EditorThemePreference,"");
         if(Match3DModelThemes.TryGet(selectedTheme,SourceEnvironmentForTheme(theme),out _))runModelTheme=selectedTheme;
 #endif
         // Ordinary MainLevel starts with the recovered first-stage row.
-        StopBoard();LocalPreview=localPreview;IsPvp=false;unlimitedMagnetRun=localPreview||Match3DTestPrivileges.AccountEnabled;ThemeIndex=theme;Stage=1;runDate=Today;if(Match3DGameRecords.Instance)Match3DGameRecords.Instance.NewRun();StartStage();
+        StopBoard();LocalPreview=localPreview;IsPvp=false;unlimitedMagnetRun=localPreview||Match3DTestPrivileges.AccountEnabled;ThemeIndex=theme;Stage=startStage;runDate=Today;if(Match3DGameRecords.Instance)Match3DGameRecords.Instance.NewRun();StartStage();
     }
+#if UNITY_EDITOR
+    public void PreviewPotThemeLighting(int theme,string modelTheme,int stage){
+        potThemeLightingPreview=true;
+        try{BeginLocal(theme,"bachelor",true,editorTheme:modelTheme,startStage:stage);}
+        finally{potThemeLightingPreview=false;}
+    }
+#endif
     void RetrySoloChallenge(){
         var records=Match3DGameRecords.Instance;
         if(records&&records.IsQualifiedRun&&!LocalPreview){
@@ -332,7 +347,7 @@ public partial class Match3DFlow : MonoBehaviour {
     void StartStage(Match3DThemePresentation reusedPresentation=null,GameObject reusedBoundary=null,bool countAttempt=true){
         PotZoomUnlocked=false;
         progressDisplay.ResetStage();nextProgressSample=0;
-        if(!IsPvp){
+        if(!IsPvp&&!potThemeLightingPreview){
             if(PlayerPrefs.GetString("goose.result.date","")!=Today){PlayerPrefs.SetString("goose.result.date",Today);PlayerPrefs.SetInt("goose.result.attempts",0);}
             // Count a new challenge at tutorial start, and each retry of the final stage.
             if(countAttempt)PlayerPrefs.SetInt("goose.result.attempts",PlayerPrefs.GetInt("goose.result.attempts",0)+1);
@@ -343,19 +358,27 @@ public partial class Match3DFlow : MonoBehaviour {
         bool sourceTutorial=!IsPvp&&Stage==1;
         var source=sourceTutorial||Stage==2?SourceProfile(sourceTutorial):null;
         var prefabs=source!=null?source.prefabs:CurrentTheme.prefabs;
-        IBoardRandom sourceRandom=dailyLevel!=null&&!IsPvp?dailyLevel.RandomForStage(Stage):source!=null?BoardGlobalRandom.Instance:null;
-        if(dailyLevel!=null&&!IsPvp&&dailyLevel.generatorVersion=="shared-v2"){
+        bool useDailyConfig=dailyLevel!=null&&!IsPvp;
+        if(useDailyConfig&&!randomizeDailyOpening&&dailyLevel.generatorVersion=="shared-v2"){
             if(!dailyLevel.IsValid(prefabs.Length)){Notice("每日关卡版本不兼容，请更新游戏");return;}
             // Snapshot restoration bypasses Spawn, but needs the same live gameplay systems.
             ComboProbeController.BeginStage(true,TodaySeed);
             SpawnDailyOpening(prefabs,sourceTutorial,reusedPresentation,reusedBoundary);HUD();Music(library.gameMusic);return;
         }
-        var tiles=sourceTutorial?LevelLayoutConfig.GenerateFirstStage(source,sourceRandom):dailyLevel!=null&&!IsPvp?Match3DDailyLevel.Generate(prefabs.Length,dailyLevel.layers,sourceRandom,dailyLevel.potTriples):source!=null?ChallengePlan.GenerateSource(sourceRandom,prefabs.Length,source.layers):ChallengePlan.Generate(TodaySeed,prefabs.Length,new[]{new ChallengeLayer(12,2,.65f)});
+        IBoardRandom sourceRandom=source!=null?BoardGlobalRandom.Instance:null;
+        if(useDailyConfig){
+            // Keep the server seed for settlement. Each live board gets its own
+            // stream so the daily shuffles retain their exclusive upper bound.
+            sourceRandom=randomizeDailyOpening
+                ? new Match3DDailyRandom(UnityEngine.Random.Range(1,int.MaxValue))
+                : dailyLevel.RandomForStage(Stage);
+        }
+        var tiles=sourceTutorial?LevelLayoutConfig.GenerateFirstStage(source,sourceRandom):useDailyConfig?Match3DDailyLevel.Generate(prefabs.Length,dailyLevel.layers,sourceRandom,dailyLevel.potTriples):source!=null?ChallengePlan.GenerateSource(sourceRandom,prefabs.Length,source.layers):ChallengePlan.Generate(TodaySeed,prefabs.Length,new[]{new ChallengeLayer(12,2,.65f)});
         if(sourceTutorial&&dailyLevel?.potTriples==true){
             tiles=tiles.GroupBy(tile=>tile.type).SelectMany(group=>group).ToList();
             for(int i=0;i<tiles.Count;i++)tiles[i].id=i;
         }
-        Spawn(tiles,TodaySeed,dailyLevel!=null&&!IsPvp&&Stage==2?dailyLevel.seconds:source!=null?source.seconds:120,prefabs,sourceRandom,sourceTutorial,reusedPresentation,reusedBoundary);HUD();Music(library.gameMusic);
+        Spawn(tiles,TodaySeed,useDailyConfig&&Stage==2?dailyLevel.seconds:source!=null?source.seconds:120,prefabs,sourceRandom,sourceTutorial,reusedPresentation,reusedBoundary);HUD();Music(library.gameMusic);
         if(sourceTutorial)stagePreloader.Begin(CurrentTheme.sourceEnvironment,SourceProfile());
 
     }
@@ -379,7 +402,7 @@ public partial class Match3DFlow : MonoBehaviour {
     void Spawn(List<ChallengeTile> tiles,int seed,int seconds,GameObject[] sourcePrefabs=null,IBoardRandom sourceRandom=null,bool sourceTutorial=false,Match3DThemePresentation reusedPresentation=null,GameObject reusedBoundary=null){
         var prefabs=sourcePrefabs??CurrentTheme.prefabs;
         LastResult="";InitialCount=tiles.Count;
-        if(!IsPvp&&Match3DGameRecords.Instance)Match3DGameRecords.Instance.Prepare(CurrentTheme.id,Stage,runDate,tiles.Count,seconds);
+        if(!potThemeLightingPreview&&!IsPvp&&Match3DGameRecords.Instance)Match3DGameRecords.Instance.Prepare(CurrentTheme.id,Stage,runDate,tiles.Count,seconds);
         bool layered=!IsPvp&&(Stage==1||Stage==2);
         ComboProbeController.BeginStage(layered,seed);
         ItemColliderGeometry.ConfigureLayers();

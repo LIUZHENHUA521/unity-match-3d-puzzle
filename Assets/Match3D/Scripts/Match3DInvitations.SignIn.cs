@@ -5,7 +5,6 @@ using UnityEngine;
 public sealed partial class Match3DInvitations {
     [Serializable] class SignInBody { public string date; public int cycle,day; }
     public Match3DSignInState SignInState {get;private set;}
-    public string SignInStatus {get;private set;}="正在读取签到奖励…";
     public bool SignInBusy {get;private set;}
     public bool SignInCurrent => Ready && SignInState!=null && Time.realtimeSinceStartup<signInRefreshAt;
     public event Action SignInChanged;
@@ -18,23 +17,22 @@ public sealed partial class Match3DInvitations {
     void AcceptSignIn(Reply reply){
         Apply(reply);SignInState=reply.signIn;
         signInRefreshAt=Time.realtimeSinceStartup+Mathf.Clamp((reply.signIn.nextRefreshAt-reply.signIn.serverNow)/1000f,1,86400);
-        SignInStatus="";
     }
     IEnumerator SignInOperation(bool claim) {
-        SignInBusy=true;SignInStatus=claim?"正在领取…":"正在读取签到奖励…";SignInChanged?.Invoke();
+        SignInBusy=true;SignInChanged?.Invoke();
         bool acquired=false;
         try {
             bool ready=false;yield return EnsureReady(ok=>ready=ok);
-            if(!ready){SignInStatus=Status;yield break;}
+            if(!ready)yield break;
             float deadline=Time.realtimeSinceStartup+35;
             while((Busy||logging)&&Time.realtimeSinceStartup<deadline)yield return null;
-            if(Busy||logging||!Ready){SignInStatus="账号服务忙，请稍后重试";yield break;}
+            if(Busy||logging||!Ready)yield break;
             // Share the inventory lock with login, mail, consume and refund.
             Busy=true;acquired=true;Changed?.Invoke();
             string owner=State.inviteCode;
             if(!claim||!SignInCurrent){
                 Reply fresh=null;yield return Request("sign-in/state","{}",r=>fresh=r);
-                if(fresh?.signIn==null||!fresh.signIn.Valid){signInRefreshAt=0;SignInStatus=string.IsNullOrEmpty(Status)?"签到数据暂不可用，请重试":Status;yield break;}
+                if(fresh?.signIn==null||!fresh.signIn.Valid){signInRefreshAt=0;yield break;}
                 AcceptSignIn(fresh);
             }
             if(!claim||!SignInState.canClaim)yield break;
@@ -42,7 +40,7 @@ public sealed partial class Match3DInvitations {
             Reply reply=null;yield return Request("sign-in/claim",JsonUtility.ToJson(body),r=>reply=r);
             if(reply?.signIn==null||!reply.signIn.Valid||reply.signInReceipt==null){
                 // An uncertain grant is reconciled by state, never a local increment.
-                signInRefreshAt=0;SignInStatus=string.IsNullOrEmpty(Status)?"领取结果待确认，请刷新重试":Status;yield break;
+                signInRefreshAt=0;yield break;
             }
             AcceptSignIn(reply);
             if(State.inviteCode==owner&&Match3DFlow.Instance)
