@@ -10,6 +10,7 @@ public sealed class PotBottomTabs : MonoBehaviour {
     const int Count = 5, CellWidth = 144, AtlasStride = 148;
     const int BackgroundHeight = 152, BarHeight = 169;
     const float IconY = 26, SelectedLift = 24, SlideDuration = .16f;
+    const float ContentDuration = .22f;
     static readonly Color32 DividerColor = new Color32(20, 86, 154, 255);
 
     readonly RawImage[] backgrounds = new RawImage[Count];
@@ -19,6 +20,8 @@ public sealed class PotBottomTabs : MonoBehaviour {
     Button[] buttons;
     Tab selected;
     RectTransform page, body, pageInset;
+    internal Tab Selected => selected;
+    internal RectTransform Content { get; set; }
 
     public static PotBottomTabs Attach(RectTransform bar, RectTransform inset, Tab selected, params Button[] buttons) {
         var view = bar.gameObject.AddComponent<PotBottomTabs>();
@@ -55,11 +58,12 @@ public sealed class PotBottomTabs : MonoBehaviour {
             button.targetGraphic = image;
             button.transition = Selectable.Transition.None;
             var open = actions[i];
-            Match3DUIView.AddClickListener(button, () => { flow.Home(); open?.Invoke(); });
+            Match3DUIView.AddClickListener(button, flow.PotTabClick((Tab)i, () => { flow.Home(); open?.Invoke(); }));
         }
         var tabs = Attach(bar, inset, Tab.Collection, buttons);
         tabs.page = page;
         tabs.body = body;
+        tabs.Content = body;
         tabs.pageInset = inset;
         tabs.LateUpdate();
         fit.Fit();
@@ -128,6 +132,25 @@ public sealed class PotBottomTabs : MonoBehaviour {
             if (immediate) icon.anchoredPosition = new Vector2(icon.anchoredPosition.x, y);
             else icon.DOAnchorPosY(y, SlideDuration).SetEase(active ? Ease.OutBack : Ease.OutQuad).SetUpdate(true).SetLink(gameObject);
         }
+    }
+
+    internal void PlayContentEntrance() {
+        var content = Content;
+        if (!content || !content.gameObject.activeInHierarchy) return;
+        var group = content.GetComponent<CanvasGroup>();
+        if (!group) group = content.gameObject.AddComponent<CanvasGroup>();
+        DOTween.Kill(group);
+        var scale = content.localScale;
+        float alpha = group.alpha;
+        content.localScale = scale * .98f;
+        group.alpha = alpha * .55f;
+        DOTween.Sequence().SetId(group).SetUpdate(true).SetLink(content.gameObject, LinkBehaviour.KillOnDisable)
+            .Join(content.DOScale(scale, ContentDuration).SetEase(Ease.OutCubic))
+            .Join(group.DOFade(alpha, ContentDuration).SetEase(Ease.OutQuad))
+            .OnKill(() => {
+                if (content) content.localScale = scale;
+                if (group) group.alpha = alpha;
+            });
     }
 
     RawImage Layer(Transform parent, string name, int x, float y, int height) {

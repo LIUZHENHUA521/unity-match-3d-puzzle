@@ -47,11 +47,14 @@ public sealed partial class PotExchangeView {
         surface.pivot = new Vector2(.5f, 1);
         surface.anchoredPosition = Vector2.zero;
 
-        Art(surface, "Header", 0, 0);
-        (taskButton, taskTab) = ArtButton(surface, "TabOn", 16, 106, "任务列表", 32, () => Select(false));
-        (detailButton, detailTab) = ArtButton(surface, "TabOff", 225, 106, "碎片明细", 32, () => Select(true));
-        Art(surface, "Divider", 0, 185);
-        tasks = Rect("Tasks", surface, 0, 0, Width, 646).gameObject;
+        var content = Rect("Exchange tab content", surface, 0, 0, Width, 1396);
+        content.pivot = new Vector2(.5f, .5f);
+        Stretch(content);
+        Art(content, "Header", 0, 0);
+        (taskButton, taskTab) = ArtButton(content, "TabOn", 16, 106, "任务列表", 32, () => Select(false));
+        (detailButton, detailTab) = ArtButton(content, "TabOff", 225, 106, "碎片明细", 32, () => Select(true));
+        Art(content, "Divider", 0, 185);
+        tasks = Rect("Tasks", content, 0, 0, Width, 646).gameObject;
         Art(tasks.transform, "Card", 20, 240);
         Art(tasks.transform, "BigPacket", 40, 290);
         Label(tasks.transform, "10 元红包", 112, 284, 335, 49, 38, Pink);
@@ -66,7 +69,7 @@ public sealed partial class PotExchangeView {
         Art(tasks.transform, "Heading", 22, 455);
         BuildTaskRows();
 
-        ledger = Rect("Ledger", surface, 0, 0, Width, 1564).gameObject;
+        ledger = Rect("Ledger", content, 0, 0, Width, 1564).gameObject;
         listFrame = Rect("Scroll Frame", ledger.transform, 0, LedgerTop, Width, 600);
         listFrame.gameObject.AddComponent<RectMask2D>();
         var scrollArea = listFrame.gameObject.AddComponent<Image>();
@@ -81,19 +84,19 @@ public sealed partial class PotExchangeView {
         empty = Label(listFrame, "", 20, 10, 680, 80, 26, Color.white, TextAnchor.MiddleCenter);
         ledgerScroll.onValueChanged.AddListener(_ => RenderLedgerRows());
 
-        status = Label(surface, "", 20, 647, 532, 62, 24, Color.white);
-        var retryLabel = Label(surface, "刷新", 550, 647, 150, 62, 26, Color.white, TextAnchor.MiddleRight);
+        status = Label(content, "", 20, 647, 532, 62, 24, Color.white);
+        var retryLabel = Label(content, "刷新", 550, 647, 150, 62, 26, Color.white, TextAnchor.MiddleRight);
         retry = Hit(retryLabel.rectTransform, Retry);
 
         nav = Rect("Navigation", surface, 0, 1396, Width, NavHeight);
         navInset = Rect("Bottom Safe Area", nav, 0, NavHeight - 1, Width, 1);
         var navBackground = navInset.gameObject.AddComponent<Image>();
         navBackground.color = new Color32(35, 139, 217, 255);
-        var honor = Hit(Rect("Honor", nav, 144, 0, 144, NavHeight), flow.ShowPotGlory);
-        var home = Hit(Rect("Exchange Home", nav, 288, 0, 144, NavHeight), flow.ClosePotExchange);
-        var ranking = Hit(Rect("Ranking", nav, 432, 0, 144, NavHeight), flow.ShowPotLeaderboard);
-        var collection = Hit(Rect("Collection", nav, 576, 0, 144, NavHeight), flow.ShowCollection);
-        PotBottomTabs.Attach(nav, navInset, PotBottomTabs.Tab.Exchange, null, honor, home, ranking, collection);
+        var honor = Hit(Rect("Honor", nav, 144, 0, 144, NavHeight), flow.PotTabClick(PotBottomTabs.Tab.Glory, flow.ShowPotGlory));
+        var home = Hit(Rect("Exchange Home", nav, 288, 0, 144, NavHeight), flow.PotTabClick(PotBottomTabs.Tab.Home, flow.ClosePotExchange));
+        var ranking = Hit(Rect("Ranking", nav, 432, 0, 144, NavHeight), flow.PotTabClick(PotBottomTabs.Tab.Ranking, flow.ShowPotLeaderboard));
+        var collection = Hit(Rect("Collection", nav, 576, 0, 144, NavHeight), flow.PotTabClick(PotBottomTabs.Tab.Collection, flow.ShowCollection));
+        PotBottomTabs.Attach(nav, navInset, PotBottomTabs.Tab.Exchange, null, honor, home, ranking, collection).Content = content;
         Fit();
     }
 

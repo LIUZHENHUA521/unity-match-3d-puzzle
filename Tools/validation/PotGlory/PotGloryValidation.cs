@@ -77,9 +77,11 @@ public static class PotGloryValidation {
                     PlayerPrefs.DeleteKey("pot.glory.seen." + Owner);
                     CheckSound(homeUI.Get<Button>("Tab Glory"), true, "honor tab plays the game click");
                     album = Album();
+                    CheckEntering(album.safeContent, "honor");
                     break;
                 case 1:
                     Check(album && Rows().Length == 10, "first page fetched through HTTP");
+                    CheckSettled(album.safeContent, "honor");
                     CheckTabs(homeUI.Get<RectTransform>("Pot Home Tabs"), PotBottomTabs.Tab.Glory);
                     Check(homeUI.Get<Button>("Tab Home").IsInteractable() && !homeUI.Get<Button>("Tab Glory").IsInteractable(), "bottom navigation stays visible and selects honor");
                     CheckSound(homeUI.Get<Button>("Tab Glory"), false, "selected honor tab is silent");
@@ -138,11 +140,14 @@ public static class PotGloryValidation {
                     Check(Rows().Length == 12 && Mathf.Abs(album.SavePosition().offset - saved.offset) < 1, "replay return restores loaded awards and scroll offset");
                     CheckSound(homeUI.Get<Button>("Tab Home"), true, "home tab leaves honor with the game click");
                     Check(!Album() && !homeUI.Get<Button>("Tab Home").IsInteractable(), "home page restores its normal bottom navigation");
+                    CheckEntering(homeUI.Get<RectTransform>("Safe content"), "home");
                     File.WriteAllText(Out + "mode", "error");
                     Press(homeUI.Get<Button>("Tab Glory"));
                     album = Album();
+                    CheckEntering(album.safeContent, "honor after immediately leaving home");
                     break;
                 case 7:
+                    CheckSettled(homeUI.Get<RectTransform>("Safe content"), "interrupted home transition");
                     Check(album.retry.gameObject.activeSelf && Rows().Length == 0, "HTTP error offers retry");
                     File.WriteAllText(Out + "mode", "empty");
                     CheckSound(album.retry, true, "retry plays the game click");
@@ -162,12 +167,14 @@ public static class PotGloryValidation {
                 case 10:
                     Check(!Album() && Get(flow, "modal") == null, "account switch dismisses album and its detail");
                     Press(homeUI.Get<Button>("Tab Ranking"));
+                    CheckEntering((RectTransform)home.GetComponentInChildren<PotLeaderboardView>().transform.Find("Leaderboard safe area"), "ranking");
                     break;
                 case 11:
                     var ranking = home.GetComponentInChildren<PotLeaderboardView>();
                     Check(ranking && HasLabel(ranking, "HTTP fixture player"), "ranking tab loads authenticated HTTP results");
                     CheckTabs(homeUI.Get<RectTransform>("Pot Home Tabs"), PotBottomTabs.Tab.Ranking);
                     Press(homeUI.Get<Button>("Tab Exchange"));
+                    CheckEntering((RectTransform)((RectTransform)Get(flow, "modal")).Find("Exchange Layout/Exchange tab content"), "exchange");
                     break;
                 case 12:
                     var exchange = ((RectTransform)Get(flow, "modal")).GetComponent<PotExchangeView>();
@@ -179,16 +186,29 @@ public static class PotGloryValidation {
                 case 13:
                     CheckTabs(homeUI.Get<RectTransform>("Pot Home Tabs"), PotBottomTabs.Tab.Home);
                     Press(homeUI.Get<Button>("Tab Collection"));
+                    var collection = UnityEngine.Object.FindObjectOfType<PotBottomTabs>().transform.parent;
+                    CheckEntering((RectTransform)collection.Find("Collection safe content"), "collection");
                     break;
                 case 14:
                     Check(flow.ScreenName == "collection", "collection tab opens existing collection screen");
                     var collectionTabs = UnityEngine.Object.FindObjectOfType<PotBottomTabs>();
                     CheckTabs((RectTransform)collectionTabs.transform, PotBottomTabs.Tab.Collection);
+                    CheckSettled((RectTransform)collectionTabs.transform.parent.Find("Collection safe content"), "collection");
                     Finish(null);
                     return;
             }
             due = EditorApplication.timeSinceStartup + 1.5;
         } catch (Exception error) { Finish(error); }
+    }
+
+    static void CheckEntering(RectTransform content, string name) {
+        var group = content.GetComponent<CanvasGroup>();
+        Check(group && group.alpha < 1 && content.localScale.x < 1, name + " content starts fading and scaling");
+    }
+
+    static void CheckSettled(RectTransform content, string name) {
+        var group = content.GetComponent<CanvasGroup>();
+        Check(group && Mathf.Approximately(group.alpha, 1) && content.localScale == Vector3.one, name + " content returns to its authored appearance");
     }
 
     static void CheckEditorLogin() {

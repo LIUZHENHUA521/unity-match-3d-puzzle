@@ -65,6 +65,8 @@ public sealed class PotLeaderboardView : MonoBehaviour {
         return view;
     }
 
+    internal RectTransform TabContent => safe;
+
     public void FitInsets(Vector2 min, Vector2 max) {
         safe.offsetMin = min;
         float top = PotExchangeView.HeaderTopInset(-max.y, root.rect.width / Width);

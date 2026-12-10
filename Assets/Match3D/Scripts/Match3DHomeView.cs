@@ -36,11 +36,11 @@ public sealed class Match3DHomeView : MonoBehaviour {
         RestoreOriginalBackground(ui);
 #endif
         var home=ui.GetComponent<Match3DHomeView>();home.view=ui;
-        var exchangeTab=ui.Bind("Tab Exchange",()=>{flow.ClosePotGlory();home.CloseLeaderboard();flow.ShowPotExchange();});
-        var gloryTab=ui.Bind("Tab Glory",()=>{home.CloseLeaderboard();flow.ShowPotGlory();});
-        var homeTab=ui.Bind("Tab Home",()=>{home.CloseLeaderboard();flow.ClosePotGlory();});
-        var rankingTab=ui.Bind("Tab Ranking",flow.ShowPotLeaderboard);
-        var collectionTab=ui.Bind("Tab Collection",flow.ShowCollection);
+        var exchangeTab=ui.Bind("Tab Exchange",flow.PotTabClick(PotBottomTabs.Tab.Exchange,()=>{flow.ClosePotGlory();home.CloseLeaderboard();flow.ShowPotExchange();}));
+        var gloryTab=ui.Bind("Tab Glory",flow.PotTabClick(PotBottomTabs.Tab.Glory,()=>{home.CloseLeaderboard();flow.ShowPotGlory();}));
+        var homeTab=ui.Bind("Tab Home",flow.PotTabClick(PotBottomTabs.Tab.Home,()=>{home.CloseLeaderboard();flow.ClosePotGlory();}));
+        var rankingTab=ui.Bind("Tab Ranking",flow.PotTabClick(PotBottomTabs.Tab.Ranking,flow.ShowPotLeaderboard));
+        var collectionTab=ui.Bind("Tab Collection",flow.PotTabClick(PotBottomTabs.Tab.Collection,flow.ShowCollection));
         var tabBar=ui.Get<RectTransform>("Pot Home Tabs");
         tabBar.GetComponent<Image>().enabled=false;
         var homeHit=(RectTransform)homeTab.transform;
@@ -49,6 +49,7 @@ public sealed class Match3DHomeView : MonoBehaviour {
         homeHit.anchoredPosition=new Vector2(homeHit.anchoredPosition.x,regularHit.anchoredPosition.y);
         home.bottomTabs=PotBottomTabs.Attach(tabBar,ui.Get<RectTransform>("Footer background"),
             PotBottomTabs.Tab.Home,exchangeTab,gloryTab,homeTab,rankingTab,collectionTab);
+        home.bottomTabs.Content=ui.Get<RectTransform>("Safe content");
         ui.Bind("Pot Elementary",()=>flow.ShowHomeFeatureNotice("小学局暂未开放"));
         ui.Bind("Settings",()=>{var existing=home.GetComponentInChildren<Match3DHomeMenu>();if(existing){Destroy(existing.gameObject);return;}var menu=Match3DUIView.Load("HomeMenu",home.transform);var controller=menu.GetComponent<Match3DHomeMenu>();controller.FollowArtwork(home.artwork);controller.Connect(flow);});
         home.gameObject.AddComponent<PotHomeReplayEntry>().Configure(ui);
@@ -73,6 +74,7 @@ public sealed class Match3DHomeView : MonoBehaviour {
         leaderboard=PotLeaderboardView.Open(transform,endpoint);
         leaderboard.transform.SetSiblingIndex(Mathf.Min(rankingTab.transform.parent.GetSiblingIndex(),footer.GetSiblingIndex()));
         view.Show("Safe content",false);
+        bottomTabs.Content=leaderboard.TabContent;
         bottomTabs.Select(PotBottomTabs.Tab.Ranking);
         Layout();
     }
@@ -83,6 +85,7 @@ public sealed class Match3DHomeView : MonoBehaviour {
         Destroy(leaderboard.gameObject);
         leaderboard=null;
         view.Show("Safe content",true);
+        bottomTabs.Content=view.Get<RectTransform>("Safe content");
         bottomTabs.Select(PotBottomTabs.Tab.Home);
     }
     public PotGloryView OpenGlory(){
@@ -91,6 +94,7 @@ public sealed class Match3DHomeView : MonoBehaviour {
         gloryPage=Match3DUIView.Load("PotGlory",transform).GetComponent<PotGloryView>();
         gloryPage.transform.SetSiblingIndex(Mathf.Min(tabs.GetSiblingIndex(),view.Get<RectTransform>("Footer background").GetSiblingIndex()));
         view.Show("Safe content",false);
+        bottomTabs.Content=gloryPage.safeContent;
         bottomTabs.Select(PotBottomTabs.Tab.Glory);
         Layout();
         return gloryPage;
@@ -101,6 +105,7 @@ public sealed class Match3DHomeView : MonoBehaviour {
         Destroy(gloryPage.gameObject);
         gloryPage=null;
         view.Show("Safe content",true);
+        bottomTabs.Content=view.Get<RectTransform>("Safe content");
         bottomTabs.Select(PotBottomTabs.Tab.Home);
     }
     void LateUpdate(){

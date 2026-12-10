@@ -237,8 +237,16 @@ public partial class Match3DFlow : MonoBehaviour {
         BeginReward(0,"elite");
     }
     public bool HasPot(string id){return PlayerPrefs.GetInt("goose.collection."+id,0)>0;}
+    internal Action PotTabClick(PotBottomTabs.Tab destination, Action open) => () => {
+        open();
+        foreach(var tabs in page.GetComponentsInChildren<PotBottomTabs>()){
+            if(tabs.Selected!=destination)continue;
+            tabs.PlayContentEntrance();
+            break;
+        }
+    };
     public void ShowCollection(){
-        Clear();ScreenName="collection";var view=Match3DUIView.Load("Collection",page);view.Bind("Back",Home);
+        Clear();ScreenName="collection";var view=Match3DUIView.Load("Collection",page);view.Bind("Back",PotTabClick(PotBottomTabs.Tab.Home,Home));
         PotBottomTabs.AttachToCollection(view,this);
         view.Text("Count","已收集 "+library.themes.Count(t=>HasPot(t.id))+" / "+library.themes.Length);
         for(int i=0;i<library.themes.Length;i++){
