@@ -134,22 +134,31 @@ public sealed class PotBottomTabs : MonoBehaviour {
         }
     }
 
-    internal void PlayContentEntrance() {
+    internal void PlayContentEntrance(int direction) {
         var content = Content;
         if (!content || !content.gameObject.activeInHierarchy) return;
-        var group = content.GetComponent<CanvasGroup>();
-        if (!group) group = content.gameObject.AddComponent<CanvasGroup>();
-        DOTween.Kill(group);
-        var scale = content.localScale;
-        float alpha = group.alpha;
-        content.localScale = scale * .98f;
-        group.alpha = alpha * .55f;
-        DOTween.Sequence().SetId(group).SetUpdate(true).SetLink(content.gameObject, LinkBehaviour.KillOnDisable)
-            .Join(content.DOScale(scale, ContentDuration).SetEase(Ease.OutCubic))
-            .Join(group.DOFade(alpha, ContentDuration).SetEase(Ease.OutQuad))
+        var mask = content.GetComponent<RectMask2D>();
+        RectTransform motion;
+        if (mask) {
+            motion = (RectTransform)content.GetChild(0);
+        } else {
+            // Keep safe-area layout on the viewport and slide its artwork inside it.
+            int childCount = content.childCount;
+            motion = RectUnder(content, "Tab content slide");
+            motion.pivot = content.pivot;
+            motion.anchorMax = Vector2.one;
+            motion.offsetMin = motion.offsetMax = Vector2.zero;
+            for (int i = 0; i < childCount; i++) content.GetChild(0).SetParent(motion, false);
+            mask = content.gameObject.AddComponent<RectMask2D>();
+        }
+        motion.DOKill();
+        mask.enabled = true;
+        motion.anchoredPosition = Vector2.right * (Mathf.Sign(direction) * content.rect.width * .24f);
+        motion.DOAnchorPosX(0, ContentDuration).SetEase(Ease.OutCubic).SetUpdate(true)
+            .SetLink(content.gameObject, LinkBehaviour.KillOnDisable)
             .OnKill(() => {
-                if (content) content.localScale = scale;
-                if (group) group.alpha = alpha;
+                if (motion) motion.anchoredPosition = Vector2.zero;
+                if (mask) mask.enabled = false;
             });
     }
 

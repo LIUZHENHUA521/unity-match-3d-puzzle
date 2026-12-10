@@ -238,12 +238,13 @@ public partial class Match3DFlow : MonoBehaviour {
     }
     public bool HasPot(string id){return PlayerPrefs.GetInt("goose.collection."+id,0)>0;}
     internal Action PotTabClick(PotBottomTabs.Tab destination, Action open) => () => {
+        // Exchange can sit above the home tab bar while both are active.
+        var source=page.GetComponentsInChildren<PotBottomTabs>().LastOrDefault();
+        int direction=source?(int)destination-(int)source.Selected:0;
         open();
-        foreach(var tabs in page.GetComponentsInChildren<PotBottomTabs>()){
-            if(tabs.Selected!=destination)continue;
-            tabs.PlayContentEntrance();
-            break;
-        }
+        if(direction==0)return;
+        var target=page.GetComponentsInChildren<PotBottomTabs>().LastOrDefault(tabs=>tabs.Selected==destination);
+        if(target)target.PlayContentEntrance(direction);
     };
     public void ShowCollection(){
         Clear();ScreenName="collection";var view=Match3DUIView.Load("Collection",page);view.Bind("Back",PotTabClick(PotBottomTabs.Tab.Home,Home));
