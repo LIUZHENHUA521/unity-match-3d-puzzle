@@ -22,15 +22,6 @@ public sealed class PotBenefits : MonoBehaviour {
     int generation;
     static int sequence;
     Evidence evidence;
-    public void Configure(Match3DHomeView home){
-        var icon=Picture(home.artwork,"PotWechatEntry",15,551,148,131,"wechat-entry");
-#if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
-        Match3DUIView.AddClickListener(icon.gameObject.AddComponent<PotOperatorInbox>(),Open);
-#else
-        Match3DUIView.AddClickListener(icon.gameObject.AddComponent<Button>(),Open);
-#endif
-        Match3DUIView.AddClickListener(home.community,()=>Match3DFlow.Instance.ShowPotClubRewards());
-    }
     static Image Picture(Transform parent,string name,float x,float y,float w,float h,string asset=null){
         var obj=new GameObject(name,typeof(RectTransform),typeof(Image));
         var r=(RectTransform)obj.transform;r.SetParent(parent,false);
@@ -46,7 +37,7 @@ public sealed class PotBenefits : MonoBehaviour {
         var text=obj.GetComponent<Text>();text.font=Match3DDefaultFont.Current;text.fontSize=29;text.fontStyle=FontStyle.Bold;text.alignment=TextAnchor.MiddleCenter;text.raycastTarget=false;
         return text;
     }
-    void Open(){
+    public void Open(){
         if(overlay)return;
         state=null;Array.Clear(claiming,0,claiming.Length);
         var shade=Picture(transform,"PotBenefitsOverlay",0,0,0,0);

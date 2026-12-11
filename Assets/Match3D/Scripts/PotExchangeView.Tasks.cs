@@ -7,7 +7,7 @@ using UnityEngine.UI;
 public sealed partial class PotExchangeView {
     const float TasksTop = 507;
     RectTransform taskViewport;
-    Button bachelorTask, eliteTask, replayTask, clubTask, recommendTask, communityTask;
+    Button elementaryTask, bachelorTask, eliteTask, replayTask, clubTask, recommendTask, communityTask;
     Text replayTaskCaption, clubTaskCaption;
     string recommendingOwner;
     RectTransform clubDialog;
@@ -37,9 +37,7 @@ public sealed partial class PotExchangeView {
         claimSkin = daily.skin;
         claimLabel = daily.caption;
         dailyCount = daily.subtitle;
-        var elementary = TaskRow(content, 1, "首次挑战小学局", "每日 +3", "待开放", () => {});
-        elementary.button.interactable = false;
-        SetFrame(elementary.skin, "Claimed");
+        elementaryTask = TaskRow(content, 1, "首次挑战小学局", "每日 +3", "去挑战", flow.ShowPotElementary).button;
         bachelorTask = TaskRow(content, 2, "首次挑战本科局", "每日 +3", "去挑战", () => flow.BeginReward(0, "bachelor")).button;
         eliteTask = TaskRow(content, 3, "首次挑战清北局", "每日 +3", "去挑战", () => flow.BeginReward(0, "elite")).button;
         var replay = TaskRow(content, 4, "观看通关回放", "完整观看 +1，每日最多 10 片", "去观看", () => flow.ShowPotMasterReplays());
@@ -67,6 +65,7 @@ public sealed partial class PotExchangeView {
     }
 
     void RenderTaskRows() {
+        SetTask(elementaryTask, "去挑战", wallet?.elementaryClaimed == true);
         SetTask(bachelorTask, "去挑战", wallet?.bachelorClaimed == true);
         SetTask(eliteTask, "去挑战", wallet?.eliteClaimed == true);
         SetTask(replayTask, "去观看", wallet?.replaysToday >= 10, "今日已领满");

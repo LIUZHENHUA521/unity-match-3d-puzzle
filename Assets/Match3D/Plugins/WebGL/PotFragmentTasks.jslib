@@ -20,5 +20,23 @@ mergeInto(LibraryManager.library, {
     if (typeof wx !== 'undefined' && typeof wx.previewImage === 'function' && /^https:\/\//i.test(url)) {
       wx.previewImage({current:url, urls:[url]});
     }
+  },
+  PotPreviewPlayerCommunityQr: function (targetPtr, base64Ptr) {
+    if (typeof wx === 'undefined' || typeof wx.previewImage !== 'function' ||
+        typeof wx.getFileSystemManager !== 'function' || !wx.env || !wx.env.USER_DATA_PATH) return 0;
+    var target = UTF8ToString(targetPtr);
+    try {
+      var qrPath = wx.env.USER_DATA_PATH + '/pot-player-community-qr.jpg';
+      wx.getFileSystemManager().writeFileSync(qrPath, UTF8ToString(base64Ptr), 'base64');
+      wx.previewImage({
+        current: qrPath,
+        urls: [qrPath],
+        showmenu: true,
+        fail: function () { Module.SendMessage(target, 'OnPotCommunityPreviewFailed', ''); }
+      });
+      return 1;
+    } catch (_) {
+      return 0;
+    }
   }
 });

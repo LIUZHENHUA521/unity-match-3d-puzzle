@@ -38,6 +38,17 @@ public static class WechatReleaseAssets {
                 CrunchWebGlTexture(AssetDatabase.GUIDToAssetPath(guid));
             }
         }
+        CrunchWebGlTexture(root + "PotMasterReplaySkin/pot-gallery-panel.png", 2048);
+        CrunchWebGlTexture(root + "PotClubRewardsSkin/pot-panel.png");
+        CrunchWebGlTexture(root + "PotClubRewardsSkin/pot-task-row.png");
+        foreach (var guid in AssetDatabase.FindAssets("t:Texture2D",
+                     new[]{"Assets/Match3D/IncomingModels/PotFoodPacks/Textures", "Assets/Match3D/Rendering/PotItemFinishes"})) {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            if (path.EndsWith("_Normal.png", StringComparison.Ordinal) ||
+                path.EndsWith("_MetallicSmoothness.png", StringComparison.Ordinal) ||
+                Path.GetFileName(path).StartsWith("Pot_Toy", StringComparison.Ordinal))
+                CrunchWebGlTexture(path, 256);
+        }
         // Exchange slices this 1024px sheet at authored pixel coordinates.
         CrunchWebGlTexture(root + "PotExchangeArt.png");
         // Home already synchronously replaces this sprite from the original JPEG
@@ -100,11 +111,11 @@ public static class WechatReleaseAssets {
         SpriteAtlasUtility.PackAllAtlases(BuildTarget.WebGL);
     }
 
-    static void CrunchWebGlTexture(string path) {
+    static void CrunchWebGlTexture(string path, int maxSize=1024) {
         var importer = (TextureImporter)AssetImporter.GetAtPath(path);
         var settings = importer.GetPlatformTextureSettings("WebGL");
         settings.overridden = true;
-        settings.maxTextureSize = Math.Min(settings.maxTextureSize, 1024);
+        settings.maxTextureSize = Math.Min(settings.maxTextureSize, maxSize);
         settings.format = TextureImporterFormat.DXT5Crunched;
         settings.crunchedCompression = true;
         settings.compressionQuality = 75;

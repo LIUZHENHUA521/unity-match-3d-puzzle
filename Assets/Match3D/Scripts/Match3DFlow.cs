@@ -251,6 +251,7 @@ public partial class Match3DFlow : MonoBehaviour {
         var target=page.GetComponentsInChildren<PotBottomTabs>().LastOrDefault(tabs=>tabs.Selected==destination);
         if(target)target.PlayContentEntrance(direction);
     };
+    internal void ShowPotTeamComingSoon()=>ShowTips("尽情期待");
     public void ShowCollection(){
         Clear();ScreenName="collection";var view=Match3DUIView.Load("Collection",page);view.Bind("Back",PotTabClick(PotBottomTabs.Tab.Home,Home));
         PotBottomTabs.AttachToCollection(view,this);
@@ -289,6 +290,9 @@ public partial class Match3DFlow : MonoBehaviour {
         CloseModal();BlocksGameplay=true;modal=PotExchangeView.Open(page,this);
     }
     public void ClosePotExchange()=>CloseModal();
+    public void ShowPotPlayerCommunity(){
+        CloseModal();BlocksGameplay=true;modal=PotPlayerCommunityView.Open(page,()=>CloseModal());
+    }
     public void ShowPotClubRewards(){
         CloseModal();BlocksGameplay=true;modal=PotClubRewardsView.Open(page,()=>CloseModal());
     }
@@ -303,7 +307,7 @@ public partial class Match3DFlow : MonoBehaviour {
     public void ShowRedPackets(Action closed=null){BlocksGameplay=true;var view=OpenModal("RedPackets");view.Bind("Close",closed??(()=>CloseModal()));view.GetComponent<Match3DRewardsView>().Connect();}
     public void BeginDailyPractice(int theme,Match3DDailyLevel level,bool randomizeOpening=false){
         if(level==null){Begin(theme);return;}
-        BeginProgressRun();runModelTheme=null;
+        BeginProgressRun();runModelTheme=null;challengeTier=level.tier;
         randomizeDailyOpening=randomizeOpening;
         StopBoard();IsPvp=false;unlimitedMagnetRun=Match3DTestPrivileges.AccountEnabled;dailyLevel=level;ThemeIndex=theme;Stage=1;runDate=level.date;
         if(Match3DGameRecords.Instance)Match3DGameRecords.Instance.NewDailyRun(level);StartStage();
@@ -328,13 +332,14 @@ public partial class Match3DFlow : MonoBehaviour {
 #endif
     void RetrySoloChallenge(){
         var records=Match3DGameRecords.Instance;
+        if(challengeTier=="elementary"&&!LocalPreview){ShowPotElementary();return;}
         if(records&&records.IsQualifiedRun&&!LocalPreview){
             if(Match3DRewards.Instance)Match3DRewards.Instance.Begin(ThemeIndex,challengeTier,CurrentTheme.id,Stage);
             return;
         }
         RestartStage();
     }
-    public void RestartStage(){if(Match3DGameRecords.Instance)Match3DGameRecords.Instance.Finish("quit","restart");StopBoard();StartStage();}
+    public void RestartStage(){if(Match3DGameRecords.Instance)Match3DGameRecords.Instance.Finish("quit","restart");if(challengeTier=="elementary"&&!LocalPreview){ShowPotElementary();return;}StopBoard();StartStage();}
     public void NextStage(){
         // The source keeps the theme presentation alive while MainLevel rolls
         // into the layered challenge. Rebuilding the same scene and collision
@@ -370,7 +375,7 @@ public partial class Match3DFlow : MonoBehaviour {
             // Keep the server seed for settlement. Each live board gets its own
             // stream so the daily shuffles retain their exclusive upper bound.
             sourceRandom=randomizeDailyOpening
-                ? new Match3DDailyRandom(UnityEngine.Random.Range(1,int.MaxValue))
+                ? new Match3DDailyRandom(dailyLevel.tier=="elementary"?dailyLevel.seed:UnityEngine.Random.Range(1,int.MaxValue))
                 : dailyLevel.RandomForStage(Stage);
         }
         var tiles=sourceTutorial?LevelLayoutConfig.GenerateFirstStage(source,sourceRandom):useDailyConfig?Match3DDailyLevel.Generate(prefabs.Length,dailyLevel.layers,sourceRandom,dailyLevel.potTriples):source!=null?ChallengePlan.GenerateSource(sourceRandom,prefabs.Length,source.layers):ChallengePlan.Generate(TodaySeed,prefabs.Length,new[]{new ChallengeLayer(12,2,.65f)});
@@ -581,8 +586,8 @@ public partial class Match3DFlow : MonoBehaviour {
         if(Match3DGameRecords.Instance)Match3DGameRecords.Instance.Finish(win?"win":"fail",win?"cleared":GameManager.Instance.currentLevelTime<=0&&Stage!=1?"timeout":"tray_full",win?-1:Match3DResultView.Percent(progress));
         if(win&&Stage==1){NextStage();return true;}
         resultShown=true;GameManager.Instance.gameStatus=win?GameManager.GameStatus.FINISH:GameManager.GameStatus.FAIL;
-        if(win&&Stage==2){PlayerPrefs.SetInt("goose.collection."+CurrentTheme.id,1);PlayerPrefs.SetString("goose.completed."+CurrentTheme.id,runDate);PlayerPrefs.Save();}
-        Result(win,win?(Stage==1?"第一关通过！":"抓到大鹅啦！"):"差一点就成功了",progress);return true;
+        if(win&&Stage==2&&challengeTier!="elementary"){PlayerPrefs.SetInt("goose.collection."+CurrentTheme.id,1);PlayerPrefs.SetString("goose.completed."+CurrentTheme.id,runDate);PlayerPrefs.Save();}
+        Result(win,win?(challengeTier=="elementary"?"小学局通关！":Stage==1?"第一关通过！":"抓到大鹅啦！"):"差一点就成功了",progress);return true;
     }
     void Result(bool win,string title,float progress){
         LastResult=title;BlocksGameplay=true;Time.timeScale=1;

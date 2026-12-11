@@ -5,6 +5,7 @@ using UnityEngine.UI;
 public partial class Match3DFlow {
     public Match3DDailyLevel PotDailyLevel=>dailyLevel;
     RectTransform potReplayOverlay;int potReplayListVersion;string potReplayTier="bachelor";
+    bool potReplayPublishing;
     Match3DTips potReplayDownloadTip;bool potReplayDownloading;int potReplayDownloadVersion;
     public RectTransform PotReplayOverlay(bool full){
         if(potReplayOverlay)Destroy(potReplayOverlay.gameObject);
@@ -39,8 +40,14 @@ public partial class Match3DFlow {
                 if(row>=5)break;
                 var selected=item;float y=-400-row*110;
                 string result=item.status=="win"?"通关":item.status=="fail"?"失败":item.status=="incomplete"?"中断":"退出";
-                PotReplayUI.Label(root,$"{item.date} · {(item.tier=="elite"?"清北":"本科")} · 第{item.stage}关\n{result} · {item.duration:0}秒",new Vector2(-100,y),new Vector2(410,95));
-                PotReplayUI.Button(root,"观看",new Vector2(220,y+5),()=>DownloadPotReplay(selected.id,version,label));row++;
+                PotReplayUI.Label(root,$"{item.date} · {(item.tier=="elementary"?"小学局":(item.tier=="elite"?"清北":"本科")+" · 第"+item.stage+"关")}\n{result} · {item.duration:0}秒",new Vector2(-158,y),new Vector2(340,95));
+                PotReplayUI.Button(root,"观看",new Vector2(85,y+5),()=>DownloadPotReplay(selected.id,version,label));
+                if(!masters&&(item.canPublish||item.published)){
+                    var publish=PotReplayUI.Button(root,item.published?"取消公开":"公开回放",new Vector2(245,y+5),()=>{});
+                    publish.onClick.RemoveAllListeners();
+                    Match3DUIView.AddClickListener(publish,()=>ConfirmPotReplayPublication(selected,version,skip));
+                }
+                row++;
             }
             if(skip>0)PotReplayUI.Button(root,"上一页",new Vector2(-160,-1030),()=>DrawPotReplayList(masters,Mathf.Max(0,skip-5)));
             if(reply.hasMore||(reply.list?.Length??0)>5)PotReplayUI.Button(root,"下一页",new Vector2(160,-1030),()=>DrawPotReplayList(masters,skip+5));
@@ -48,6 +55,39 @@ public partial class Match3DFlow {
             if(version!=potReplayListVersion||!label||ScreenName!="pot-replays")return;
             CancelPotReplayDownloadTip();label.text=error.Message;Notice("回放列表加载失败："+error.Message);
         }));
+    }
+    void ConfirmPotReplayPublication(PotReplayService.Summary replay,int version,int skip){
+        if(potReplayPublishing||version!=potReplayListVersion||ScreenName!="pot-replays"||!PotReplayService.Instance)return;
+        bool publish=!replay.published;
+        var view=OpenModal("CommonDialog");
+        var dialog=view.GetComponent<Match3DCommonDialog>();
+        dialog.Configure(publish?"公开回放":"取消公开",
+            publish?"公开后，其他玩家可以看到你的昵称、头像和这场通关回放。你可以随时取消公开。":"取消公开后，其他玩家将无法在通关回放里观看这场录像。",
+            "返回",publish?"确认公开":"取消公开",()=>{CloseModal();BlocksGameplay=true;},()=>{
+                if(potReplayPublishing)return;
+                potReplayPublishing=true;
+                dialog.SetBusy(true);
+                StartCoroutine(Match3DStartupRunner.Run(PotReplayService.Instance.SetPublished(replay.id,publish,reply=>{
+                    potReplayPublishing=false;
+                    if(!view||modal!=view.transform||version!=potReplayListVersion||ScreenName!="pot-replays")return;
+                    if(reply?.ok!=true){
+                        dialog.SetBusy(false);
+                        dialog.status.text=reply?.error??"操作失败，请重试";
+                        return;
+                    }
+                    CloseModal();
+                    BlocksGameplay=true;
+                    DrawPotReplayList(false,skip);
+                    Notice(publish?"回放已公开":"已取消公开");
+                }),error=>{
+                    potReplayPublishing=false;
+                    if(!view||modal!=view.transform)return;
+                    dialog.SetBusy(false);
+                    dialog.status.text="网络异常，请重试";
+                    Debug.LogWarning("Pot replay publication: "+error.Message);
+                }));
+            });
+        BlocksGameplay=true;
     }
     void ShowPotReplayLoadingTip(string message){
         if(!potReplayDownloadTip)potReplayDownloadTip=Match3DTips.Create(canvas.transform);
@@ -119,11 +159,16 @@ public partial class Match3DFlow {
         LocalPreview=false;
         bool glory=potReplayReturnToGlory,masters=potReplayReturnToMasters;
         var position=potReplayGloryPosition;
+        string tier=potReplayReturnTier,owner=potReplayReturnOwner,date=potReplayReturnDate;
+        float scroll=potReplayReturnScroll;
+        potReplayReturnTier=potReplayReturnOwner=potReplayReturnDate=null;
+        potReplayReturnScroll=1;
         potReplayReturnToGlory=potReplayReturnToMasters=false;
         potReplayGloryPosition=null;
         Home();
         if(position!=null)ShowPotGlory(position);
-        else if(masters)ShowPotMasterReplays();
+        else if(masters&&tier!=null&&owner==PotMasterReplayAccess.Account()&&date==Today)ShowPotClearanceReplays(tier,scroll);
+        else if(masters&&tier==null)ShowPotMasterReplays();
         else if(glory)ShowPotGlory();
     }
 }

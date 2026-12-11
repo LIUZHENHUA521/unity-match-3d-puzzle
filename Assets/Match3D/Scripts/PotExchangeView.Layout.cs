@@ -93,8 +93,8 @@ public sealed partial class PotExchangeView {
         var honor = Hit(Rect("Honor", nav, 144, 0, 144, NavHeight), flow.PotTabClick(PotBottomTabs.Tab.Glory, flow.ShowPotGlory));
         var home = Hit(Rect("Exchange Home", nav, 288, 0, 144, NavHeight), flow.PotTabClick(PotBottomTabs.Tab.Home, flow.ClosePotExchange));
         var ranking = Hit(Rect("Ranking", nav, 432, 0, 144, NavHeight), flow.PotTabClick(PotBottomTabs.Tab.Ranking, flow.ShowPotLeaderboard));
-        var collection = Hit(Rect("Collection", nav, 576, 0, 144, NavHeight), flow.PotTabClick(PotBottomTabs.Tab.Collection, flow.ShowCollection));
-        PotBottomTabs.Attach(nav, navInset, PotBottomTabs.Tab.Exchange, null, honor, home, ranking, collection).Content = content;
+        var team = Hit(Rect("Exchange Team", nav, 576, 0, 144, NavHeight), flow.ShowPotTeamComingSoon);
+        PotBottomTabs.Attach(nav, navInset, PotBottomTabs.Tab.Exchange, null, honor, home, ranking, team).Content = content;
         Fit();
     }
 

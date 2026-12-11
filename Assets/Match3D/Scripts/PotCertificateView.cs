@@ -42,20 +42,23 @@ public sealed class PotCertificateView : MonoBehaviour {
         uint seed=0;foreach(char c in data.recordId??"")seed=unchecked(seed*31+c);
         stampImage.sprite=pool[seed%(uint)pool.Length];stampImage.preserveAspect=true;
 
-        title.text="一锅消不完 · 通关奖状";mode.text=data.rewardTier=="elite"?"清北局毕业荣誉":"本科局毕业荣誉";
+        title.text="一锅消不完 · 通关奖状";mode.text=data.rewardTier=="elite"?"清北局毕业荣誉":data.rewardTier=="elementary"?"小学局毕业荣誉":"本科局毕业荣誉";
         long seconds=Math.Max(0,data.activeDurationMs/1000);duration.text=seconds/60+"分"+seconds%60+"秒";
         nickname.text=string.IsNullOrWhiteSpace(data.nickName)?"微信玩家":data.nickName;
         date.text=(data.dateKey??"").Replace('-','.');number.text=string.IsNullOrEmpty(data.certificateNo)?"待同步":data.certificateNo;
     }
     public void ApplyCollected(PotCertificateData data){
         Apply(data);
-        title.text=data.rewardTier=="elite"?"清北局毕业奖状":"本科局毕业奖状";
+        title.text=data.rewardTier=="elite"?"清北局毕业奖状":data.rewardTier=="elementary"?"小学局毕业奖状":"本科局毕业奖状";
         mode.text="每日挑战";
         stamp.localRotation=Quaternion.Euler(0,0,-12);
+        if (!card.TryGetComponent<PotCertificateMask>(out _)) {
+            card.gameObject.AddComponent<PotCertificateMask>().raycastTarget = false;
+            card.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+        }
     }
     public Button ConfigureCollection(PotReplayService.Honor honor,string owner,Action back,Action watch){
         ApplyCollected(honor.certificate);
-        shade.color=new Color32(9,32,61,255);
         GetComponent<PotCertificateLayout>().FitCollection();
         mainGroup.alpha=bannerGroup.alpha=stampGroup.alpha=footerGroup.alpha=actionsGroup.alpha=1;
         var backdrop=gameObject.AddComponent<Button>();

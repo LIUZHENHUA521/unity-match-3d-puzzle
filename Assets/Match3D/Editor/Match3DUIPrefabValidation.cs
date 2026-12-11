@@ -30,10 +30,12 @@ public static class Match3DUIPrefabValidation {
                     Check(asset.GetComponentsInChildren<Transform>(true).All(t=>GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(t.gameObject)==0),"no missing scripts "+asset.name);
                 }
                 Flow.Home();break;
-            case 1:Check(Flow.ScreenName=="home","home opens from prefab");Click("Home","Tab Collection");break;
+            case 1:Check(Flow.ScreenName=="home","home opens from prefab");Click("Home","Tab Team");break;
             case 2:
-                Check(Flow.ScreenName=="collection","home tab opens the collection");
-                Click("Collection","Back");break;
+                var tips=UnityEngine.Object.FindObjectOfType<Match3DTips>();
+                Check(Flow.ScreenName=="home"&&tips&&tips.GetComponent<Match3DUIView>().Get<Text>("Message").text=="尽情期待",
+                    "team shows a notice and stays on home");
+                break;
             case 3:Click("Home","Settings");break;
             case 4:Click("HomeMenu","Settings");break;
             case 5:

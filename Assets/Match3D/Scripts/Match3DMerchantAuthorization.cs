@@ -11,7 +11,8 @@ public sealed class Match3DMerchantAuthorization : MonoBehaviour {
     [Serializable] class Bridge {public string requestId,kind;}
     public static Match3DMerchantAuthorization Instance {get;private set;}
     string endpoint,owner,bridgeRequest,bridgeResult;
-    bool attempted,busy;
+    bool attempted,busy,forReward;
+    Action rewardAuthorized;
     int screen;
     Match3DCommonDialog dialog;
 #if UNITY_EDITOR
@@ -33,7 +34,7 @@ public sealed class Match3DMerchantAuthorization : MonoBehaviour {
         if(!attempted){attempted=true;StartCoroutine(CheckStartup());}
     }
     bool SameOwner(){var account=Match3DInvitations.Instance;return account&&account.Ready&&account.State.inviteCode==owner;}
-    bool CurrentScreen(){var flow=Match3DFlow.Instance;return SameOwner()&&flow&&flow.ScreenName=="home"&&flow.ScreenVersion==screen;}
+    bool CurrentScreen(){var flow=Match3DFlow.Instance;return SameOwner()&&flow&&(forReward||flow.ScreenName=="home")&&flow.ScreenVersion==screen;}
     bool CurrentDialog()=>CurrentScreen()&&dialog&&dialog.gameObject.activeInHierarchy;
     IEnumerator CheckStartup(){
         var account=Match3DInvitations.Instance;var flow=Match3DFlow.Instance;
@@ -45,8 +46,18 @@ public sealed class Match3DMerchantAuthorization : MonoBehaviour {
         while(CurrentScreen()&&!flow.CanPromptMerchantAuthorization)yield return null;
         if(CurrentScreen())dialog=flow.ShowMerchantAuthorization(Skip,Authorize);
     }
+    public bool PromptForPotReward(Action authorized){
+        var account=Match3DInvitations.Instance;
+        var flow=Match3DFlow.Instance;
+        if(busy||dialog||!account||!account.Ready||!flow)return false;
+        owner=account.State.inviteCode;screen=flow.ScreenVersion;
+        dialog=flow.ShowMerchantAuthorization(Skip,Authorize,true);
+        if(!dialog)return false;
+        forReward=true;rewardAuthorized=authorized;
+        return true;
+    }
     void Skip(){Close();}
-    void Close(){bridgeRequest=null;bridgeResult=null;if(Match3DFlow.Instance)Match3DFlow.Instance.CloseMerchantAuthorization(dialog);dialog=null;}
+    void Close(){bridgeRequest=null;bridgeResult=null;if(Match3DFlow.Instance)Match3DFlow.Instance.CloseMerchantAuthorization(dialog);dialog=null;forReward=false;rewardAuthorized=null;}
     void Authorize(){if(busy||!CurrentDialog())return;
 #if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
         if(GooseMerchantAuthorizationSupported()==0){dialog.status.text="当前微信版本不支持，请更新微信后重试";return;}
@@ -91,7 +102,7 @@ public sealed class Match3DMerchantAuthorization : MonoBehaviour {
         }finally{busy=false;bridgeRequest=null;if(dialog&&(!CurrentScreen()))Close();}
     }
     void Message(string text){if(CurrentDialog()){dialog.SetBusy(false);dialog.status.text=text;}}
-    void Success(){Close();if(Match3DFlow.Instance)Match3DFlow.Instance.ShowTips("微信收款授权已开通");}
+    void Success(){var resume=rewardAuthorized;Close();if(resume!=null)resume();else if(Match3DFlow.Instance)Match3DFlow.Instance.ShowTips("微信收款授权已开通");}
     [UnityEngine.Scripting.Preserve]
     public void OnMerchantAuthorizationBridge(string json){
         Bridge result=null;try{result=JsonUtility.FromJson<Bridge>(json);}catch{}

@@ -62,7 +62,7 @@ public sealed class PotReplayPlayer : MonoBehaviour {
         if(IsPlaying){
             float before=time;
             time=Mathf.Min(Duration,time+Time.unscaledDeltaTime*speed);
-            if(before <= watchedThrough + .05f)watchedThrough=Mathf.Max(watchedThrough,time);
+            if(before <= watchedThrough)watchedThrough=Mathf.Max(watchedThrough,time);
             SubmitFragmentWatchIfComplete();
         }else if(time>=Duration&&!settingsOpen&&!scrubbing)audioTail+=Time.unscaledDeltaTime*speed;
         if(time>=Duration&&playing){playing=false;presentationTime=float.NaN;}
@@ -77,13 +77,30 @@ public sealed class PotReplayPlayer : MonoBehaviour {
         if(!rewards||!account||!account.Ready)return;
         int session=fragmentSession;
         string owner=account.State.inviteCode;
-        rewards.StartCoroutine(rewards.Request("pot-fragments/watch-start",JsonUtility.ToJson(new WatchInput{id=replayId,requestId=Guid.NewGuid().ToString("N")}), reply=>{
-            if(!this||data==null||fragmentSession!=session||!reply.ok||!account.Ready||account.State.inviteCode!=owner)return;
-            fragmentToken=reply.watchToken;
-            fragmentOwner=owner;
-            SubmitFragmentWatchIfComplete();
-        }));
+        rewards.StartCoroutine(StartFragmentWatch(rewards,owner,replayId,session));
 #endif
+    }
+
+    IEnumerator StartFragmentWatch(Match3DRewards rewards,string owner,string replayId,int session){
+        string json=JsonUtility.ToJson(new WatchInput{id=replayId,requestId=Guid.NewGuid().ToString("N")});
+        for(int attempt=0;attempt<3;attempt++){
+            if(!CurrentFragmentWatch(owner,session))yield break;
+            Match3DRewards.Reply reply=null;
+            yield return rewards.Request("pot-fragments/watch-start",json,result=>reply=result);
+            if(!CurrentFragmentWatch(owner,session))yield break;
+            if(reply?.ok==true){
+                fragmentToken=reply.watchToken;
+                fragmentOwner=owner;
+                SubmitFragmentWatchIfComplete();
+                yield break;
+            }
+            if(attempt<2)yield return new WaitForSecondsRealtime(2<<attempt);
+        }
+    }
+
+    bool CurrentFragmentWatch(string owner,int session){
+        var account=Match3DInvitations.Instance;
+        return this&&data!=null&&fragmentSession==session&&account&&account.Ready&&account.State.inviteCode==owner;
     }
 
     void SubmitFragmentWatchIfComplete() {
@@ -101,7 +118,11 @@ public sealed class PotReplayPlayer : MonoBehaviour {
             if(!account||!account.Ready||account.State.inviteCode!=owner)yield break;
             Match3DRewards.Reply result=null;
             yield return rewards.Request("pot-fragments/watch-finish",json,reply=>result=reply);
-            if(result?.ok==true)yield break;
+            if(result?.ok==true){
+                if(Match3DFlow.Instance&&account.Ready&&account.State.inviteCode==owner&&result.watchReward>0)
+                    Match3DFlow.Instance.Notice("完整观看回放 · 碎片 +1");
+                yield break;
+            }
             if(attempt<2)yield return new WaitForSecondsRealtime(2<<attempt);
         }
     }

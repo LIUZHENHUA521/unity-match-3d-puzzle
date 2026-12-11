@@ -64,7 +64,7 @@ public static class PotSameGamesBuilder {
             var home=root.GetComponent<Match3DHomeView>();
             var existing=home.artwork.Find("PotSameGamesEntry");
             if(existing)UnityEngine.Object.DestroyImmediate(existing.gameObject);
-            var entry=Button(Picture("PotSameGamesEntry","PotSameGamesSkin/pot-entry",home.artwork,631.5f,-438,153,145));
+            var entry=Button(Picture("PotSameGamesEntry","PotSameGamesSkin/pot-entry",home.artwork,92.5f,-618,153,145));
             var rect=(RectTransform)entry.transform;rect.anchorMin=rect.anchorMax=new Vector2(0,1);
             home.sameGames=entry;
             PrefabUtility.SaveAsPrefabAsset(root,path);

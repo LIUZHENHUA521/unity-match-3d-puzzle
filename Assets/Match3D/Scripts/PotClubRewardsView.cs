@@ -1,26 +1,27 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using UnityEngine;
 using UnityEngine.UI;
 
 public sealed class PotClubRewardsView : MonoBehaviour {
-    const float Width = 620, FullHeight = 990, CompactHeight = 882;
-    static readonly Color Ink = new Color32(19, 72, 118, 255);
-    static readonly Color Pink = new Color32(191, 37, 79, 255);
-    static readonly Color Muted = new Color32(76, 104, 131, 255);
+    const float Width = 624, CompactHeight = 892, RowStep = 126;
+    const float DailyX = 44, DailyY = 130, DailyWidth = 536, ProgressWidth = 530;
+    static readonly Color Ink = new Color32(0, 87, 188, 255);
     static readonly int[] DailyAmounts = { 2, 3, 5 };
-    static readonly string[] DailyTitles = { "点赞一次", "评论一次", "发帖一次" };
+    static readonly string[] DailyTitles = { "like", "comment", "post" };
+    static Dictionary<string, Sprite> lettering;
 
 #if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
     [DllImport("__Internal")] static extern void PotReadBenefits(string target, int club, int requestId);
     [DllImport("__Internal")] static extern int PotConsumeClubReturn();
 #endif
 
-    RectTransform panel, daily, join;
-    Text joinStatus, earned, notice, claimLabel;
-    readonly Text[] dailyStatuses = new Text[3];
-    RawImage fill, claimArt;
+    RectTransform panel, actions, join;
+    Text notice;
+    Image joinStatus, earned, hint, claimLabel, fill;
+    readonly Image[] dailyStatuses = new Image[DailyAmounts.Length];
     Button dismiss, go, claim;
     Match3DCommonDialog help;
     Match3DRewards.Reply wallet;
@@ -47,51 +48,55 @@ public sealed class PotClubRewardsView : MonoBehaviour {
     }
 
     void Build(Action close) {
-        panel = Rect(transform, "Panel", 0, 0, Width, FullHeight);
+        if (lettering == null) {
+            lettering = new Dictionary<string, Sprite>();
+            foreach (var sprite in Resources.LoadAll<Sprite>("Match3D/PotClubRewardsSkin/pot-lettering"))
+                lettering.Add(sprite.name, sprite);
+        }
+        panel = Rect(transform, "Panel", 0, 0, Width, CompactHeight + RowStep);
         panel.anchorMin = panel.anchorMax = panel.pivot = Vector2.one * .5f;
         panel.anchoredPosition = Vector2.zero;
-        var panelArt = SpriteArt(panel, "Panel art", "InviteSkinPS/弹窗背景", 0, 0, Width, FullHeight).rectTransform;
-        panelArt.anchorMin = Vector2.zero;
-        panelArt.anchorMax = Vector2.one;
-        panelArt.offsetMin = panelArt.offsetMax = Vector2.zero;
-        var closeImage = SpriteArt(panel, "Close", "InviteSkinPS/img_exit_x", 554, 97, 74, 74);
-        dismiss = Click(closeImage, close);
-        var title = Label(panel, "Title", "游戏圈好礼", 62, 119, 496, 70, 53, Color.white);
-        Outline(title, new Color32(21, 93, 177, 255), 3);
+        var panelArt = Skin(panel, "Panel art", "pot-panel", 0, 0, 596, 874);
+        panelArt.type = Image.Type.Sliced;
+        panelArt.rectTransform.anchorMin = Vector2.zero;
+        panelArt.rectTransform.anchorMax = Vector2.one;
+        panelArt.rectTransform.offsetMin = new Vector2(14, 0);
+        panelArt.rectTransform.offsetMax = new Vector2(-14, -18);
+        Skin(panel, "Title", "pot-title", 88, 0, 445, 104);
+        dismiss = Click(Skin(panel, "Close", "pot-close", 549, 0, 88, 88), close);
 
-        join = Rect(panel, "First membership", 43, 218, 534, 108);
-        SpriteArt(join, "Membership card", "SignInSkinPS/image_yellowSign_cube", 0, 0, 534, 108);
-        Atlas(join, "SmallPacket", 22, 23, 46, 58);
-        var brown = new Color32(125, 69, 13, 255);
-        Label(join, "Membership title", "首次加入游戏圈", 92, 16, 292, 46, 28, brown, TextAnchor.MiddleLeft);
-        Label(join, "Membership frequency", "每个账号限领一次", 92, 61, 292, 30, 20, brown, TextAnchor.MiddleLeft);
-        Label(join, "Membership reward", "+10 片", 384, 16, 127, 42, 25, brown, TextAnchor.MiddleRight);
-        joinStatus = Label(join, "Membership progress", "—", 384, 59, 127, 31, 20, Muted, TextAnchor.MiddleRight);
-
-        daily = Rect(panel, "Daily rewards", 43, 349, 534, 545);
-        Label(daily, "Daily header", "每日任务", 0, 0, 214, 43, 30, Ink, TextAnchor.MiddleLeft);
-        earned = Label(daily, "Daily total", "今日已领 0 / 10", 256, 0, 278, 43, 25, Ink, TextAnchor.MiddleRight);
-        Atlas(daily, "Track", 0, 52, 534, 15);
-        fill = Atlas(daily, "Fill", 0, 52, 0, 15);
+        var daily = Rect(panel, "Daily rewards", DailyX, DailyY, DailyWidth, 0);
+        Copy(daily, "heading", 6, 20, 0);
+        earned = Copy(daily, "total-0", 532, 23, 1);
+        Skin(daily, "Track", "pot-progress-track", 0, 53, DailyWidth, 16);
+        fill = Skin(daily, "Fill", "pot-progress-fill", 3, 55, ProgressWidth, 12);
+        fill.type = Image.Type.Sliced;
         for (int i = 0; i < DailyTitles.Length; i++) {
-            var row = Rect(daily, DailyTitles[i], 0, 88 + 93 * i, 534, 81);
-            Atlas(row, "Row", 0, 0, 534, 81);
-            Atlas(row, "SmallPacket", 22, 23, 29, 36);
-            Label(row, "Task", DailyTitles[i], 67, 0, 259, 81, 27, Ink, TextAnchor.MiddleLeft);
-            Label(row, "Reward", $"+{DailyAmounts[i]} 片", 324, 0, 95, 81, 25, Pink, TextAnchor.MiddleRight);
-            dailyStatuses[i] = Label(row, "Progress", "—", 420, 0, 91, 81, 20, Muted, TextAnchor.MiddleRight);
+            var row = TaskRow(daily, DailyTitles[i], DailyAmounts[i], i);
+            dailyStatuses[i] = Copy(row, "pending", 516, 57, 1);
         }
-        notice = Label(daily, "Notice", "", 0, 378, 534, 39, 22, Ink);
-        go = PotMasterReplayView.MakeButton(daily, "Enter game club", "进入游戏圈", 0, 422, 258, 88, 28);
-        Match3DUIView.AddClickListener(go, OpenClub);
-        claimArt = Atlas(daily, "Redeem", 276, 422, 258, 88);
+        join = TaskRow(daily, "membership", 10, DailyTitles.Length);
+        joinStatus = Copy(join, "pending", 516, 57, 1);
+
+        actions = Rect(daily, "Actions", 0, 471, DailyWidth, 0);
+        hint = Copy(actions, "hint", DailyWidth / 2, 19, .5f);
+        notice = PotMasterReplayView.Label(actions, "Notice", "", 0, -4, DailyWidth, 46, 26);
+        notice.color = Ink;
+        notice.alignByGeometry = true;
+        var enterArt = Skin(actions, "Enter game club", "pot-enter", 6, 57, 258, 104);
+        Copy(enterArt.transform, "enter", 129, 42, .5f);
+        go = Click(enterArt, OpenClub);
+        var claimArt = Skin(actions, "Claim fragments", "pot-claim", 272, 57, 257, 103);
+        claimLabel = Copy(claimArt.transform, "claim", 128.5f, 42, .5f);
         claim = Click(claimArt, () => StartCoroutine(Load("club")));
-        claimLabel = Label(claimArt.transform, "Claim caption", "领取碎片", 0, 2, 258, 70, 28, Color.white);
-        Outline(claimLabel, new Color32(157, 35, 66, 255), 2);
-        var helpHit = Rect(daily, "Help", 0, 516, 534, 46).gameObject.AddComponent<Image>();
+        var claimColors = claim.colors;
+        claimColors.disabledColor = new Color32(174, 151, 158, 255);
+        claim.colors = claimColors;
+
+        var helpHit = Rect(actions, "Help", 0, 167, DailyWidth, 88).gameObject.AddComponent<Image>();
         helpHit.color = Color.clear;
-        Label(helpHit.transform, "Help prompt", "任务没更新？", 12, 0, 237, 46, 20, Muted, TextAnchor.MiddleLeft);
-        Label(helpHit.transform, "Help action", "查看说明 ›", 274, 0, 248, 46, 20, Ink, TextAnchor.MiddleRight);
+        Copy(helpHit.transform, "stale", 12, 44, 0);
+        Copy(helpHit.transform, "help", 520, 44, 1);
         Click(helpHit, OpenHelp);
         Render();
     }
@@ -226,8 +231,8 @@ public sealed class PotClubRewardsView : MonoBehaviour {
     void Render(string message = null) {
         bool showJoin = wallet?.clubJoined != true;
         join.gameObject.SetActive(showJoin);
-        panel.sizeDelta = new Vector2(Width, showJoin ? FullHeight : CompactHeight);
-        daily.anchoredPosition = new Vector2(43, showJoin ? -349 : -241);
+        panel.sizeDelta = new Vector2(Width, CompactHeight + (showJoin ? RowStep : 0));
+        actions.anchoredPosition = new Vector2(0, -(471 + (showJoin ? RowStep : 0)));
         SetTask(joinStatus, false, false, ProgressAt(3));
         int total = 0;
         bool done = !showJoin;
@@ -238,24 +243,21 @@ public sealed class PotClubRewardsView : MonoBehaviour {
             done &= collected || legacy;
             SetTask(dailyStatuses[i], collected, legacy, ProgressAt(i));
         }
-        earned.text = $"今日已领 {total} / 10";
-        fill.rectTransform.sizeDelta = new Vector2(534 * total / 10f, 15);
-        var claimColors = claim.colors;
-        claimColors.disabledColor = done ? Color.white : ColorBlock.defaultColorBlock.disabledColor;
-        claim.colors = claimColors;
-        PotExchangeView.SetFrame(claimArt, done ? "Claimed" : "Redeem");
+        SetCopy(earned, $"total-{total}");
+        fill.enabled = total > 0;
+        fill.rectTransform.sizeDelta = new Vector2(ProgressWidth * total / 10f, 12);
         claim.interactable = !busy && !done;
         go.interactable = !busy;
-        claimLabel.text = busy ? "同步中…" : done ? "今日已领完" : "领取碎片";
-        notice.text = message ?? "在游戏圈完成任务后，回来领取红包碎片";
+        SetCopy(claimLabel, busy ? "busy" : done ? "done" : "claim");
+        hint.enabled = message == null;
+        notice.text = message ?? "";
     }
 
     int ProgressAt(int index) => wallet?.clubProgress != null && index < wallet.clubProgress.Length ? wallet.clubProgress[index] : -1;
     static bool Contains(int[] values, int index) => values != null && Array.IndexOf(values, index) >= 0;
 
-    static void SetTask(Text label, bool collected, bool legacy, int progress) {
-        label.text = collected ? "已领取" : legacy ? "旧版已领" : progress > 0 ? "可领取" : progress == 0 ? "未完成" : "待同步";
-        label.color = collected || legacy ? new Color32(35, 111, 68, 255) : progress > 0 ? new Color32(163, 48, 19, 255) : Muted;
+    static void SetTask(Image label, bool collected, bool legacy, int progress) {
+        SetCopy(label, collected ? "claimed" : legacy ? "legacy" : progress > 0 ? "available" : progress == 0 ? "incomplete" : "pending");
     }
 
     static string ReadError(string error) => error switch {
@@ -268,33 +270,33 @@ public sealed class PotClubRewardsView : MonoBehaviour {
     static RectTransform Rect(Transform parent, string name, float x, float y, float width, float height) =>
         PotMasterReplayView.Rect(parent, name, x, y, width, height);
 
-    static Text Label(Transform parent, string name, string value, float x, float y,
-        float width, float height, int size, Color color, TextAnchor align = TextAnchor.MiddleCenter) {
-        var label = PotMasterReplayView.Label(parent, name, value, x, y, width, height, size);
-        label.color = color;
-        label.alignment = align;
-        label.resizeTextForBestFit = true;
-        label.resizeTextMinSize = size - 5;
-        label.resizeTextMaxSize = size;
-        return label;
+    static RectTransform TaskRow(Transform parent, string title, int amount, int index) {
+        var row = Rect(parent, title, 0, 84 + RowStep * index, DailyWidth, 114);
+        Skin(row, "Task card", "pot-task-row", 0, 0, DailyWidth, 114);
+        Copy(row, title, 20, 57, 0);
+        Skin(row, "Reward fragment", "pot-fragment", 322, 33, 39, 48);
+        Copy(row, $"reward-{amount}", 392, 57, .5f);
+        return row;
     }
 
-    static void Outline(Text label, Color color, float distance) {
-        var outline = label.gameObject.AddComponent<Outline>();
-        outline.effectColor = color;
-        outline.effectDistance = new Vector2(distance, -distance);
-    }
-
-    static Image SpriteArt(Transform parent, string name, string path, float x, float y, float width, float height) {
-        var image = Rect(parent, name, x, y, width, height).gameObject.AddComponent<Image>();
-        image.sprite = Resources.Load<Sprite>("Match3D/" + path);
+    static Image Copy(Transform parent, string key, float x, float y, float pivot) {
+        var image = Rect(parent, key, x, y, 0, 0).gameObject.AddComponent<Image>();
+        image.rectTransform.pivot = new Vector2(pivot, .5f);
         image.raycastTarget = false;
+        SetCopy(image, key);
         return image;
     }
 
-    static RawImage Atlas(Transform parent, string frame, float x, float y, float width, float height) {
-        var image = PotExchangeView.Art(parent, frame, x, y);
-        image.rectTransform.sizeDelta = new Vector2(width, height);
+    static void SetCopy(Image image, string key) {
+        var sprite = lettering[key];
+        image.sprite = sprite;
+        image.rectTransform.sizeDelta = sprite.rect.size;
+    }
+
+    static Image Skin(Transform parent, string name, string asset, float x, float y, float width, float height) {
+        var image = Rect(parent, name, x, y, width, height).gameObject.AddComponent<Image>();
+        image.sprite = Resources.Load<Sprite>("Match3D/PotClubRewardsSkin/" + asset);
+        image.raycastTarget = false;
         return image;
     }
 

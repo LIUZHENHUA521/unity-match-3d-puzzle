@@ -268,8 +268,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: -188, y: -266}
-  m_SizeDelta: {x: 216, y: 299}
+  m_AnchoredPosition: {x: -188, y: -300}
+  m_SizeDelta: {x: 216, y: 367}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &6146154991920056174
 CanvasRenderer:
@@ -346,7 +346,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 33}
+  m_AnchoredPosition: {x: 0, y: 67}
   m_SizeDelta: {x: 182, y: 60}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &4584851651631540623
@@ -663,7 +663,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u63D0\u73B0\u8BB0\u5F55"
+  m_Text: "\u5FAE\u4FE1\u5956\u52B1"
 --- !u!1 &4153907376384776233
 GameObject:
   m_ObjectHideFlags: 0
@@ -808,7 +808,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 4428adffaec084e1cb4adf02ab5f2d59, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 20245a4fabb9546ebbba819a6c23c5cb, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -831,12 +831,12 @@ GameObject:
   - component: {fileID: 7494112460854883831}
   - component: {fileID: 1233657292787617308}
   m_Layer: 0
-  m_Name: Cash
+  m_Name: PotWechatRewards
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &5996793839443962494
 RectTransform:
   m_ObjectHideFlags: 0
@@ -855,7 +855,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: -171}
+  m_AnchoredPosition: {x: 0, y: -137}
   m_SizeDelta: {x: 182, y: 60}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &6522760336239318295
@@ -905,7 +905,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 6002968538809366463}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Script: {fileID: 11500000, guid: bacbd6bf5c704aeb9c8ead8131abe01f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   m_Navigation:
@@ -1206,7 +1206,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 101}
+  m_AnchoredPosition: {x: 0, y: 135}
   m_SizeDelta: {x: 182, y: 60}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &8261978927099942180
@@ -1328,7 +1328,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: -103}
+  m_AnchoredPosition: {x: 0, y: -69}
   m_SizeDelta: {x: 182, y: 60}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1920708153200228514
@@ -1451,7 +1451,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: -35}
+  m_AnchoredPosition: {x: 0, y: -1}
   m_SizeDelta: {x: 182, y: 60}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &2435481914638986044
@@ -1600,7 +1600,7 @@ MonoBehaviour:
     target: {fileID: 7867410312395290840}
   - key: Service
     target: {fileID: 7819811836237412620}
-  - key: Cash
+  - key: PotWechatRewards
     target: {fileID: 6002968538809366463}
 --- !u!114 &766442026488765480
 MonoBehaviour:

@@ -54,7 +54,10 @@ public sealed class ComboProbeView : MonoBehaviour {
         panel.gameObject.layer = 5; panel.SetParent(artwork, false);
         panel.anchoredPosition = new Vector2(-201, 17); panel.localScale = Vector3.one * .9f;
         panel.sizeDelta = new Vector2(558, 167);
-        Picture("Blue four-slot panel", assets.panel, panel, new Vector2(279, 0), new Vector2(558, 167));
+        // Fit the full PSD export to the panel width, keeping the slot row at its existing height.
+        var panelPixelScale = new Vector2(558f / 525, 167f / 152);
+        Picture("Blue four-slot panel", assets.panel, panel,
+            new Vector2(279, -4 * panelPixelScale.y), new Vector2(558, 170 * panelPixelScale.y));
         // crazyCombo main.scene/newCombeNode: keep its authored local coordinates together.
         // The 134-high track is a cropped arc: its image center is ABOVE the circle center.
         var badge = new GameObject("Authored combo badge", typeof(RectTransform)).GetComponent<RectTransform>();
@@ -70,8 +73,8 @@ public sealed class ComboProbeView : MonoBehaviour {
         comboText = Label("Counter", "0", badge, new Vector2(0, -22.303f), new Vector2(120, 88.2f), 60, new Color32(253, 251, 172, 255));
         Vector2[] starPositions = { new Vector2(-88.646f, -30.912f), new Vector2(-1.736f, 88.811f), new Vector2(87.397f, -31.31f) };
         Chances = badge.gameObject.AddComponent<ComboProbeChanceFeedback>(); Chances.Initialize(assets, starPositions);
-        // Center the visible glyphs within the raised tab (source texture x=253, y=22).
-        hintText = Label("Interaction hint", "", panel, new Vector2(253 * 558f / 507, (76 - 22f) * 167 / 152), new Vector2(260, 28), 19, Color.white);
+        // Center the visible glyphs within the raised tab (PSD center x=262, y=25).
+        hintText = Label("Interaction hint", "", panel, Vector2.Scale(new Vector2(262, 56), panelPixelScale), new Vector2(260, 28), 19, Color.white);
         hintText.fontStyle = FontStyle.Bold;
         hintText.alignByGeometry = true;
         hintText.resizeTextForBestFit = true; hintText.resizeTextMinSize = 15; hintText.resizeTextMaxSize = 19;
@@ -80,9 +83,8 @@ public sealed class ComboProbeView : MonoBehaviour {
         for (int i = 0; i < 4; i++) {
             var cell = new GameObject("Probe stack " + (i + 1), typeof(RectTransform), typeof(Image), typeof(ComboProbeSlot));
             cell.layer = 5; cell.transform.SetParent(panel, false);
-            // Centers measured from the supplied 507 x 152 panel texture, not guessed spacing.
             var rect = (RectTransform)cell.transform; rect.sizeDelta = new Vector2(90, 94);
-            rect.anchoredPosition = new Vector2((121 + 103 * i) * 558f / 507, (76 - 95) * 167f / 152);
+            rect.anchoredPosition = Vector2.Scale(new Vector2(130 + 103 * i, -19), panelPixelScale);
             var hit = cell.GetComponent<Image>(); hit.color = Color.clear; slotHighlights[i] = hit;
             // Add bottom visuals first: only the top model owns input.
             for (int layer = 0; layer < 3; layer++) {

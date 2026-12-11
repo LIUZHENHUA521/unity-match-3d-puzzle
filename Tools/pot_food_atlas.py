@@ -62,6 +62,7 @@ def brighten_atlas(source, models, pack):
     passion_underside = None
     macaron_mask = None
     swiss_roll_mask = None
+    avocado_mask = None
     for model in models:
         mask, underside = model_coverage(model, image.size)
         if pack == 'vegetable' and model['name'] == 'Eggplant':
@@ -84,6 +85,8 @@ def brighten_atlas(source, models, pack):
             macaron_mask = mask
         if pack == 'sweets' and model['name'] == 'SwissRoll':
             swiss_roll_mask = mask
+        if pack == 'fruit' and model['name'] == 'AvocadoHalf':
+            avocado_mask = mask
         # A dark ingredient should still look darker than a white package.
         reference = max(1, np.percentile(value[mask], 85))
         shadow = np.clip(1 - (value[mask] / reference) ** 2, 0, 1)
@@ -208,6 +211,23 @@ def brighten_atlas(source, models, pack):
         weight = .84 * band * swiss_roll_mask[sponge_area]
         sponge_tone = np.array([137, 73, 41], dtype=np.float32)
         sponge += weight[:, :, None] * np.maximum(sponge_tone - sponge, 0)
+    if avocado_mask is not None:
+        # Lift the broad bruise on the rind's UV island, using the color of
+        # the surrounding rind as a baseline and preserving the fine grain.
+        rind_area = np.s_[132:243, 24:202]
+        rind = corrected[rind_area]
+        mask = avocado_mask[rind_area]
+        blur = ImageFilter.GaussianBlur(5)
+        coverage = np.asarray(Image.fromarray(mask.astype(np.uint8) * 255).filter(blur)) / 255
+        rind_pixels = np.rint(np.clip(rind, 0, 255)).astype(np.uint8)
+        softened = np.asarray(Image.fromarray(rind_pixels * mask[:, :, None]).filter(blur))
+        softened = softened / np.maximum(coverage[:, :, None], .1)
+        y, x = np.ogrid[132:243, 24:202]
+        distance = np.hypot((x - 112) / 77, (y - 188) / 45)
+        fade = np.clip((1 - distance) / .24, 0, 1) * mask
+        blend = np.clip((y - 150) / 76, 0, 1)[:, :, None]
+        rind_tone = np.array([88, 129, 51], dtype=np.float32) + blend * [16, 24, 9]
+        rind += .94 * fade[:, :, None] * np.maximum(rind_tone - softened, 0)
     pixels[:, :, :3] = np.rint(np.clip(corrected, 0, 255)).astype(np.uint8)
     output = BytesIO()
     Image.fromarray(pixels).save(output, format='PNG')

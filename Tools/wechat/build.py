@@ -95,6 +95,14 @@ for name, height, width in [('pot-club', 1024, 620), ('pot-wechat', 776, 688),
     panel = replica_resources / 'PotBenefits' / (name + '.png')
     subprocess.run(['sips', '-z', str(height), str(width), str(panel)], check=True)
 
+for skin, name, height, width in (
+    ('PotMasterReplaySkin', 'pot-gallery-panel', 1292, 680),
+    ('PotClubRewardsSkin', 'pot-panel', 872, 596),
+    ('PotClubRewardsSkin', 'pot-task-row', 112, 536),
+):
+    panel = replica_resources / skin / (name + '.png')
+    subprocess.run(['sips', '-z', str(height), str(width), str(panel)], check=True)
+
 # Quantize only the approved UI skins in the disposable release copy.
 # Keep original dimensions, alpha, sprite metadata and editable source artwork.
 # pngquant rejects images below the quality floor instead of degrading them.

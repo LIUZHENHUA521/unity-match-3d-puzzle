@@ -5,13 +5,13 @@ using UnityEngine.UI;
 
 // The WeChat benefits button handles both gestures on the same pointer.
 public sealed class PotOperatorInbox : Button {
+#if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
     const float HoldSeconds = 0.8f;
     int? pointerId;
     float startedAt;
     bool consumed;
 
 
-#if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
     [DllImport("__Internal")]
     static extern void PotOperatorPanelOpen(string endpoint, string token);
 
@@ -20,7 +20,6 @@ public sealed class PotOperatorInbox : Button {
         if (service && service.Ready) PotOperatorPanelOpen(service.OperatorEndpoint, service.RecordToken);
         else Match3DFlow.Instance.ShowHomeFeatureNotice("游戏登录中，请稍后再试。");
     }
-#endif
 
     public override void OnPointerDown(PointerEventData pointer) {
         base.OnPointerDown(pointer);
@@ -38,9 +37,7 @@ public sealed class PotOperatorInbox : Button {
         if (consumed || !IsInteractable() || Time.realtimeSinceStartup - startedAt < HoldSeconds) return;
         consumed = true;
         Match3DFlow.Instance.HomeClick();
-#if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
         OpenInbox();
-#endif
     }
 
     public override void OnPointerUp(PointerEventData pointer) {
@@ -76,4 +73,5 @@ public sealed class PotOperatorInbox : Button {
         if (pointerId.HasValue) consumed = true;
         pointerId = null;
     }
+#endif
 }

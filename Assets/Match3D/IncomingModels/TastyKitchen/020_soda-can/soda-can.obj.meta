@@ -3,7 +3,12 @@ guid: 0948c88b9ecb6468393c77011e636eeb
 ModelImporter:
   serializedVersion: 22200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: colormap
+    second: {fileID: 2100000, guid: 3237982c945f14ad299a9636e2984f16, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

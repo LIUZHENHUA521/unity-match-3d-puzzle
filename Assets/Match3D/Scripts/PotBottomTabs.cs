@@ -7,7 +7,7 @@ using UnityEngine.UI;
 public sealed class PotBottomTabs : MonoBehaviour {
     public enum Tab { Exchange, Glory, Home, Ranking, Collection }
 
-    const int Count = 5, CellWidth = 144, AtlasStride = 148;
+    const int Count = 5, CellWidth = 144, AtlasStride = 148, TeamAtlasColumn = 5;
     const int BackgroundHeight = 152, BarHeight = 169;
     const float IconY = 26, SelectedLift = 24, SlideDuration = .16f;
     const float ContentDuration = .22f;
@@ -25,7 +25,7 @@ public sealed class PotBottomTabs : MonoBehaviour {
 
     public static PotBottomTabs Attach(RectTransform bar, RectTransform inset, Tab selected, params Button[] buttons) {
         var view = bar.gameObject.AddComponent<PotBottomTabs>();
-        view.Build(bar, inset, buttons);
+        view.Build(bar, inset, selected, buttons);
         view.Select(selected, immediate: true);
         return view;
     }
@@ -83,7 +83,7 @@ public sealed class PotBottomTabs : MonoBehaviour {
         body.offsetMax = -new Vector2((Screen.width - safe.xMax) * unitsPerPixel, (Screen.height - safe.yMax) * unitsPerPixel);
     }
 
-    void Build(RectTransform bar, RectTransform inset, Button[] targets) {
+    void Build(RectTransform bar, RectTransform inset, Tab initialTab, Button[] targets) {
         atlas = Resources.Load<Texture2D>("Match3D/HomeSkinPS/PotBottomTabs");
         buttons = targets;
         // Place the visual layers below the existing click targets.
@@ -91,13 +91,17 @@ public sealed class PotBottomTabs : MonoBehaviour {
         art.SetAsFirstSibling();
 
         for (int i = 0; i < Count; i++) {
-            int x = i * CellWidth, atlasX = i * AtlasStride + 2;
-            backgrounds[i] = Layer(art, "Background " + (Tab)i, x, 0, BackgroundHeight);
-            icons[i] = Layer(art, "Icon " + (Tab)i, x, IconY, 126).rectTransform;
-            icons[i].GetComponent<RawImage>().uvRect = UV(atlasX, 158, CellWidth, 126);
-            Layer(art, "Label " + (Tab)i, x, 10, 48).uvRect = UV(atlasX, 288, CellWidth, 48);
+            var tab = (Tab)i;
+            bool team = tab == Tab.Collection && initialTab != Tab.Collection;
+            string name = team ? "Team" : tab.ToString();
+            int x = i * CellWidth, atlasX = (team ? TeamAtlasColumn : i) * AtlasStride + 2;
+            backgrounds[i] = Layer(art, "Background " + name, x, 0, BackgroundHeight);
+            var icon = Layer(art, "Icon " + name, x, IconY, 126);
+            icons[i] = icon.rectTransform;
+            icon.uvRect = UV(atlasX, 158, CellWidth, 126);
+            Layer(art, "Label " + name, x, 10, 48).uvRect = UV(atlasX, 288, CellWidth, 48);
             // Extend each tab's own bottom row through the device's safe-area inset.
-            var tile = Layer(inset, "Inset " + (Tab)i, 0, 0, 0);
+            var tile = Layer(inset, "Inset " + name, 0, 0, 0);
             tile.rectTransform.anchorMin = new Vector2((float)i / Count, 0);
             tile.rectTransform.anchorMax = new Vector2((float)(i + 1) / Count, 1);
             tile.rectTransform.offsetMin = tile.rectTransform.offsetMax = Vector2.zero;

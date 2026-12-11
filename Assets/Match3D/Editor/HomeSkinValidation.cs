@@ -19,7 +19,8 @@ public static class HomeSkinValidation {
         EditorApplication.isPlaying=true;step=0;due=EditorApplication.timeSinceStartup+5;deadline=due+90;EditorApplication.update+=Tick;
     }
     static Button Button(string name){return UnityEngine.Object.FindObjectsOfType<Button>().First(b=>b.name==name);}
-    static readonly string[] Tabs={"Tab Exchange","Tab Glory","Tab Home","Tab Ranking","Tab Collection"};
+    static readonly string[] Tabs={"Tab Exchange","Tab Glory","Tab Home","Tab Ranking","Tab Team"};
+    static readonly string[] SideEntries={"PotSameGamesEntry","Pot Daily Rewards","Pot Clearance Replay","Pot Player Community"};
     static void Click(string name){
         var button=Button(name);
         var rect=(RectTransform)button.transform;
@@ -74,11 +75,29 @@ public static class HomeSkinValidation {
                     var glory=UnityEngine.Object.FindObjectOfType<PotGloryView>();
                     Check(glory&&flow.BlocksGameplay&&!Button("Tab Glory").IsInteractable(),"glory opens the album and selects its tab");
                     Click("Tab Home");
-                    Click("Tab Collection");break;
-                case 7:Check(flow.ScreenName=="collection","collection opens existing collection page");Button("Back").onClick.Invoke();break;
-                case 8:
-                    Check(flow.ScreenName=="home","collection back restores home");
+                    Click("Tab Team");CheckNotice("尽情期待");
+                    Check(flow.ScreenName=="home"&&!Button("Tab Home").IsInteractable()&&Button("Tab Team").IsInteractable(),
+                        "team keeps home selected");
+                    break;
+                case 7:
                     Check(Button("Bachelor").transform.Find("Pot replay caption")&&Button("Elite").transform.Find("Pot replay caption"),"both existing tiers retain replay captions");
+                    Click("PotSameGamesEntry");
+                    Check(UnityEngine.Object.FindObjectsOfType<Match3DUIView>().Any(v=>v.name.StartsWith("PotSameGames")),"same games opens from the left");
+                    flow.ClosePotExchange();
+                    var daily=Button("Pot Daily Rewards");
+                    daily.interactable=false;
+                    Click(daily.name);
+                    Check(!flow.BlocksGameplay,"disabled daily rewards does not open a modal");
+                    daily.interactable=true;
+                    Click(daily.name);
+                    Check(UnityEngine.Object.FindObjectOfType<PotClubRewardsView>(),"daily rewards opens game-club tasks");
+                    flow.ClosePotExchange();
+                    Click("Pot Clearance Replay");
+                    Check(UnityEngine.Object.FindObjectOfType<PotMasterReplayView>(),"clearance replay opens its gallery");
+                    flow.ClosePotExchange();
+                    Click("Pot Player Community");
+                    Check(UnityEngine.Object.FindObjectOfType<PotPlayerCommunityView>(),"player community opens its dialog");
+                    flow.ClosePotExchange();
                     Finish(null);break;
             }
             due=EditorApplication.timeSinceStartup+.5;
@@ -104,11 +123,16 @@ public static class HomeSkinValidation {
         Check(Mathf.Abs(cam.WorldToViewportPoint(corners[0]).y)<.003f&&Mathf.Abs(cam.WorldToViewportPoint(corners[2]).y-lowerLeft.y)<.003f,name+" bottom inset filled to screen edge");
         Button("Elite").GetComponent<RectTransform>().GetWorldCorners(corners);
         Check(cam.WorldToViewportPoint(corners[0]).y>upperRight.y,name+" clear gap above tab bar");
-        foreach(string button in new[]{"Pot Elementary","Bachelor","Elite"}.Concat(Tabs)){
+        foreach(string button in new[]{"Pot Elementary","Bachelor","Elite"}.Concat(Tabs).Concat(SideEntries)){
             var rect=Button(button).GetComponent<RectTransform>();rect.GetWorldCorners(corners);
             var points=corners.Select(p=>cam.WorldToViewportPoint(p)).ToArray();
             Check(points.All(p=>p.x>=-.01f&&p.x<=1.01f&&p.y>=-.01f&&p.y<=1.01f),name+" bounds "+button);
         }
+        var left=Button(SideEntries[0]).GetComponent<RectTransform>().anchoredPosition;
+        var right=SideEntries.Skip(1).Select(key=>Button(key).GetComponent<RectTransform>().anchoredPosition).ToArray();
+        Check(left.x<360 && right.All(point=>point.x==right[0].x && point.x>360) &&
+            right[0].y>right[1].y && right[1].y>right[2].y && left.y==right[2].y,
+            name+" side columns and button order");
         float Y(string key){
             var rect=(RectTransform)Button(key).transform;
             return cam.WorldToViewportPoint(rect.TransformPoint(rect.rect.center)).y;

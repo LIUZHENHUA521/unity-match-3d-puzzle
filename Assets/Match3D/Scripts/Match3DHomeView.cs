@@ -40,7 +40,7 @@ public sealed class Match3DHomeView : MonoBehaviour {
         var gloryTab=ui.Bind("Tab Glory",flow.PotTabClick(PotBottomTabs.Tab.Glory,()=>{home.CloseLeaderboard();flow.ShowPotGlory();}));
         var homeTab=ui.Bind("Tab Home",flow.PotTabClick(PotBottomTabs.Tab.Home,()=>{home.CloseLeaderboard();flow.ClosePotGlory();}));
         var rankingTab=ui.Bind("Tab Ranking",flow.PotTabClick(PotBottomTabs.Tab.Ranking,flow.ShowPotLeaderboard));
-        var collectionTab=ui.Bind("Tab Collection",flow.PotTabClick(PotBottomTabs.Tab.Collection,flow.ShowCollection));
+        var teamButton=ui.Bind("Tab Team",flow.ShowPotTeamComingSoon);
         var tabBar=ui.Get<RectTransform>("Pot Home Tabs");
         tabBar.GetComponent<Image>().enabled=false;
         var homeHit=(RectTransform)homeTab.transform;
@@ -48,22 +48,33 @@ public sealed class Match3DHomeView : MonoBehaviour {
         homeHit.sizeDelta=regularHit.sizeDelta;
         homeHit.anchoredPosition=new Vector2(homeHit.anchoredPosition.x,regularHit.anchoredPosition.y);
         home.bottomTabs=PotBottomTabs.Attach(tabBar,ui.Get<RectTransform>("Footer background"),
-            PotBottomTabs.Tab.Home,exchangeTab,gloryTab,homeTab,rankingTab,collectionTab);
+            PotBottomTabs.Tab.Home,exchangeTab,gloryTab,homeTab,rankingTab,teamButton);
         home.bottomTabs.Content=ui.Get<RectTransform>("Safe content");
-        ui.Bind("Pot Elementary",()=>flow.ShowHomeFeatureNotice("小学局暂未开放"));
-        ui.Bind("Settings",()=>{var existing=home.GetComponentInChildren<Match3DHomeMenu>();if(existing){Destroy(existing.gameObject);return;}var menu=Match3DUIView.Load("HomeMenu",home.transform);var controller=menu.GetComponent<Match3DHomeMenu>();controller.FollowArtwork(home.artwork);controller.Connect(flow);});
+        ui.Bind("Pot Elementary",flow.ShowPotElementary);
+        var benefits=home.gameObject.AddComponent<PotBenefits>();
+        ui.Bind("Settings",()=>{
+            var existing=home.GetComponentInChildren<Match3DHomeMenu>();
+            if(existing){Destroy(existing.gameObject);return;}
+            var menu=Match3DUIView.Load("HomeMenu",home.transform).GetComponent<Match3DHomeMenu>();
+            menu.FollowArtwork(home.artwork);
+            menu.Connect(flow,benefits);
+        });
         home.gameObject.AddComponent<PotHomeReplayEntry>().Configure(ui);
         if(home.signIn){home.signIn.gameObject.SetActive(true);home.signIn.onClick.AddListener(()=>{flow.HomeClick();flow.ShowSignIn();});home.signIn.gameObject.AddComponent<Match3DSignInBadge>();}
         if(home.invite)home.invite.onClick.AddListener(()=>{flow.HomeClick();flow.ShowInvites();});
-        if(home.artwork)home.gameObject.AddComponent<PotBenefits>().Configure(home);
-        if(home.sameGames)home.sameGames.onClick.AddListener(()=>{flow.HomeClick();flow.ShowPotSameGames();});
+        if(home.community)Match3DUIView.AddClickListener(home.community,flow.ShowPotPlayerCommunity);
+        var dailyRewards=ui.Bind("Pot Daily Rewards",flow.ShowPotClubRewards);
+        var clearanceReplay=ui.Bind("Pot Clearance Replay",()=>flow.ShowPotClearanceReplays());
+        if(home.sameGames)Match3DUIView.AddClickListener(home.sameGames,flow.ShowPotSameGames);
         if(!home.artwork)home.Layout();
         Match3DHomeButtonMotion.Attach(ui.Get<UnityEngine.UI.Button>("Pot Elementary"),.13f,true);
         Match3DHomeButtonMotion.Attach(ui.Get<UnityEngine.UI.Button>("Elite"),.08f,true);
         Match3DHomeButtonMotion.Attach(ui.Get<UnityEngine.UI.Button>("Bachelor"),.18f,true);
         Match3DHomeButtonMotion.Attach(ui.Get<UnityEngine.UI.Button>("Settings"),0,false);
         Match3DHomeButtonMotion.Attach(home.invite,.04f,false);
-        Match3DHomeButtonMotion.Attach(home.community,.08f,false);
+        Match3DHomeButtonMotion.Attach(dailyRewards,.04f,false);
+        Match3DHomeButtonMotion.Attach(clearanceReplay,.08f,false);
+        Match3DHomeButtonMotion.Attach(home.community,.12f,false);
         Match3DHomeButtonMotion.Attach(home.sameGames,.12f,false);
         return home;
     }

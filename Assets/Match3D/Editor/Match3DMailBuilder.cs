@@ -73,9 +73,15 @@ public static class Match3DMailBuilder {
   dialog.title.fontSize=42;dialog.title.resizeTextForBestFit=true;dialog.title.resizeTextMinSize=22;dialog.title.resizeTextMaxSize=42;
  }
  static void Menu(){var root=Rect("HomeMenu",null,0,0,720,1280);root.anchorMin=Vector2.zero;root.anchorMax=Vector2.one;root.sizeDelta=Vector2.zero;var ui=root.gameObject.AddComponent<Match3DUIView>();var skin=root.gameObject.AddComponent<Match3DHomeMenu>();var shade=root.gameObject.AddComponent<Image>();shade.color=new Color(0,0,0,.25f);var dismiss=Button(shade);
-  var panel=Pic("Menu panel","image_popupMenu_cube",root,-188,0,216,299);var pr=(RectTransform)panel.transform;pr.anchorMin=pr.anchorMax=new Vector2(.5f,1);pr.anchoredPosition=new Vector2(-188,-266);panel.raycastTarget=true;
-  var bindings=new List<Match3DUIView.Binding>{Bind("Dismiss",dismiss)};string[] keys={"Card","Settings","Mail","Service","Cash"},labels={"个人名片","系统设置","邮件通知","联系客服","提现记录"},icons={"card","setting","systemNotification","service","Cash-out"};
-  for(int i=0;i<5;i++){var b=Button(Pic(keys[i],"组 12",panel.transform,0,101-i*68,182,60));Pic("Icon","image_btn_"+icons[i],b.transform,-60,0,30,30);Text("Label",b.transform,19,0,130,52,labels[i],27,Color.white);bindings.Add(Bind(keys[i],b));if(keys[i]=="Cash")b.gameObject.SetActive(false);if(i==2)skin.mailDot=Pic("Unread","image_red dot",b.transform,86,25,22,22).gameObject;}
+  var panel=Pic("Menu panel","image_popupMenu_cube",root,-188,0,216,367);var pr=(RectTransform)panel.transform;pr.anchorMin=pr.anchorMax=new Vector2(.5f,1);pr.anchoredPosition=new Vector2(-188,-300);panel.raycastTarget=true;
+  var bindings=new List<Match3DUIView.Binding>{Bind("Dismiss",dismiss)};string[] keys={"Card","Settings","Mail","Service"},labels={"个人名片","系统设置","邮件通知","联系客服"},icons={"card","setting","systemNotification","service"};
+  for(int i=0;i<keys.Length;i++){var b=Button(Pic(keys[i],"组 12",panel.transform,0,135-i*68,182,60));Pic("Icon","image_btn_"+icons[i],b.transform,-60,0,30,30);Text("Label",b.transform,19,0,130,52,labels[i],27,Color.white);bindings.Add(Bind(keys[i],b));if(i==2)skin.mailDot=Pic("Unread","image_red dot",b.transform,86,25,22,22).gameObject;}
+  var rewards=Pic("PotWechatRewards","组 12",panel.transform,0,-137,182,60);
+  rewards.raycastTarget=true;
+  var rewardsButton=rewards.gameObject.AddComponent<PotOperatorInbox>();rewardsButton.targetGraphic=rewards;
+  var rewardsIcon=Rect("Icon",rewards.transform,-60,0,30,30).gameObject.AddComponent<Image>();
+  rewardsIcon.sprite=AssetDatabase.LoadAssetAtPath<Sprite>(Root+"GameplaySkin/image_add_circle.png");rewardsIcon.raycastTarget=false;
+  Text("Label",rewards.transform,19,0,130,52,"微信奖励",27,Color.white);bindings.Add(Bind("PotWechatRewards",rewardsButton));
   ui.bindings=bindings.ToArray();Save(root,"HomeMenu");
  }
  static void Badge(){var path=Root+"UI/Home.prefab";var root=PrefabUtility.LoadPrefabContents(path);try{var button=root.GetComponent<Match3DUIView>().Get<Button>("Settings");var old=button.transform.Find("Mail badge");if(old)UnityEngine.Object.DestroyImmediate(old.gameObject);{var badge=Pic("Mail badge","image_red dot",button.transform,30,30,22,22);badge.gameObject.AddComponent<Match3DMailBadge>();}PrefabUtility.SaveAsPrefabAsset(root,path);}finally{PrefabUtility.UnloadPrefabContents(root);}}

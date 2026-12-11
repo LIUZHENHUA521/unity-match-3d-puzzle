@@ -16,7 +16,7 @@ public sealed class Match3DDailyLevel {
         if(potBoostCount<0||potBoostCount>597||potBoostCount%3!=0||(!string.IsNullOrEmpty(potVariant)&&potVariant!="normal"&&potVariant!="boosted"))return false;
         DateTime parsed;
         if(!DateTime.TryParseExact(date,"yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.None,out parsed)||
-           (tier!="bachelor"&&tier!="elite")||string.IsNullOrEmpty(version)||(generatorVersion!="daily-v1"&&generatorVersion!="shared-v2")||seed<=0||seconds<30||seconds>3600||layers==null||layers.Length<1||layers.Length>10)return false;
+           (tier!="elementary"&&tier!="bachelor"&&tier!="elite")||string.IsNullOrEmpty(version)||(generatorVersion!="daily-v1"&&generatorVersion!="shared-v2")||seed<=0||seconds<30||seconds>3600||layers==null||layers.Length<1||layers.Length>10)return false;
         int total=0;float previous=1.5f;
         foreach(var l in layers){
             if(l==null||l.count<3||l.count>600||l.count%3!=0||l.types<1||l.types>Math.Min(pool,l.count/3)||float.IsNaN(l.height)||float.IsInfinity(l.height)||l.height<=previous||l.height>30)return false;

@@ -3,6 +3,22 @@ using UnityEngine;
 
 public partial class Match3DFlow {
     bool potReplayReturnToMasters;
+    string potReplayReturnTier,potReplayReturnOwner,potReplayReturnDate;
+    float potReplayReturnScroll;
+
+    public void ShowPotClearanceReplays(string tier="bachelor",float scroll=1){
+        if(PotReplayPlayer.Active)return;
+        CancelPotReplayDownloadTip();
+        CloseModal();
+        BlocksGameplay=true;
+        var view=PotMasterReplayView.Create(page,true);
+        modal=(RectTransform)view.transform;
+        view.Connect(this,()=>{
+            CancelPotReplayDownloadTip();
+            CloseModal();
+        },tier,scroll);
+        Match3DModalMotion.Play(view.gameObject);
+    }
     public void ShowPotMasterReplays(Match3DResultView failure=null){
         if(PotReplayPlayer.Active)return;
         CancelPotReplayDownloadTip();
@@ -17,9 +33,16 @@ public partial class Match3DFlow {
         });
         Match3DModalMotion.Play(view.gameObject);
     }
-    public void OpenPotMasterReplay(string id,string version,Func<bool> current,Action<string> failed,Action started){
-        string date=Today;
-        OpenPotReplay(id,current,failed,()=>{potReplayReturnToGlory=false;potReplayReturnToMasters=true;started?.Invoke();},
-            data=>data!=null&&data.status=="win"&&data.stage==2&&data.level!=null&&data.level.tier=="bachelor"&&data.level.version==version&&data.level.date==date);
+    public void OpenPotMasterReplay(string id,string version,Func<bool> current,Action<string> failed,Action started,string tier="bachelor",bool gallery=false,float scroll=1){
+        string date=Today,owner=PotMasterReplayAccess.Account();
+        OpenPotReplay(id,current,failed,()=>{
+            potReplayReturnToGlory=false;
+            potReplayReturnToMasters=true;
+            potReplayReturnTier=gallery?tier:null;
+            potReplayReturnOwner=owner;
+            potReplayReturnDate=date;
+            potReplayReturnScroll=scroll;
+            started?.Invoke();
+        },data=>data!=null&&data.status=="win"&&data.stage==2&&data.level!=null&&data.level.tier==tier&&data.level.version==version&&data.level.date==date);
     }
 }

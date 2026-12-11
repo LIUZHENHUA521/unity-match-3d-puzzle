@@ -186,21 +186,28 @@ public static class PotGloryValidation {
                     var exchange = ((RectTransform)Get(flow, "modal")).GetComponent<PotExchangeView>();
                     Check(exchange, "exchange tab opens wallet");
                     var exchangeTabs = exchange.GetComponentInChildren<PotBottomTabs>();
+                    CheckTeamNotice(exchangeTabs.transform.Find("Exchange Team").GetComponent<Button>());
+                    Check((RectTransform)Get(flow, "modal") == exchange.transform, "team keeps the exchange wallet open");
                     CheckTabs((RectTransform)exchangeTabs.transform, PotBottomTabs.Tab.Exchange);
                     Press(exchangeTabs.transform.Find("Exchange Home").GetComponent<Button>());
                     CheckEntering(homeUI.Get<RectTransform>("Safe content"), 1, "home from exchange overlay");
                     break;
                 case 13:
                     CheckTabs(homeUI.Get<RectTransform>("Pot Home Tabs"), PotBottomTabs.Tab.Home);
-                    Press(homeUI.Get<Button>("Tab Collection"));
-                    var collection = UnityEngine.Object.FindObjectOfType<PotBottomTabs>().transform.parent;
-                    CheckEntering((RectTransform)collection.Find("Collection safe content"), 1, "collection");
+                    var team = homeUI.Get<Button>("Tab Team");
+                    CheckSound(() => CheckTeamNotice(team), true, "team plays the click sound");
+                    CheckSound(team, false, "team respects the sound setting", effectsEnabled: false);
+                    team.interactable = false;
+                    CheckSound(team, false, "disabled team button is silent");
+                    team.interactable = true;
+                    Check(flow.ScreenName == "home" && !homeUI.Get<Button>("Tab Home").interactable,
+                        "team keeps home selected");
+                    flow.ShowCollection();
                     break;
                 case 14:
-                    Check(flow.ScreenName == "collection", "collection tab opens existing collection screen");
+                    Check(flow.ScreenName == "collection", "existing collection screen still opens directly");
                     var collectionTabs = UnityEngine.Object.FindObjectOfType<PotBottomTabs>();
                     CheckTabs((RectTransform)collectionTabs.transform, PotBottomTabs.Tab.Collection);
-                    CheckSettled((RectTransform)collectionTabs.transform.parent.Find("Collection safe content"), "collection");
                     Finish(null);
                     return;
             }
@@ -279,13 +286,21 @@ public static class PotGloryValidation {
             ExecuteEvents.pointerClickHandler);
     }
 
+    static void CheckTeamNotice(Button button) {
+        Press(button);
+        var tips = UnityEngine.Object.FindObjectOfType<Match3DTips>();
+        Check(tips && tips.GetComponent<Match3DUIView>().Get<Text>("Message").text == "尽情期待", "team shows 尽情期待");
+    }
+
     static void CheckTabs(RectTransform bar, PotBottomTabs.Tab selected) {
         var art = bar.Find("Tab artwork");
-        var normalUV = art.Find("Background " + (PotBottomTabs.Tab)(((int)selected + 1) % 5)).GetComponent<RawImage>().uvRect;
+        var normalTab = selected == PotBottomTabs.Tab.Exchange ? PotBottomTabs.Tab.Glory : PotBottomTabs.Tab.Exchange;
+        var normalUV = art.Find("Background " + normalTab).GetComponent<RawImage>().uvRect;
         foreach (PotBottomTabs.Tab tab in Enum.GetValues(typeof(PotBottomTabs.Tab))) {
-            var tile = art.Find("Background " + tab).GetComponent<RawImage>();
-            var icon = (RectTransform)art.Find("Icon " + tab);
-            var label = (RectTransform)art.Find("Label " + tab);
+            string name = tab == PotBottomTabs.Tab.Collection && selected != PotBottomTabs.Tab.Collection ? "Team" : tab.ToString();
+            var tile = art.Find("Background " + name).GetComponent<RawImage>();
+            var icon = (RectTransform)art.Find("Icon " + name);
+            var label = (RectTransform)art.Find("Label " + name);
             Check(tile.texture && (tile.uvRect != normalUV) == (tab == selected) &&
                   Mathf.Abs(icon.anchoredPosition.y - (tab == selected ? 50 : 26)) < .1f &&
                   Mathf.Abs(label.anchoredPosition.y - 10) < .1f, selected + " selected state for " + tab);
@@ -308,14 +323,15 @@ public static class PotGloryValidation {
         ExecuteEvents.Execute(expected.gameObject, pointer, ExecuteEvents.pointerClickHandler);
     }
 
-    static void CheckSound(Button button, bool expected, string message) => CheckSound(() => Press(button), expected, message);
+    static void CheckSound(Button button, bool expected, string message, bool effectsEnabled = true) =>
+        CheckSound(() => Press(button), expected, message, effectsEnabled);
 
-    static void CheckSound(Action click, bool expected, string message) {
+    static void CheckSound(Action click, bool expected, string message, bool effectsEnabled = true) {
         var audio = (AudioSource)Get(flow, "effects");
         bool had = PlayerPrefs.HasKey("goose.effects");
         int old = PlayerPrefs.GetInt("goose.effects", 1);
         try {
-            PlayerPrefs.SetInt("goose.effects", 1);
+            PlayerPrefs.SetInt("goose.effects", effectsEnabled ? 1 : 0);
             audio.Stop();
             click();
             Check(audio.isPlaying == expected, message);

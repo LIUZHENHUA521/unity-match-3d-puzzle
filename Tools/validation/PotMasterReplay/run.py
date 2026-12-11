@@ -15,7 +15,8 @@ source=args.replay
 recording=json.loads(gzip.decompress(source.read_bytes()))
 day=time.strftime('%Y-%m-%d',time.gmtime(time.time()+8*3600))
 recording['status']='win';recording['level'].update(date=day,tier='bachelor',version='pot-fixture')
-payload=gzip.compress(json.dumps(recording).encode())
+payloads={tier:gzip.compress(json.dumps({**recording,'level':{**recording['level'],'tier':tier}}).encode())
+          for tier in ('bachelor','elite')}
 requests=[]
 class Handler(BaseHTTPRequestHandler):
  def log_message(self,*args): pass
@@ -24,23 +25,26 @@ class Handler(BaseHTTPRequestHandler):
   mode=(OUT/'mode').read_text() if (OUT/'mode').exists() else 'five'
   requests.append({'path':self.path,'mode':mode,'body':body})
   status=200;response={'ok':True}
-  if self.path.endswith('/daily'):response={'ok':True,'level':recording['level']}
+  tier=body.get('tier','bachelor')
+  if self.path.endswith('/daily'):response={'ok':True,'level':{**recording['level'],'tier':tier}}
   elif self.path.endswith('/list'):
    if body.get('kind')!='pot-masters':response={'ok':True,'list':[]}
    elif mode=='error':status=503;response={'ok':False,'error':'fixture unavailable'}
    else:
     total=5 if mode=='five' else 11
-    rows=[{'id':('a'*64 if i==0 else format(i,'064x')),'status':'win','stage':2,'date':day,'tier':'bachelor','levelVersion':'pot-fixture','resourceVersion':'pot-replay-resources-2','nickName':'挑战者'+str(i+1),'duration':150+i} for i in range(min(total,10))]
+    rows=[{'id':(('b' if tier=='elite' else 'a')*64 if i==0 else format(i,'064x')),'status':'win','stage':2,'date':day,'tier':tier,'levelVersion':'pot-fixture','resourceVersion':'pot-replay-resources-2','nickName':('清北' if tier=='elite' else '本科')+str(i+1),'duration':150+i} for i in range(min(total,10))]
     response={'ok':True,'date':day,'levelVersion':('pot-replaced' if mode=='version' else 'pot-fixture'),'total':total,'list':rows}
   elif self.path.endswith('/download-start'):
    time.sleep(.8)
-   if mode=='success':response={'ok':True,'download':{'url':f'http://127.0.0.1:{self.server.server_port}/file','format':'gzip-v1','sha256':hashlib.sha256(payload).hexdigest()}}
+   tier='elite' if body.get('id')=='b'*64 else 'bachelor'
+   if mode=='success':response={'ok':True,'download':{'url':f'http://127.0.0.1:{self.server.server_port}/file/{tier}','format':'gzip-v1','sha256':hashlib.sha256(payloads[tier]).hexdigest()}}
    else:status=503;response={'ok':False,'error':'fixture download failed'}
   else:status=404;response={'ok':False,'error':'fixture unknown route'}
   data=json.dumps(response).encode();self.send_response(status);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(data)));self.end_headers()
   try:self.wfile.write(data)
   except (BrokenPipeError,ConnectionResetError):pass
  def do_GET(self):
+  payload=payloads[self.path.rsplit('/',1)[-1]]
   self.send_response(200);self.send_header('Content-Length',str(len(payload)));self.end_headers();self.wfile.write(payload)
 server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
 threading.Thread(target=server.serve_forever,daemon=True).start()

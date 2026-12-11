@@ -2,11 +2,11 @@ using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Networking;
-public sealed class Match3DRewards : MonoBehaviour {
+public sealed partial class Match3DRewards : MonoBehaviour {
     [Serializable] public class Voucher {public string id,type,runId,recordId,rewardTier,status;public int money;public long createTime,expiresAt;}
     [Serializable] public class FragmentEntry {public string kind;public int delta;public long createdAt;public Voucher voucher;}
-    [Serializable] public class Reply {public int balance,sequence,dailyReward,ledgerCursor,clubGranted;public string date,communityQr,watchToken;public bool canClaim,bachelorClaimed,eliteClaimed,clubJoined,recommended,communityClaimed;public int[] clubTasks,clubLegacyTasks,clubProgress;public int replaysToday;public long serverNow,nextRefreshAt;public FragmentEntry[] entries;public Voucher voucher;public bool ok,testToolsEnabled;public string error,code,runId,rewardTier,ruleVersion;public Match3DDailyLevel level;public Voucher[] vouchers;public int nextCursor=-1;}
-    [Serializable] class StartBody {public string requestId,tier,themeId;public int levelProtocol=3;public string openingVersion=Match3DDailySnapshot.ResourceVersion;}
+    [Serializable] public class Reply {public int balance,sequence,dailyReward,ledgerCursor,clubGranted;public string date,communityQr,watchToken;public bool canClaim,elementaryClaimed,bachelorClaimed,eliteClaimed,clubJoined,recommended,communityClaimed;public int[] clubTasks,clubLegacyTasks,clubProgress;public int replaysToday,watchReward;public long serverNow,nextRefreshAt;public FragmentEntry[] entries;public Voucher voucher;public bool ok,testToolsEnabled,practiceOffered;public string error,code,runId,rewardTier,ruleVersion,elementaryMode,elementaryBill,paymentState,qrUrl,activityId;public Match3DDailyLevel level;public Voucher[] vouchers;public int nextCursor=-1;}
+    [Serializable] class StartBody {public string requestId,tier,themeId;public bool practice;public int levelProtocol=3;public string openingVersion=Match3DDailySnapshot.ResourceVersion;}
     public static Match3DRewards Instance {get;private set;}
     string endpoint;bool starting;
     readonly System.Collections.Generic.HashSet<string> presented=new System.Collections.Generic.HashSet<string>();
@@ -62,7 +62,7 @@ public sealed class Match3DRewards : MonoBehaviour {
         bool ready=false;yield return account.EnsureReady(ok=>ready=ok);
         if(!ready){completed(new Reply{error=string.IsNullOrEmpty(account.Status)?"登录失败，请重试":account.Status});yield break;}
         using(var req=new UnityWebRequest(endpoint+(daily?"/levels/":"/rewards/")+action,"POST")){
-            req.uploadHandler=new UploadHandlerRaw(System.Text.Encoding.UTF8.GetBytes(json));req.downloadHandler=new DownloadHandlerBuffer();req.timeout=10;
+            req.uploadHandler=new UploadHandlerRaw(System.Text.Encoding.UTF8.GetBytes(json));req.downloadHandler=new DownloadHandlerBuffer();req.timeout=action=="elementary-pay"?40:10;
             req.SetRequestHeader("Content-Type","application/json");req.SetRequestHeader("Authorization","Bearer "+account.RecordToken);
             if(!daily&&action=="runs")req.SetRequestHeader("X-Pot-Business-Result","1");
             yield return req.SendWebRequest();Reply result=null;

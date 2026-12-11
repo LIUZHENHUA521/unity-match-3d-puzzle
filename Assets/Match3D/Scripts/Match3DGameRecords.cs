@@ -27,7 +27,7 @@ public sealed class Match3DGameRecords : MonoBehaviour {
         public long rejectedAt,rejectionHttpStatus;public string rejectionReason;
     }
     [Serializable] public class Queue { public List<Pending> items=new List<Pending>(); }
-    [Serializable] class Receipt {public bool ok;public string recordId,voucherId,rewardError,error;public PotCertificateData certificate;}
+    [Serializable] class Receipt {public bool ok;public string recordId,voucherId,rewardError,error,elementaryBill;public PotCertificateData certificate;}
     public static Match3DGameRecords Instance {get;private set;}
     const string QueueKey="goose.records.queue.v1";
     Match3DDailyLevel dailyLevel;
@@ -157,7 +157,7 @@ public sealed class Match3DGameRecords : MonoBehaviour {
                 Receipt receipt=null;try{receipt=JsonUtility.FromJson<Receipt>(req.downloadHandler.text);}catch{}
                 if(req.result==UnityWebRequest.Result.Success&&receipt!=null&&receipt.ok){if(item.reward&&item.action=="finish"&&Match3DFlow.Instance&&account.Ready&&account.State.inviteCode==item.owner){
                         var record=JsonUtility.FromJson<Record>(item.json);var flow=Match3DFlow.Instance;
-                        bool handled=flow.ReceivePotSettlement(item.owner,record.runId,record.recordId,receipt.certificate,receipt.voucherId,receipt.rewardError);
+                        bool handled=flow.ReceivePotSettlement(item.owner,record.runId,record.recordId,receipt.certificate,receipt.voucherId,receipt.rewardError,receipt.elementaryBill);
                         // Historical settlements remain in My Rewards; never cover a different active result.
                         if(!handled&&flow.ScreenName!="game"){
                             if(!string.IsNullOrEmpty(receipt.voucherId)&&Match3DRewards.Instance)Match3DRewards.Instance.NotifyReceivedVoucher(receipt.voucherId,item.owner);
