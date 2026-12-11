@@ -103,6 +103,11 @@ for skin, name, height, width in (
     panel = replica_resources / skin / (name + '.png')
     subprocess.run(['sips', '-z', str(height), str(width), str(panel)], check=True)
 
+# Match the release import resolution and align opaque backgrounds for BC1.
+for background in (replica_resources / 'ThemeBackgrounds').glob('*.jpg'):
+    width = {'playful-toys': 724, 'tasty-kitchen': 576}.get(background.stem, 512)
+    subprocess.run(['sips', '-z', '1024', str(width), str(background)], check=True)
+
 # Quantize only the approved UI skins in the disposable release copy.
 # Keep original dimensions, alpha, sprite metadata and editable source artwork.
 # pngquant rejects images below the quality floor instead of degrading them.

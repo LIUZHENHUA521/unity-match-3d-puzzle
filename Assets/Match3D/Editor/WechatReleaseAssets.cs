@@ -48,6 +48,8 @@ public static class WechatReleaseAssets {
                 path.EndsWith("_MetallicSmoothness.png", StringComparison.Ordinal) ||
                 Path.GetFileName(path).StartsWith("Pot_Toy", StringComparison.Ordinal))
                 CrunchWebGlTexture(path, 256);
+            else if (Path.GetFileName(path).Contains("_atlas"))
+                CrunchWebGlTexture(path, 1024, TextureImporterFormat.DXT1Crunched);
         }
         // Exchange slices this 1024px sheet at authored pixel coordinates.
         CrunchWebGlTexture(root + "PotExchangeArt.png");
@@ -59,19 +61,11 @@ public static class WechatReleaseAssets {
         homeSettings.overridden=true;homeSettings.maxTextureSize=32;homeSettings.format=TextureImporterFormat.DXT1;
         homeImporter.SetPlatformTextureSettings(homeSettings);homeImporter.SaveAndReimport();
         Atlas("WechatBackgrounds", new[]{root+"HomeSkinPS/img_Homepage_bg2.jpg"},TextureImporterFormat.DXT1,64);
-        // Opaque gameplay backdrops need no alpha channel. Limit only release
-        // sprites to 1024px so their decoded textures fit the mini-game package.
+        // Keep the named Resources sprites available without packing a second copy.
         var backgrounds = new[]{"playful-toys", "tasty-kitchen", "foodie-party", "pot-vegetable", "pot-meat", "pot-grocery", "pot-fruit", "pot-sweets"}
             .Select(id => root+"ThemeBackgrounds/"+id+".jpg").ToArray();
-        foreach (var path in backgrounds) {
-            var importer=(TextureImporter)AssetImporter.GetAtPath(path);
-            var settings=importer.GetPlatformTextureSettings("WebGL");
-            settings.overridden=true; settings.maxTextureSize=1024;
-            settings.format=TextureImporterFormat.DXT1;
-            settings.textureCompression=TextureImporterCompression.CompressedHQ;
-            importer.SetPlatformTextureSettings(settings); importer.SaveAndReimport();
-        }
-        Atlas("WechatThemeBackgrounds", backgrounds, TextureImporterFormat.DXT1);
+        foreach (var path in backgrounds)
+            CrunchWebGlTexture(path, 1024, TextureImporterFormat.DXT1Crunched);
 
         var scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
         // The production flow supplies its own theme catalogs for both stages.
@@ -111,12 +105,13 @@ public static class WechatReleaseAssets {
         SpriteAtlasUtility.PackAllAtlases(BuildTarget.WebGL);
     }
 
-    static void CrunchWebGlTexture(string path, int maxSize=1024) {
+    static void CrunchWebGlTexture(string path, int maxSize=1024,
+                                   TextureImporterFormat format=TextureImporterFormat.DXT5Crunched) {
         var importer = (TextureImporter)AssetImporter.GetAtPath(path);
         var settings = importer.GetPlatformTextureSettings("WebGL");
         settings.overridden = true;
         settings.maxTextureSize = Math.Min(settings.maxTextureSize, maxSize);
-        settings.format = TextureImporterFormat.DXT5Crunched;
+        settings.format = format;
         settings.crunchedCompression = true;
         settings.compressionQuality = 75;
         importer.SetPlatformTextureSettings(settings);
