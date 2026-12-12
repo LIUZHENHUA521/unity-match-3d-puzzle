@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.Experimental.Rendering;
 using UnityEngine.UI;
 
 public static class PotGloryValidation {
@@ -96,7 +97,8 @@ public static class PotGloryValidation {
                     Check(first.transform.Find("Certificate card/Stamp").GetComponent<Image>().sprite, "card includes issued seal");
                     Check(first.badge.activeSelf && first.GetComponentsInChildren<Button>().Length == 1, "card shows new badge and provides one tap target");
                     Capture("glory-long", 720, 1564);
-                    Capture("glory-short", 720, 1280);
+                    Capture("glory-short", 720, 1280, checkCorners: true);
+                    Capture("glory-narrow", 411, 890, 24);
                     Capture("glory-tablet", 768, 1024);
                     Capture("glory-safe-area", 820, 1792, 68, 96);
                     Capture("glory-deep-inset", 820, 1792, 68, 152);
@@ -124,7 +126,7 @@ public static class PotGloryValidation {
                     break;
                 case 4:
                     detail = Detail();
-                    Capture("glory-detail", 720, 1280);
+                    Capture("glory-detail", 720, 1280, checkCorners: true);
                     var replay = detail.claim;
                     Check(replay.IsInteractable(), "ready replay is only available in detail");
                     CheckSound(() => Tap(replay.GetComponent<RectTransform>(), new Vector2(.5f, .5f), replay), true, "watch replay plays the game click");
@@ -536,12 +538,14 @@ public static class PotGloryValidation {
         }
     }
 
-    static void Capture(string name, int width, int height, int bottom = 0, int top = 0, PotLeaderboardView ranking = null) {
+    static void Capture(string name, int width, int height, int bottom = 0, int top = 0,
+        PotLeaderboardView ranking = null, bool checkCorners = false) {
         var canvas = (Canvas)Get(flow, "canvas");
         var camera = new GameObject("Capture").AddComponent<Camera>();
         camera.transform.position = new Vector3(0, 0, -10);
         camera.clearFlags = CameraClearFlags.SolidColor;
         var target = new RenderTexture(width, height, 24);
+        if (checkCorners) target.depthStencilFormat = GraphicsFormat.D16_UNorm;
         target.Create();
         camera.targetTexture = target;
         var old = RenderTexture.active;
@@ -588,6 +592,7 @@ public static class PotGloryValidation {
             tab.GetWorldCorners(corners);
             Check(Mathf.Abs(corners[1].y - listBottom) < .01f, name + " viewport stops at the fixed bottom bar");
         }
+        Image diploma = null;
         if (Get(flow, "modal") is RectTransform modal && modal) {
             var detail = modal.GetComponent<PotCertificateView>();
             detail.GetComponent<PotCertificateLayout>().Fit();
@@ -595,6 +600,7 @@ public static class PotGloryValidation {
             detail.card.GetWorldCorners(corners);
             var cardWidth = camera.WorldToViewportPoint(corners[2]).x - camera.WorldToViewportPoint(corners[0]).x;
             Check(cardWidth > .95f && cardWidth < 1.01f, "detail artwork fills the phone width");
+            diploma = detail.diplomaArtwork;
         }
         camera.Render();
         RenderTexture.active = target;
@@ -606,6 +612,11 @@ public static class PotGloryValidation {
             if (bottom > 0) CheckDividers(texture, bottom / 2, name + " continues the separators through the bottom inset");
         }
         File.WriteAllBytes(Out + name + ".png", texture.EncodeToPNG());
+        if (checkCorners) {
+            Check(target.depthStencilFormat == GraphicsFormat.D16_UNorm, name + " uses a depth buffer without stencil");
+            if (!diploma) diploma = Rows()[0].transform.Find("Certificate card/Diploma").GetComponent<Image>();
+            CheckCertificateCorners(name, camera, target, texture, diploma);
+        }
         canvas.renderMode = mode;
         canvas.worldCamera = oldCamera;
         RenderTexture.active = old;
@@ -617,12 +628,55 @@ public static class PotGloryValidation {
         apply.Invoke(home, new object[] { new Vector2Int(Screen.width, Screen.height), Screen.safeArea });
     }
 
+    static void CheckCertificateCorners(string name, Camera camera, RenderTexture target, Texture2D frame, Image diploma) {
+        var rect = diploma.rectTransform.rect;
+        var points = new Vector2Int[8];
+        var colors = new Color[points.Length];
+        for (int corner = 0; corner < 4; corner++) {
+            bool right = (corner & 1) != 0;
+            bool top = (corner & 2) != 0;
+            points[corner * 2] = PixelAt(3, 3);
+            // The "new" badge can cover the artwork immediately inside the top-right corner.
+            points[corner * 2 + 1] = PixelAt(20, 70);
+
+            Vector2Int PixelAt(float xInset, float yInset) {
+                var local = new Vector3(right ? rect.xMax - xInset : rect.xMin + xInset,
+                    top ? rect.yMax - yInset : rect.yMin + yInset);
+                var screen = camera.WorldToScreenPoint(diploma.rectTransform.TransformPoint(local));
+                return new Vector2Int(Mathf.FloorToInt(screen.x), Mathf.FloorToInt(screen.y));
+            }
+        }
+        for (int i = 0; i < points.Length; i++) colors[i] = frame.GetPixel(points[i].x, points[i].y);
+
+        diploma.enabled = false;
+        try {
+            Canvas.ForceUpdateCanvases();
+            camera.Render();
+            RenderTexture.active = target;
+            frame.ReadPixels(new Rect(0, 0, frame.width, frame.height), 0, 0);
+            frame.Apply();
+            for (int i = 0; i < points.Length; i++) {
+                Color difference = colors[i] - frame.GetPixel(points[i].x, points[i].y);
+                float distance = Mathf.Abs(difference.r) + Mathf.Abs(difference.g) + Mathf.Abs(difference.b);
+                if (i % 2 == 0 && distance > .02f || i % 2 == 1 && distance < .08f)
+                    throw new Exception(name + " unexpected certificate pixel " + i + " at " + points[i] + " (difference " + distance + ")");
+            }
+            Check(true, name + " renders all four rounded corners and keeps the adjacent artwork visible");
+        } finally {
+            diploma.enabled = true;
+        }
+    }
+
     static void CheckDividers(Texture2D texture, int y, string message) {
+        var dividerColor = new Color32(20, 86, 154, 255);
         for (int edge = 1; edge < 5; edge++) {
             int x = texture.width * edge / 5;
-            float line = Mathf.Min(texture.GetPixel(x - 1, y).b, texture.GetPixel(x, y).b);
-            float background = Mathf.Min(texture.GetPixel(x - 4, y).b, texture.GetPixel(x + 4, y).b);
-            if (background - line < .12f) throw new Exception(message + " (boundary " + edge + ")");
+            int pixels = 0;
+            for (int column = x - 2; column <= x + 2; column++) {
+                Color32 pixel = texture.GetPixel(column, y);
+                if (pixel.Equals(dividerColor)) pixels++;
+            }
+            if (pixels != 1) throw new Exception(message + $" (boundary {edge} has {pixels} pixels)");
         }
         Check(true, message);
     }

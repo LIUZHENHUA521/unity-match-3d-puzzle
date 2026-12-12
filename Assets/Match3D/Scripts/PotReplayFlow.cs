@@ -157,7 +157,7 @@ public partial class Match3DFlow {
     public void EndPotReplay(){
         if(potReplayOverlay)Destroy(potReplayOverlay.gameObject);
         LocalPreview=false;
-        bool glory=potReplayReturnToGlory,masters=potReplayReturnToMasters;
+        bool glory=potReplayReturnToGlory,masters=potReplayReturnToMasters,showTabs=potReplayReturnWithTabs;
         var position=potReplayGloryPosition;
         string tier=potReplayReturnTier,owner=potReplayReturnOwner,date=potReplayReturnDate;
         float scroll=potReplayReturnScroll;
@@ -167,7 +167,7 @@ public partial class Match3DFlow {
         potReplayGloryPosition=null;
         Home();
         if(position!=null)ShowPotGlory(position);
-        else if(masters&&tier!=null&&owner==PotMasterReplayAccess.Account()&&date==Today)ShowPotClearanceReplays(tier,scroll);
+        else if(masters&&tier!=null&&owner==PotMasterReplayAccess.Account()&&date==Today)ShowPotClearanceReplays(tier,scroll,showTabs);
         else if(masters&&tier==null)ShowPotMasterReplays();
         else if(glory)ShowPotGlory();
     }

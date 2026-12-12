@@ -16,6 +16,9 @@ public sealed class PotBottomTabs : MonoBehaviour {
     readonly RawImage[] backgrounds = new RawImage[Count];
     readonly RawImage[] insetTiles = new RawImage[Count];
     readonly RectTransform[] icons = new RectTransform[Count];
+    readonly RectTransform[] dividers = new RectTransform[Count - 1];
+    readonly RectTransform[] insetDividers = new RectTransform[Count - 1];
+    Canvas canvas;
     Texture2D atlas;
     Button[] buttons;
     Tab selected;
@@ -85,9 +88,11 @@ public sealed class PotBottomTabs : MonoBehaviour {
 
     void Build(RectTransform bar, RectTransform inset, Tab initialTab, Button[] targets) {
         atlas = Resources.Load<Texture2D>("Match3D/HomeSkinPS/PotBottomTabs");
+        canvas = bar.GetComponentInParent<Canvas>();
         buttons = targets;
         // Place the visual layers below the existing click targets.
         var art = RectUnder(bar, "Tab artwork");
+        art.sizeDelta = Vector2.right * (CellWidth * Count);
         art.SetAsFirstSibling();
 
         for (int i = 0; i < Count; i++) {
@@ -108,16 +113,43 @@ public sealed class PotBottomTabs : MonoBehaviour {
             insetTiles[i] = tile;
         }
         for (int i = 1; i < Count; i++) {
-            float edge = (float)i / Count;
-            const float halfWidth = 1f / (CellWidth * Count);
-            var divider = Divider(art, "Tab divider " + i);
-            divider.anchoredPosition = new Vector2(i * CellWidth - 1, 0);
-            divider.sizeDelta = new Vector2(2, BackgroundHeight);
-            var insetDivider = Divider(inset, "Inset divider " + i);
-            insetDivider.anchorMin = new Vector2(edge - halfWidth, 0);
-            insetDivider.anchorMax = new Vector2(edge + halfWidth, 1);
-            insetDivider.offsetMin = insetDivider.offsetMax = Vector2.zero;
+            dividers[i - 1] = Divider(art, "Tab divider " + i);
+            dividers[i - 1].sizeDelta = new Vector2(1, BackgroundHeight);
+            insetDividers[i - 1] = Divider(inset, "Inset divider " + i);
+            insetDividers[i - 1].anchorMax = Vector2.up;
         }
+    }
+
+    void OnEnable() => Canvas.preWillRenderCanvases += AlignDividers;
+    void OnDisable() => Canvas.preWillRenderCanvases -= AlignDividers;
+
+    void AlignDividers() {
+        if (!canvas) return;
+        var rootCanvas = canvas.rootCanvas;
+        var camera = rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : rootCanvas.worldCamera;
+        var art = (RectTransform)dividers[0].parent;
+        var inset = (RectTransform)insetDividers[0].parent;
+        var artPixels = HorizontalPixelRange(art, camera);
+        var insetPixels = HorizontalPixelRange(inset, camera);
+        if (artPixels.y <= artPixels.x || insetPixels.y <= insetPixels.x) return;
+
+        float artUnitsPerPixel = art.rect.width / (artPixels.y - artPixels.x);
+        float insetUnitsPerPixel = inset.rect.width / (insetPixels.y - insetPixels.x);
+        for (int i = 0; i < dividers.Length; i++) {
+            // Use the same screen-pixel column on both sides of the safe-area seam.
+            float x = Mathf.Floor(artPixels.x + (i + 1) * CellWidth / artUnitsPerPixel);
+            dividers[i].anchoredPosition = Vector2.right * ((x - artPixels.x) * artUnitsPerPixel);
+            dividers[i].sizeDelta = new Vector2(artUnitsPerPixel, BackgroundHeight);
+            insetDividers[i].anchoredPosition = Vector2.right * ((x - insetPixels.x) * insetUnitsPerPixel);
+            insetDividers[i].sizeDelta = Vector2.right * insetUnitsPerPixel;
+        }
+    }
+
+    static Vector2 HorizontalPixelRange(RectTransform rect, Camera camera) {
+        float y = rect.rect.yMin;
+        float left = RectTransformUtility.WorldToScreenPoint(camera, rect.TransformPoint(rect.rect.xMin, y, 0)).x;
+        float right = RectTransformUtility.WorldToScreenPoint(camera, rect.TransformPoint(rect.rect.xMax, y, 0)).x;
+        return new Vector2(left, right);
     }
 
     public void Select(Tab tab, bool immediate = false) {

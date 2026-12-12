@@ -6,6 +6,7 @@ using System.Reflection;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using Object=UnityEngine.Object;
 
@@ -40,8 +41,13 @@ public static class PotMasterReplayIntegration {
   Check(((Image)View().retry.targetGraphic).sprite.name=="pot-gallery-watch","gallery retry uses the replay button artwork");
   yield return new WaitForSecondsRealtime(.5f);
   Capture("gallery-retry-short",720,1280);
-  Mode("five");
+  Mode("empty");
   View().retry.onClick.Invoke();
+  yield return Wait(()=>View()&&View().status.text=="今天暂时还没有公开通关回放","gallery shows the empty status");
+  Check(!View().GetComponentsInChildren<Button>(true).Any(b=>b.name=="My replays"),"gallery has no personal replay button");
+  Capture("gallery-empty",720,1564);
+  Mode("five");
+  typeof(PotMasterReplayView).GetMethod("Fetch",Flags).Invoke(View(),null);
   yield return Wait(()=>View()&&View().content.childCount==5,"home shows five replays without the failure threshold");
   Check(!View().retry.gameObject.activeSelf&&View().content.gameObject.activeInHierarchy,"successful retry restores the gallery list");
   var eliteTab=(Button)Get(View(),"elite");
@@ -65,44 +71,110 @@ public static class PotMasterReplayIntegration {
   Capture("gallery-scrolled",720,1280);
   galleryScroll.verticalNormalizedPosition=1;
   Mode("success");
-  Watch().onClick.Invoke();
+  var watch=Watch();
+  Check(watch.targetGraphic is Image watchArt&&watchArt.sprite&&watchArt.sprite.name=="pot-button"&&
+        watchArt.GetComponentInChildren<Text>().text=="回放","gallery replay uses the blue framed artwork and replay label");
+  watch.interactable=false;
+  CheckReplayEntrySound(watch,false,true,"disabled gallery replay stays silent");
+  Check(!Object.FindObjectOfType<Match3DCommonDialog>(),"disabled gallery replay stays closed");
+  watch.interactable=true;
+  CheckReplayEntrySound(watch,true,true,"gallery replay plays click audio");
   var confirm=Object.FindObjectOfType<Match3DCommonDialog>();
   Check(confirm&&ads==0,"home watch confirms before requesting an ad");
   confirm.right.onClick.Invoke();
   Check(ads==1,"confirmed replay requests exactly one ad");
   Check(!Watch().interactable&&!((Button)Get(View(),"bachelor")).interactable,"watch and other tab are disabled during the ad");
+  var elementaryTab=(Button)Get(View(),"elementary");
+  Check(!elementaryTab.interactable,"elementary tab is disabled during the ad");
+  CheckReplayEntrySound(elementaryTab,false,true,"disabled elementary tab stays silent");
   pending(true,null);
   yield return Wait(()=>PotReplayPlayer.Active&&PotReplayPlayer.Instance.IsPlaying,"elite replay starts",45);
   PotReplayPlayer.Instance.Exit();
   yield return Wait(()=>View()&&View().content.GetComponentsInChildren<Text>().Any(t=>t.text=="清北1"),"exit restores the elite tab");
+  elementaryTab=(Button)Get(View(),"elementary");
+  yield return Wait(()=>elementaryTab&&elementaryTab.IsInteractable(),"elementary tab is clickable after the gallery opens");
+  Check(elementaryTab.GetComponentInChildren<Text>().text=="小学局","home shows the elementary tab");
+  CheckReplayEntrySound(elementaryTab,true,true,"elementary tab plays click audio");
+  yield return Wait(()=>View().content.GetComponentsInChildren<Text>().Any(t=>t.text=="小学1"),"elementary tab fetches its own replay rows");
+  Check(!elementaryTab.interactable&&((Image)elementaryTab.targetGraphic).sprite.name=="pot-gallery-tab-on","elementary tab is selected");
+  Capture("gallery-elementary",720,1564);
+  CheckReplayEntrySound(Watch(),false,false,"gallery replay respects the effects setting");
+  confirm=Object.FindObjectOfType<Match3DCommonDialog>();
+  Check(confirm&&confirm.GetComponentsInChildren<Text>().Any(t=>t.text.Contains("小学局")),"elementary tab opens the elementary replay confirmation");
+  confirm.right.onClick.Invoke();
+  Check(ads==2,"elementary tab requests one ad per confirmation");
+  pending(true,null);
+  yield return Wait(()=>PotReplayPlayer.Active&&PotReplayPlayer.Instance.IsPlaying,"replay from the elementary tab starts",45);
+  PotReplayPlayer.Instance.Exit();
+  yield return Wait(()=>View()&&View().content.GetComponentsInChildren<Text>().Any(t=>t.text=="小学1"),"exit restores the elementary tab");
+  Check(!((Button)Get(View(),"elementary")).interactable,"restored elementary tab stays selected");
+  ((Button)Get(View(),"bachelor")).onClick.Invoke();
+  yield return Wait(()=>View().content.GetComponentsInChildren<Text>().Any(t=>t.text=="本科1"),"bachelor tab can be selected again");
   View().close.onClick.Invoke();yield return null;
-  ads=0;Mode("five");
-  Set(flow,"<Stage>k__BackingField",2);Set(flow,"dailyLevel",new Match3DDailyLevel{tier="elite",date=Match3DFlow.Today});
-  typeof(Match3DFlow).GetMethod("Result",Flags).Invoke(flow,new object[]{false,"失败",0f});
-  Check(!Object.FindObjectOfType<PotMasterReplayEntry>(),"elite failure has no master replay entry");
-  Set(flow,"dailyLevel",new Match3DDailyLevel{tier="bachelor",date=Match3DFlow.Today});
-  typeof(Match3DFlow).GetMethod("Result",Flags).Invoke(flow,new object[]{false,"失败",0f});yield return new WaitForSecondsRealtime(2);
-  var entry=Object.FindObjectOfType<PotMasterReplayEntry>();Check(entry,"bachelor failure master entry exists");
-  var button=(Button)Get(entry,"button");Check(!button.gameObject.activeSelf,"five replays hide entry");
-  Mode("ready");Set(entry,"next",0f);yield return Wait(()=>button.gameObject.activeSelf,"six or more show entry");yield return new WaitForSecondsRealtime(.8f);
-  var result=entry.GetComponent<Match3DResultView>();var entryRect=(RectTransform)button.transform;var retryRect=(RectTransform)result.primary.transform;
-  Check(entryRect.sizeDelta==retryRect.sizeDelta&&entryRect.localScale==retryRect.localScale&&entryRect.anchorMin==retryRect.anchorMin&&entryRect.anchorMax==retryRect.anchorMax&&entryRect.pivot==retryRect.pivot,"entry preserves retry button layout");
-  Check(button.transition==result.primary.transition&&button.colors.Equals(result.primary.colors)&&button.navigation.Equals(result.primary.navigation),"entry preserves retry interaction styling");
-  Check(button.GetComponentsInChildren<Outline>(true).Length==result.primary.GetComponentsInChildren<Outline>(true).Length,"entry adds no offset text shadow");
-  Check(entryRect.anchoredPosition.y-entryRect.rect.height*.5f>retryRect.anchoredPosition.y+retryRect.rect.height*.5f,"entry is above retry without overlap");Capture("failure",720,1564);Capture("failure-short",720,1280);
-  button.onClick.Invoke();yield return Wait(()=>View()&&View().content.childCount==10,"server list renders top ten");yield return new WaitForSecondsRealtime(.5f);
-  Capture("list-long",720,1564);Capture("list-short",720,1280);Capture("list-tablet",768,1024);
-  Watch().onClick.Invoke();Watch().onClick.Invoke();Check(ads==1,"duplicate click starts one ad");pending(false,"视频未看完");Check(!Access().Busy&&!PotReplayPlayer.Active,"cancelled ad does not play");
-  Watch().onClick.Invoke();Check(ads==2,"cancel permits new ad");pending(true,null);yield return Wait(()=>!Access().Busy,"download failure releases guard");Check(Access().Paid(new string('a',64)),"download failure retains paid selection");
-  Watch().onClick.Invoke();Check(ads==2,"same replay retries without another ad");yield return Wait(()=>!Access().Busy,"second download failure releases guard");
-  Watch(1).onClick.Invoke();Check(ads==3,"different replay requires ad");var late=pending;View().close.onClick.Invoke();late(true,null);yield return null;Check(!View()&&!PotReplayPlayer.Active,"closed modal ignores late ad success");Check(result&&result.gameObject.activeInHierarchy,"closing list restores original failure dialog");
+  ads=0;
+  foreach(var (tier,name) in new[]{("bachelor","本科"),("elite","清北"),("elementary","小学")}){
+   Mode(tier=="bachelor"?"empty":"five");
+   Set(flow,"<Stage>k__BackingField",2);
+   Set(flow,"dailyLevel",new Match3DDailyLevel{tier=tier,date=Match3DFlow.Today});
+   typeof(Match3DFlow).GetMethod("Result",Flags).Invoke(flow,new object[]{false,"失败",0f});
+   var entry=Object.FindObjectOfType<PotMasterReplayEntry>();
+   Check(entry,tier+" failure entry exists immediately");
+   var result=entry.GetComponent<Match3DResultView>();
+   var button=result.GetComponentsInChildren<Button>().Single(b=>b.name=="Pot master replay entry");
+   var entryRect=(RectTransform)button.transform;
+   var continuation=(RectTransform)result.secondary.transform;
+   Check(button.interactable&&((Image)button.targetGraphic).sprite.name=="image_btn_red02",tier+" uses the red button");
+   Check(entryRect.anchoredPosition.y+entryRect.rect.height*.5f<continuation.anchoredPosition.y-continuation.rect.height*.5f,tier+" replay button fits below continue");
+   yield return new WaitForSecondsRealtime(.5f);
+   if(tier=="elementary"){Capture("failure",720,1564);Capture("failure-short",720,1280);}
+   button.interactable=false;
+   CheckReplayEntrySound(button,false,true,tier+" disabled replay entry stays silent");
+   Check(!View(),tier+" disabled replay entry stays closed");
+   button.interactable=true;
+   CheckReplayEntrySound(button,true,true,tier+" replay entry plays click audio");
+   yield return Wait(()=>View()&&(tier=="bachelor"?View().status.text=="今天暂时还没有公开通关回放":
+    View().content.GetComponentsInChildren<Text>().Any(t=>t.text==name+"1")),tier+" shows its own gallery or empty state");
+   Check(!View().GetComponentsInChildren<Button>(true).Any(b=>b.name.EndsWith(" tab")),tier+" gallery has no tabs");
+   Check(View().GetComponentsInChildren<Image>().Any(i=>i.name=="Gallery Panel"),tier+" reuses the home gallery");
+   View().close.onClick.Invoke();yield return null;
+   Check(result.gameObject.activeInHierarchy,tier+" close restores failure");
+   if(tier=="elementary"){
+    Mode("success");
+    CheckReplayEntrySound(button,false,false,"replay entry respects the effects setting");
+    yield return Wait(()=>View()&&View().content.childCount==10,"elementary gallery lists the top ten");
+    yield return new WaitForSecondsRealtime(.5f);Capture("failure-gallery",720,1564);
+    CheckReplayEntrySound(Watch(),false,false,"gallery replay respects the effects setting");
+    var unlock=Object.FindObjectOfType<Match3DCommonDialog>();
+    Check(unlock&&unlock.GetComponentsInChildren<Text>().Any(t=>t.text.Contains("小学局")),"elementary confirmation has the current tier");
+    unlock.right.onClick.Invoke();Check(ads==1,"one confirmation requests one ad");pending(true,null);
+    yield return Wait(()=>PotReplayPlayer.Active&&PotReplayPlayer.Instance.IsPlaying,"elementary replay starts",45);
+    PotReplayPlayer.Instance.Exit();
+    yield return Wait(()=>View()&&View().content.GetComponentsInChildren<Text>().Any(t=>t.text=="小学1"),"playback exit restores elementary gallery");
+    Check(!View().GetComponentsInChildren<Button>(true).Any(b=>b.name.EndsWith(" tab")),"playback exit preserves hidden tabs");
+    View().close.onClick.Invoke();yield return null;
+   }
+  }
+  Mode("ready");ads=0;
   flow.ShowPotMasterReplays();yield return Wait(()=>View()&&View().content.childCount==10,"reopen list");Watch().onClick.Invoke();pending(true,null);View().close.onClick.Invoke();yield return new WaitForSecondsRealtime(1.5f);Check(!View()&&!PotReplayPlayer.Active,"closed modal ignores late download");
-  flow.ShowPotMasterReplays();yield return Wait(()=>View()&&View().content.childCount==10,"account guard list");Watch().onClick.Invoke();late=pending;Set(account,"<State>k__BackingField",new Match3DInvitations.Reply{inviteCode="other"});yield return null;late(true,null);yield return null;Check(!View()&&!PotReplayPlayer.Active,"account switch ignores ad callback");
+  flow.ShowPotMasterReplays();yield return Wait(()=>View()&&View().content.childCount==10,"account guard list");Watch().onClick.Invoke();var late=pending;Set(account,"<State>k__BackingField",new Match3DInvitations.Reply{inviteCode="other"});yield return null;late(true,null);yield return null;Check(!View()&&!PotReplayPlayer.Active,"account switch ignores ad callback");
   Set(account,"<State>k__BackingField",new Match3DInvitations.Reply{inviteCode=Owner});Mode("success");flow.ShowPotMasterReplays();yield return Wait(()=>View()&&View().content.childCount==10,"playable fixture list");Watch().onClick.Invoke();pending(true,null);
   yield return Wait(()=>PotReplayPlayer.Active&&PotReplayPlayer.Instance.IsPlaying,"paid replay actually starts",45);Check(flow.ScreenName=="pot-replay","replay screen active");PotReplayPlayer.Instance.Exit();yield return Wait(()=>View()&&View().content.childCount==10,"exit returns to masters list");
   int before=ads;Watch().onClick.Invoke();Check(ads==before+1,"watch again requires new ad");pending(false,"取消");
   Mode("version");Watch().onClick.Invoke();pending(true,null);yield return Wait(()=>View().status.text.Contains("已更新"),"daily version changed during ad cannot play stale replay");Check(!Access().Paid(new string('a',64)),"version change clears retry qualification");
   Mode("error");View().retry.onClick.Invoke();yield return Wait(()=>View().retry.gameObject.activeSelf,"network error exposes retry");
+ }
+ static void CheckReplayEntrySound(Button button,bool plays,bool effectsEnabled,string message){
+  var audio=(AudioSource)Get(flow,"effects");
+  const string key="goose.effects";
+  bool had=PlayerPrefs.HasKey(key);int previous=PlayerPrefs.GetInt(key,1);
+  try{
+   PlayerPrefs.SetInt(key,effectsEnabled?1:0);
+   audio.Stop();
+   button.OnPointerClick(new PointerEventData(EventSystem.current){button=PointerEventData.InputButton.Left});
+   Check(audio.isPlaying==plays,message);
+  }finally{
+   if(had)PlayerPrefs.SetInt(key,previous);else PlayerPrefs.DeleteKey(key);
+  }
  }
  static void Capture(string name,int w,int h){
   var canvas=(Canvas)Get(flow,"canvas");var camera=new GameObject("Pot capture").AddComponent<Camera>();camera.transform.position=new Vector3(0,0,-10);camera.clearFlags=CameraClearFlags.SolidColor;

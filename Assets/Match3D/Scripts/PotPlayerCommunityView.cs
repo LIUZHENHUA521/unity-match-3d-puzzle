@@ -6,6 +6,9 @@ using UnityEngine;
 using UnityEngine.UI;
 
 public sealed class PotPlayerCommunityView : MonoBehaviour {
+    const float PanelHeight = 796;
+    const float VerticalMargin = 41;
+    const float CloseHitSize = 88;
     static readonly Color Ink = new Color32(36, 86, 132, 255);
     Texture2D qrTexture;
     TextAsset qrFile;
@@ -39,27 +42,36 @@ public sealed class PotPlayerCommunityView : MonoBehaviour {
             }
         }
 
-        var layout = CenteredLayout(transform, "Community Layout", 720, 1010);
+        var layout = CenteredLayout(transform, "Community Layout", 720, PanelHeight + 2 * VerticalMargin);
         Fit(transform, layout);
-        var panel = Art(layout, "Panel", "InviteSkinPS/弹窗背景", 47, 41, 626, 928).rectTransform;
+        const float titleCenterY = 67;
+        const float titleHeight = 74;
+        const float ribbonTop = 28;
+        const float closeTop = titleCenterY - CloseHitSize / 2;
+        const float backgroundTop = titleCenterY - 4;
+        const float closeCenterInset = 15;
+        const float panelWidth = 626;
+        var panel = PotMasterReplayView.Rect(layout, "Panel", 47, VerticalMargin, panelWidth, PanelHeight);
+        var panelArt = Art(panel, "Background", "PotClubRewardsSkin/pot-panel", 0, backgroundTop, panelWidth, PanelHeight - backgroundTop);
+        panelArt.type = Image.Type.Sliced;
         panelGroup = panel.gameObject.AddComponent<CanvasGroup>();
-        var ribbon = Art(panel, "Title Ribbon", "ToolTextSkinPS/title-ribbon", 75, 82, 476, 111);
-        var title = Label(ribbon.transform, "Title", "玩家社区", 0, 2, 476, 74, 47, Color.white);
+        var ribbon = Art(panel, "Title Ribbon", "ToolTextSkinPS/title-ribbon", 75, ribbonTop, 476, 111);
+        var title = Label(ribbon.transform, "Title", "玩家社区", 0, titleCenterY - ribbonTop - titleHeight / 2, 476, titleHeight, 47, Color.white);
         var outline = title.gameObject.AddComponent<Outline>();
         outline.effectColor = new Color32(16, 87, 163, 255);
         outline.effectDistance = new Vector2(1.5f, -2);
-        AddClose(panel, 539, 71, close);
-        Label(panel, "Description", "一起聊通关技巧、晒回放、看活动通知", 27, 220, 572, 46, 27, Ink);
+        AddClose(panel, panelWidth - closeCenterInset - CloseHitSize / 2, closeTop, close);
+        Label(panel, "Description", "一起聊通关技巧、晒回放、看活动通知", 27, 162, 572, 46, 27, Ink);
 
-        var frame = Qr(panel, 147, 282, 332, 14);
+        var frame = Qr(panel, 147, 220, 332, 14);
         if (qrTexture) {
             Click(frame, OpenQr);
-            Label(panel, "Scan Hint", "点击二维码后，扫码加入", 20, 631, 586, 43, 29, Ink);
+            Label(panel, "Scan Hint", "点击二维码后，扫码加入", 20, 561, 586, 43, 29, Ink);
         } else {
             Label(frame.transform, "Unavailable", "群二维码暂不可用", 0, 0, 332, 332, 28, Ink);
         }
 
-        var reward = Art(panel, "Join Reward", "ProfileSkinPS/image_BlueWhite_cube", 43, 703, 540, 128);
+        var reward = Art(panel, "Join Reward", "ProfileSkinPS/image_BlueWhite_cube", 43, 625, 540, 128);
         reward.type = Image.Type.Sliced;
         var packet = PotExchangeView.Art(reward.transform, "SmallPacket", 20, 32);
         packet.rectTransform.sizeDelta = new Vector2(47, 58);
@@ -121,7 +133,7 @@ public sealed class PotPlayerCommunityView : MonoBehaviour {
     }
 
     static void AddClose(Transform parent, float x, float y, Action close) {
-        var hit = PotMasterReplayView.Rect(parent, "Close", x, y, 88, 88).gameObject.AddComponent<Image>();
+        var hit = PotMasterReplayView.Rect(parent, "Close", x, y, CloseHitSize, CloseHitSize).gameObject.AddComponent<Image>();
         hit.color = Color.clear;
         Art(hit.transform, "Close Art", "PotGlorySkin/pot-close", 6, 6, 76, 76);
         Click(hit, close);

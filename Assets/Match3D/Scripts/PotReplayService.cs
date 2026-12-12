@@ -190,6 +190,10 @@ public sealed class PotReplayService : MonoBehaviour {
         var account=Match3DInvitations.Instance;
         string owner=account&&account.Ready?account.State.inviteCode:null;
         if(string.IsNullOrEmpty(owner)||!Match3DRewards.Instance){done(new Reply{error="请先登录"});yield break;}
+        if(tier=="elementary"){
+            yield return Send("list",new RequestBody{kind="pot-masters",tier=tier},done,expectedOwner:owner);
+            yield break;
+        }
         Match3DRewards.Reply daily=null;
         yield return Match3DRewards.Instance.Request("daily","{\"themeId\":\"daily\",\"tier\":\""+tier+"\",\"levelProtocol\":3,\"openingVersion\":\""+Match3DDailySnapshot.ResourceVersion+"\"}",r=>daily=r,true);
         if(daily==null||!daily.ok||daily.level==null){done(new Reply{error=daily?.error??"每日关卡暂不可用"});yield break;}

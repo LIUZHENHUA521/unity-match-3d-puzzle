@@ -9,7 +9,7 @@ public sealed class PotCertificateView : MonoBehaviour {
     public CanvasGroup mainGroup,bannerGroup,stampGroup,footerGroup,actionsGroup;
     public Text title,mode,duration,nickname,date,number,status,buttonLabel;
     public Button claim;
-    public Image stampImage,shade;
+    public Image stampImage,shade,diplomaArtwork;
     public Sprite[] bachelorStamps,eliteStamps;
     public AudioClip stampSound;
     bool stampPlayed;
@@ -52,10 +52,8 @@ public sealed class PotCertificateView : MonoBehaviour {
         title.text=data.rewardTier=="elite"?"清北局毕业奖状":data.rewardTier=="elementary"?"小学局毕业奖状":"本科局毕业奖状";
         mode.text="每日挑战";
         stamp.localRotation=Quaternion.Euler(0,0,-12);
-        if (!card.TryGetComponent<PotCertificateMask>(out _)) {
-            card.gameObject.AddComponent<PotCertificateMask>().raycastTarget = false;
-            card.gameObject.AddComponent<Mask>().showMaskGraphic = false;
-        }
+        if (!diplomaArtwork.TryGetComponent<PotCertificateCorners>(out _))
+            diplomaArtwork.gameObject.AddComponent<PotCertificateCorners>();
     }
     public Button ConfigureCollection(PotReplayService.Honor honor,string owner,Action back,Action watch){
         ApplyCollected(honor.certificate);

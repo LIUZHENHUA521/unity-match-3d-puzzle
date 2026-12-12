@@ -1,36 +1,25 @@
-using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
 public sealed class PotMasterReplayEntry : MonoBehaviour {
-    Button button;Match3DResultView result;string owner,date;bool refreshing;float next;
-    public void Configure(Match3DResultView view){
-        result=view;var retry=(RectTransform)view.primary.transform;
-        button=Instantiate(view.primary,retry.parent,false);
+    public void Configure(Match3DFlow flow, Match3DResultView result, string tier){
+        var continuation=(RectTransform)result.secondary.transform;
+        var button=Instantiate(result.secondary,continuation.parent,false);
         button.name="Pot master replay entry";
-        var background=button.GetComponent<Image>();
-        background.sprite=Resources.Load<Sprite>("Match3D/PotMasterReplaySkin/pot-failure-entry");
-        // Copy the retry button's complete visual and interaction settings.
-        // Replace its action so replay never invokes the original retry callback.
         button.onClick=new Button.ButtonClickedEvent();
+
+        var image=(Image)button.targetGraphic;
+        image.sprite=Resources.Load<Sprite>("Match3D/SignInSkinPS/image_btn_red02");
+        image.preserveAspect=true;
         var rect=(RectTransform)button.transform;
-        rect.anchoredPosition=retry.anchoredPosition+new Vector2(0,140);
-        button.onClick.AddListener(()=>{if(owner==PotMasterReplayAccess.Account()&&date==Match3DFlow.Today){Match3DFlow.Instance.HomeClick();Match3DFlow.Instance.ShowPotMasterReplays(result);}});
-        Render(false);
+        rect.anchoredPosition=continuation.anchoredPosition-new Vector2(0,130);
+
+        var size=rect.sizeDelta;
+        PotMasterReplayView.Art(rect,"大神回放","pot-failure-replay-label",0,0,size.x,size.y);
+
+        // Let the fitted region include the new bottom button on short screens.
+        var layout=result.GetComponent<Match3DUIFitContent>().content;
+        layout.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,2*(-rect.anchoredPosition.y+size.y*.5f+8));
+        Match3DUIView.AddClickListener(button,()=>flow.ShowPotClearanceReplays(tier,showTabs:false,failure:result));
     }
-    void Update(){
-        if(!button)return;
-        string account=PotMasterReplayAccess.Account(),today=Match3DFlow.Today;
-        if(account!=owner||today!=date){owner=account;date=today;Render(false);next=0;}
-        if(!refreshing&&!string.IsNullOrEmpty(owner)&&Time.realtimeSinceStartup>=next&&PotReplayService.Instance)StartCoroutine(Refresh(owner,date));
-    }
-    IEnumerator Refresh(string account,string day){
-        refreshing=true;
-        yield return Match3DStartupRunner.Run(PotReplayService.Instance.Masters(reply=>{
-            if(this&&button&&account==PotMasterReplayAccess.Account()&&day==Match3DFlow.Today)Render(PotMasterReplayAccess.Visible(reply,day));
-        }),error=>{if(button)Render(false);Debug.LogWarning("Pot master entry: "+error.Message);});
-        refreshing=false;next=Time.realtimeSinceStartup+30;
-    }
-    void Render(bool visible){if(button)button.gameObject.SetActive(visible);if(result)result.SetMasterReplayVisible(visible);}
-    void OnDestroy(){if(button)Destroy(button.gameObject);}
 }

@@ -88,11 +88,13 @@ public sealed class Match3DReviveView : MonoBehaviour {
             // Replace the baked video artwork so a share/free offer never displays an ad icon.
             var buttonImage=revive.GetComponent<Image>();buttonImage.sprite=Resources.Load<Sprite>("Match3D/SettingsSkinPS/image_btn_blue02");buttonImage.preserveAspect=true;
             buttonImage.rectTransform.sizeDelta=new Vector2(300,300*buttonImage.sprite.rect.height/buttonImage.sprite.rect.width);
-            AddToolText("Acquisition label",revive.transform,new Vector2(0,10),buttonImage.rectTransform.sizeDelta,"",30,Color.white);
-            label=revive.transform.Find("Acquisition label");
+            // Center the glyphs on the visible button face, accounting for the sprite's lower shadow.
+            label=AddToolText("Acquisition label",revive.transform,new Vector2(0,14),buttonImage.rectTransform.sizeDelta,"",38,Color.white).transform;
         }
-        StyleAcquisitionLabel(label.GetComponent<Text>());
-        label.GetComponent<Text>().text=route==Match3DRewardAcquisition.Route.Unavailable?verb:verb+(toolMode?(route==Match3DRewardAcquisition.Route.Free?"使用":"并使用"):"复活");
+        var text=label.GetComponent<Text>();
+        if(toolMode)StyleAcquisitionLabel(text);
+        else text.fontStyle=FontStyle.Bold;
+        text.text=route==Match3DRewardAcquisition.Route.Unavailable?verb:verb+(toolMode?(route==Match3DRewardAcquisition.Route.Free?"使用":"并使用"):"复活");
         revive.interactable=route!=Match3DRewardAcquisition.Route.Unavailable;
         if(!toolMode)status.text="";
     }

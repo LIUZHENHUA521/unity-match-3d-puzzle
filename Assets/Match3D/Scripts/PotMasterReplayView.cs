@@ -7,12 +7,13 @@ public sealed class PotMasterReplayView : MonoBehaviour {
     const float RowHeight=112,RowGap=12,RowStride=RowHeight+RowGap,ViewportHeight=856;
     const float GalleryWidth=615,GalleryViewportHeight=1022,GalleryRowHeight=110,GalleryRowStride=114;
     const float GalleryStatusY=1218;
+    const float GalleryTabWidth=184;
     static readonly Color GalleryInk=new Color32(19,61,103,255);
     bool gallery,resetScroll;
     string tier="bachelor";
     float initialScroll=1;
     ScrollRect scroll;
-    Button bachelor,elite,mine;
+    Button elementary,bachelor,elite;
     readonly System.Collections.Generic.List<Button> watchButtons=new System.Collections.Generic.List<Button>();
     Match3DUIView confirmation;
     public RectTransform content;public Text status;public Button retry,close;
@@ -29,12 +30,15 @@ public sealed class PotMasterReplayView : MonoBehaviour {
     public static Text Label(Transform parent,string name,string value,float x,float y,float w,float h,int size){
         var t=Rect(parent,name,x,y,w,h).gameObject.AddComponent<Text>();t.font=Match3DDefaultFont.Current;t.fontSize=size;t.fontStyle=FontStyle.Bold;t.color=new Color32(0,130,218,255);t.alignment=TextAnchor.MiddleCenter;t.raycastTarget=false;t.supportRichText=false;t.text=value;return t;
     }
-    public static Button MakeButton(Transform parent,string name,string label,float x,float y,float w,float h,int size=25){
-        var art=Art(parent,name,"pot-button",x,y,w,h);art.raycastTarget=true;var b=art.gameObject.AddComponent<Button>();b.targetGraphic=art;b.navigation=new Navigation{mode=Navigation.Mode.None};
+    public static Button MakeButton(Transform parent,string name,string label,float x,float y,float w,float h,int size=25,Image hitArea=null){
+        var art=Art(parent,name,"pot-button",x,y,w,h);
+        if(!hitArea)hitArea=art;
+        hitArea.raycastTarget=true;
+        var b=hitArea.gameObject.AddComponent<Button>();b.targetGraphic=art;b.navigation=new Navigation{mode=Navigation.Mode.None};
         // The 64px sprite includes a lower shadow; center visible glyphs on its 52px button face.
         var text=Label(art.transform,"Label",label,0,0,w,h*52f/64f,size);text.alignByGeometry=true;text.color=Color.white;var outline=text.gameObject.AddComponent<Outline>();outline.effectColor=new Color32(0,100,170,255);outline.effectDistance=new Vector2(1,-1);return b;
     }
-    public static PotMasterReplayView Create(Transform parent,bool gallery=false){
+    public static PotMasterReplayView Create(Transform parent,bool gallery=false,bool showTabs=true){
         var root=Rect(parent,"PotMasterReplays",0,0,720,1280);root.anchorMin=Vector2.zero;root.anchorMax=Vector2.one;root.offsetMin=root.offsetMax=Vector2.zero;
         root.gameObject.AddComponent<Image>().color=new Color(0,0,0,.7f);
         var design=Rect(root,"Replay layout",0,0,720,gallery?1421:1280);
@@ -42,7 +46,7 @@ public sealed class PotMasterReplayView : MonoBehaviour {
         root.gameObject.AddComponent<Match3DUIFitContent>().content=design;
         var view=root.gameObject.AddComponent<PotMasterReplayView>();
         view.gallery=gallery;
-        if(gallery)view.BuildGallery(design);
+        if(gallery)view.BuildGallery(design,showTabs);
         else{
             Art(design,"Panel","pot-panel",65,35,592,1200);
             view.BuildClose(design,581,117,81);
@@ -53,10 +57,12 @@ public sealed class PotMasterReplayView : MonoBehaviour {
         view.retry.gameObject.SetActive(false);
         return view;
     }
-    void BuildGallery(RectTransform design){
-        bachelor=BuildTab(design,"本科局",62,"bachelor");
-        elite=BuildTab(design,"清北局",270,"elite");
-        // The panel covers the bottom of the tabs, as in the Photoshop layout.
+    void BuildGallery(RectTransform design,bool showTabs){
+        if(showTabs){
+            elementary=BuildTab(design,"Elementary tab","小学局",62,"elementary");
+            bachelor=BuildTab(design,"Bachelor tab","本科局",252,"bachelor");
+            elite=BuildTab(design,"Elite tab","清北局",442,"elite");
+        }
         Art(design,"Gallery Panel","pot-gallery-panel",20,93,681,1292).raycastTarget=true;
         var heading=Label(design,"Ranking heading","今日最快通关 · 前 10 名",69,130,460,51,30);
         heading.alignment=TextAnchor.MiddleLeft;
@@ -74,18 +80,15 @@ public sealed class PotMasterReplayView : MonoBehaviour {
         status=Label(design,"Status","正在加载…",61,GalleryStatusY,598,32,19);
         status.color=GalleryInk;
         retry=MakeGalleryButton(Art(design,"Retry","pot-gallery-watch",250,695,220,97),"重试",34);
-        mine=MakeButton(design,"My replays","我的回放",256,629,208,70);
-        Match3DUIView.AddClickListener(mine,()=>flow.ShowPotReplays());
-        mine.gameObject.SetActive(false);
     }
-    Button BuildTab(Transform parent,string label,float x,string value){
-        var art=Art(parent,value=="bachelor"?"Bachelor tab":"Elite tab","pot-gallery-tab-off",x,15,208,94);
+    Button BuildTab(Transform parent,string name,string label,float x,string value){
+        var art=Art(parent,name,"pot-gallery-tab-off",x,15,GalleryTabWidth,94);
         art.raycastTarget=true;
         var button=art.gameObject.AddComponent<Button>();
         button.targetGraphic=art;
         button.transition=Selectable.Transition.None;
         button.navigation=new Navigation{mode=Navigation.Mode.None};
-        Label(art.transform,"Tier label",label,0,2,208,79,32).color=Color.white;
+        Label(art.transform,"Tier label",label,0,2,GalleryTabWidth,79,32).color=Color.white;
         Match3DUIView.AddClickListener(button,()=>SelectTier(value));
         return button;
     }
@@ -108,7 +111,7 @@ public sealed class PotMasterReplayView : MonoBehaviour {
     }
     public void Connect(Match3DFlow f,Action onClose,string selectedTier="bachelor",float scrollPosition=1){
         flow=f;dismiss=onClose;owner=PotMasterReplayAccess.Account();date=Match3DFlow.Today;
-        tier=gallery&&selectedTier=="elite"?"elite":"bachelor";
+        if(gallery)tier=selectedTier;
         initialScroll=scrollPosition;resetScroll=true;
         if(gallery)UpdateTabs();
         ads=gameObject.AddComponent<Match3DRewardedVideo>();gameObject.name="PotMasterReplay-"+Guid.NewGuid().ToString("N");
@@ -135,11 +138,12 @@ public sealed class PotMasterReplayView : MonoBehaviour {
         initialScroll=1;
         resetScroll=true;
         ClearRows();
-        mine.gameObject.SetActive(false);
         UpdateTabs();
         Fetch();
     }
     void UpdateTabs(){
+        if(!bachelor)return;
+        SetTab(elementary,tier=="elementary",access.Busy);
         SetTab(bachelor,tier=="bachelor",access.Busy);
         SetTab(elite,tier=="elite",access.Busy);
     }
@@ -166,7 +170,6 @@ public sealed class PotMasterReplayView : MonoBehaviour {
         nextRefresh=Time.realtimeSinceStartup+30;
         if(string.IsNullOrEmpty(owner)||!PotReplayService.Instance){ShowFetchError("回放服务暂不可用，请稍后重试");return;}
         if(gallery){
-            mine.gameObject.SetActive(false);
             scroll.viewport.gameObject.SetActive(true);
             status.rectTransform.anchoredPosition=new Vector2(61,-GalleryStatusY);
             status.rectTransform.sizeDelta=new Vector2(598,32);
@@ -182,7 +185,6 @@ public sealed class PotMasterReplayView : MonoBehaviour {
     void ShowFetchError(string message){
         UpdateWatchControls();
         if(gallery){
-            mine.gameObject.SetActive(false);
             scroll.viewport.gameObject.SetActive(false);
             status.rectTransform.anchoredPosition=new Vector2(61,-620);
             status.rectTransform.sizeDelta=new Vector2(598,58);
@@ -214,7 +216,6 @@ public sealed class PotMasterReplayView : MonoBehaviour {
             if(gallery){
                 status.rectTransform.anchoredPosition=new Vector2(61,-564);
                 status.text="今天暂时还没有公开通关回放";
-                mine.gameObject.SetActive(true);
             }else status.text="当前关卡通关回放不足 6 个";
             return;
         }
@@ -229,10 +230,7 @@ public sealed class PotMasterReplayView : MonoBehaviour {
             ?new Vector2(GalleryWidth,Mathf.Max(GalleryViewportHeight,index*GalleryRowStride-GalleryRowStride+GalleryRowHeight))
             :new Vector2(558,Mathf.Max(ViewportHeight,index*RowStride-RowGap));
         scroll.verticalNormalizedPosition=Mathf.Clamp01(position);
-        if(gallery){
-            mine.gameObject.SetActive(false);
-            status.rectTransform.anchoredPosition=new Vector2(61,-GalleryStatusY);
-        }
+        if(gallery)status.rectTransform.anchoredPosition=new Vector2(61,-GalleryStatusY);
         status.text=gallery?"":"观看完整视频后播放所选回放";
     }
     void BuildLegacyRow(PotReplayService.Summary row,int index){
@@ -263,17 +261,15 @@ public sealed class PotMasterReplayView : MonoBehaviour {
 
         var hitArea=Rect(art.transform,"Watch",455,12,144,86).gameObject.AddComponent<Image>();
         hitArea.color=Color.clear;
-        var face=Art(hitArea.transform,"Watch artwork","pot-gallery-watch",14,17,116,51);
-        var watch=MakeGalleryButton(face,"观看",29,hitArea);
+        var watch=MakeButton(hitArea.transform,"Watch artwork","回放",14,15,116,70,29,hitArea);
         watchButtons.Add(watch);
         Match3DUIView.AddClickListener(watch,()=>RequestWatch(row));
     }
-    static Button MakeGalleryButton(Image face,string label,int size,Image hitArea=null){
-        if(!hitArea)hitArea=face;
-        hitArea.raycastTarget=true;
+    static Button MakeGalleryButton(Image face,string label,int size){
+        face.raycastTarget=true;
         Vector2 dimensions=face.rectTransform.sizeDelta;
         Label(face.transform,"Label",label,0,0,dimensions.x,dimensions.y*47f/51f,size).color=Color.white;
-        var button=hitArea.gameObject.AddComponent<Button>();
+        var button=face.gameObject.AddComponent<Button>();
         button.targetGraphic=face;
         button.navigation=new Navigation{mode=Navigation.Mode.None};
         return button;
@@ -310,7 +306,7 @@ public sealed class PotMasterReplayView : MonoBehaviour {
             confirmation=null;
         }
         dialog.GetComponent<Match3DCommonDialog>().Configure("观看回放",
-            $"{(string.IsNullOrWhiteSpace(row.nickName)?"微信玩家":row.nickName)} · {(tier=="elite"?"清北局":"本科局")} · {Duration(row)}\n完整观看广告后，可播放这场回放。",
+            $"{(string.IsNullOrWhiteSpace(row.nickName)?"微信玩家":row.nickName)} · {(tier=="elementary"?"小学局":tier=="elite"?"清北局":"本科局")} · {Duration(row)}\n完整观看广告后，可播放这场回放。",
             "取消","看广告解锁",Close,()=>{Close();Watch(row);});
         Match3DModalMotion.Play(dialog.gameObject);
     }
@@ -351,6 +347,6 @@ public sealed class PotMasterReplayView : MonoBehaviour {
             access.Cancel();Render(latest);UpdateWatchControls();status.text="关卡或回放列表已更新，请重新选择";yield break;
         }
         status.text="正在下载回放…";
-        flow.OpenPotMasterReplay(row.id,list.levelVersion,()=>Current()&&access.Current(request),error=>{if(Current())WatchFailed(request,error+"，点击同一回放可重试");},access.Consumed,tier,gallery,scroll.verticalNormalizedPosition);
+        flow.OpenPotMasterReplay(row.id,list.levelVersion,()=>Current()&&access.Current(request),error=>{if(Current())WatchFailed(request,error+"，点击同一回放可重试");},access.Consumed,tier,gallery,scroll.verticalNormalizedPosition,bachelor!=null);
     }
 }

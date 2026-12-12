@@ -33,7 +33,7 @@ public static class PotCertificateBuilder {
         var layout=root.gameObject.AddComponent<PotCertificateLayout>();
         var fit=Rect("Diploma width layout",root,0,80,590,431);layout.diploma=fit;
         v.card=Rect("Certificate card",fit,0,0,590,431);
-        Pic("Diploma","bg_diploma_02",v.card,0,0,590,431);
+        v.diplomaArtwork=Pic("Diploma","bg_diploma_02",v.card,0,0,590,431);
         v.banner=Rect("Banner",v.card,0,130,403,105);v.bannerGroup=v.banner.gameObject.AddComponent<CanvasGroup>();
         Pic("Left wing","certificateicon_wings",v.banner,-179,35,73,84);
         Pic("Right wing","certificateicon_wings",v.banner,179,35,73,84).transform.localScale=new Vector3(-1,1,1);
