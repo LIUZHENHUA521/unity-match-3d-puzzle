@@ -36,10 +36,7 @@ public sealed class ComboProbeController : MonoBehaviour {
             owner.view = new GameObject("Combo probe region").AddComponent<ComboProbeView>();
             owner.view.Initialize(owner);
         }
-        if (owner.view) {
-            owner.view.gameObject.SetActive(enabled);
-            owner.view.Praise.BeginStage(enabled ? Match3DABExperiments.GetABGroup(PotComboPraise.TestKey) : null);
-        }
+        if (owner.view) owner.view.gameObject.SetActive(enabled);
     }
     public static void End() { if (Instance) Instance.EndStage(); }
     void EndStage() {
@@ -65,14 +62,9 @@ public sealed class ComboProbeController : MonoBehaviour {
         if (!Running || ReplayMode) return;
         var target = obj.GetComponent<ComboProbeTarget>();
         if (target) { State.Remove(target.Token); }
-        int previousCombo = State.Combo;
         bool reward = State.Pick(++operation, source, matched);
         if (reward) GrantReward();
-        if (view) {
-            view.Refresh();
-            if (State.Combo > previousCombo) view.Praise.ShowCombo(State.Combo);
-            else if (State.Combo == 0) view.Praise.ResetImmediate();
-        }
+        if (view) view.Refresh();
     }
     public bool GrantReward() {
         if (!Running || ReplayMode || !Camera.main) return false;

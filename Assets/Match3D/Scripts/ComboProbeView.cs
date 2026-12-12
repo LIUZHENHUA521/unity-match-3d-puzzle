@@ -29,7 +29,6 @@ public sealed class ComboProbeView : MonoBehaviour {
     const float RingFadeDuration = .3f;
     float ringFadeRemaining;
     int revision = -1, currentColor = -2;
-    public PotComboPraise Praise { get; private set; }
     public ComboProbePreview Preview { get; private set; }
     public RectTransform Root => root;
     public SkeletonGraphic Ring => ring;
@@ -123,7 +122,6 @@ public sealed class ComboProbeView : MonoBehaviour {
         }
         Preview = gameObject.AddComponent<ComboProbePreview>();
         Rewards = gameObject.AddComponent<ComboProbeRewardFeedback>(); Rewards.Initialize(owner, this, assets);
-        Praise = gameObject.AddComponent<PotComboPraise>(); Praise.Initialize(root);
         Layout(); Refresh();
     }
     static Image Picture(string name, Sprite sprite, Transform parent, Vector2 position, Vector2 size) {
@@ -246,7 +244,6 @@ public sealed class ComboProbeView : MonoBehaviour {
     }
     public void ResetView() {
         ringFadeRemaining = 0;
-        if (Praise) Praise.ResetImmediate();
         if (ring) { SetRingAlpha(0); ring.gameObject.SetActive(false); }
         if (Rewards) Rewards.ResetImmediate(); rewardRevision = -1;
         icons.Dispose(); // A new stage/theme must capture its current scene lighting again.
@@ -266,7 +263,7 @@ public sealed class ComboProbeView : MonoBehaviour {
         snapshot.probeDismissals = owner.Exposure.CaptureReplay(owner);
         snapshot.firstHint=highlightedFirstReward;snapshot.highlightColumn=highlightedColumn;snapshot.hintAge=highlightElapsed;
         snapshot.ring=ring.AnimationState.GetCurrent(0)?.Animation.Name??"";snapshot.ringVisible=ring.gameObject.activeSelf;snapshot.ringAlpha=ring.color.a;snapshot.ringTime=ring.AnimationState.GetCurrent(0)?.TrackTime??0;
-        Praise.CaptureReplay(snapshot);Preview.CaptureReplay(snapshot);
+        Preview.CaptureReplay(snapshot);
     }
     public void ApplyReplay(PotReplayPresentation snapshot,System.Collections.Generic.Dictionary<int,GameObject> objects,float offset){
         Layout();Rewards.ApplyReplay(snapshot.rewards,objects,offset);revision=-1;Refresh();
@@ -277,7 +274,7 @@ public sealed class ComboProbeView : MonoBehaviour {
         foreach(var h in slotHighlights)h.color=Color.clear;
         if(highlightedColumn>=0){float pulse=Mathf.Sin(highlightElapsed/1.2f*Mathf.PI);slotHighlights[highlightedColumn].color=new Color(1,.88f,.35f,.22f*pulse*pulse);}
         ApplyModelAnimation();
-        Praise.ApplyReplay(snapshot,offset);Preview.ApplyReplay(snapshot,objects,offset);
+        Preview.ApplyReplay(snapshot,objects,offset);
     }
     void OnDisable() { ResetView(); }
     void OnDestroy() { icons.Dispose(); }
