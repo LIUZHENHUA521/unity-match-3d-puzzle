@@ -38,6 +38,19 @@ public static class PotCertificateValidation {
                     account=new GameObject("Pot account fixture").AddComponent<Match3DInvitations>();account.enabled=false;
                     typeof(Match3DInvitations).GetField("<Instance>k__BackingField",BindingFlags.Static|BindingFlags.NonPublic).SetValue(null,account);
                     Set(account,"<State>k__BackingField",new Match3DInvitations.Reply{inviteCode="alice"});Set(account,"token","fixture");
+                    Open("elementary");view.Skip();
+                    CheckStyle("elementary","146332","407B37","DC7010");
+                    Capture("elementary",2,720,1280);
+                    view.ApplyCollected(Data("elementary"));
+                    CheckStyle("elementary","146332","407B37","DC7010");
+                    Capture("elementary-collected",2,720,1280);
+                    Open("elite");view.Skip();
+                    Capture("elite",2,720,1280);
+                    view.ApplyCollected(Data("elite"));
+                    CheckStyle("elite","941F20","995820","CE650B");
+                    Capture("elite-collected",2,720,1280);
+                    view.ApplyCollected(Data("bachelor"));
+                    CheckStyle("bachelor","123B8C","6B3FA0","E58A1F");
                     Open("bachelor");Time.timeScale=0;Check(view.Playing,"entrance starts");
                     Check(!CanShow(),"rewards blocked before certificate confirmation");
                     Check(!flow.ReceivePotSettlement("alice","old-run","old-record",null,"old",null),"stale run cannot cover certificate");
@@ -56,11 +69,12 @@ public static class PotCertificateValidation {
                     view.claim.onClick.Invoke();Check((bool)Get(flow,"potRewardsReleased"),"repeated click keeps one release");
                     Open("elite");view.claim.onClick.Invoke();Check(!view.Confirmed&&!view.Playing,"first animation click only skips");
                     flow.ReceivePotSettlement("alice","run","record",Data("elite"),"voucher2",null);
+                    CheckStyle("elite","941F20","995820","CE650B");
                     Check(!CanShow(),"fast receipt still waits for player confirmation");
                     var presenter=((Canvas)Get(flow,"canvas")).gameObject.AddComponent<Match3DRewardPresenter>();
                     presenter.Enqueue(new[]{Match3DRewardItem.RedPacket(2)},"联系客服兑换",0,()=>{},()=>account.State.inviteCode=="alice");
                     typeof(Match3DRewardPresenter).GetMethod("Update",Flags).Invoke(presenter,null);Check(!presenter.IsShowing,"queued popup cannot cover certificate");
-                    Capture("elite",2,720,1280);view.claim.onClick.Invoke();Check(CanShow(),"fast receipt released after confirmation");
+                    view.claim.onClick.Invoke();Check(CanShow(),"fast receipt released after confirmation");
                     typeof(Match3DRewardPresenter).GetMethod("Update",Flags).Invoke(presenter,null);Check(presenter.IsShowing,"confirmed receipt presents actual reward popup");
                     Set(account,"<State>k__BackingField",new Match3DInvitations.Reply{inviteCode="bob"});
                     typeof(Match3DRewardPresenter).GetMethod("Update",Flags).Invoke(presenter,null);Check(!presenter.IsShowing,"account switch dismisses old reward popup");
@@ -83,6 +97,15 @@ public static class PotCertificateValidation {
             }
             due=EditorApplication.timeSinceStartup+2;
         }catch(Exception e){Finish(e);}
+    }
+    static void CheckStyle(string tier,string primary,string secondary,string time){
+        string bg=tier=="bachelor"?"pot-bg_diploma_02":"pot-"+tier+"-background";
+        string ribbon=tier=="bachelor"?"pot-certificatetitle_02":"pot-"+tier+"-title";
+        Check(view.diplomaArtwork.sprite.name==bg&&view.ribbon.sprite.name==ribbon,tier+" background and title");
+        Check(ColorUtility.ToHtmlStringRGB(view.title.color)==primary&&view.durationCaption.color==view.title.color,tier+" main labels");
+        Check(ColorUtility.ToHtmlStringRGB(view.mode.color)==secondary&&view.footerCaptions.Length==3&&
+            Array.TrueForAll(view.footerCaptions,c=>c.color==view.mode.color),tier+" secondary labels");
+        Check(ColorUtility.ToHtmlStringRGB(view.duration.color)==time,tier+" time color");
     }
     static bool CanShow()=>(bool)typeof(Match3DFlow).GetProperty("CanShowReceivedRewards",Flags).GetValue(flow);
     static PotCertificateData Data(string tier)=>new PotCertificateData{runId="run",recordId="record",rewardTier=tier,dateKey="2026-11-16",activeDurationMs=713000,certificateNo="POT-1234567890ABCDEF",nickName="微信玩家"};

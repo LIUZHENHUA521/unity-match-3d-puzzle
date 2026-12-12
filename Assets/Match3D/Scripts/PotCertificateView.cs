@@ -5,6 +5,15 @@ using UnityEngine.UI;
 
 // All motion uses unscaled time; layout fitting owns a separate parent transform.
 public sealed class PotCertificateView : MonoBehaviour {
+    [Serializable]
+    public struct TierStyle {
+        public Sprite background, ribbon;
+        public Color32 primary, secondary, time;
+    }
+    public TierStyle elementaryStyle, bachelorStyle, eliteStyle;
+    public Image ribbon;
+    public Text durationCaption;
+    public Text[] footerCaptions;
     public RectTransform card,banner,stamp,footer,actions;
     public CanvasGroup mainGroup,bannerGroup,stampGroup,footerGroup,actionsGroup;
     public Text title,mode,duration,nickname,date,number,status,buttonLabel;
@@ -41,7 +50,17 @@ public sealed class PotCertificateView : MonoBehaviour {
         footerPos=footer.anchoredPosition;actionsPos=actions.anchoredPosition;
         StartCoroutine(Enter());
     }
+    void ApplyStyle(string tier){
+        var style=tier=="elementary"?elementaryStyle:tier=="elite"?eliteStyle:bachelorStyle;
+        diplomaArtwork.sprite=style.background;
+        ribbon.sprite=style.ribbon;
+        title.color=durationCaption.color=style.primary;
+        mode.color=style.secondary;
+        foreach(var caption in footerCaptions)caption.color=style.secondary;
+        duration.color=style.time;
+    }
     public void Apply(PotCertificateData data){
+        ApplyStyle(data.rewardTier);
         if (!diplomaArtwork.TryGetComponent<PotCertificateCorners>(out _))
             diplomaArtwork.gameObject.AddComponent<PotCertificateCorners>();
 

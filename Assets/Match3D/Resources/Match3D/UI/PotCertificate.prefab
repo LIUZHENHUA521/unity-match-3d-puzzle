@@ -828,8 +828,49 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 12443f5a0461a4c69a0f3e578f740e72, type: 3}
   m_Name:
   m_EditorClassIdentifier:
+  elementaryStyle:
+    background: {fileID: 21300000, guid: 8f238a3e9c4464166add43006bcea110, type: 3}
+    ribbon: {fileID: 21300000, guid: 6047b845d9558401ab888b3d070e0963, type: 3}
+    primary:
+      serializedVersion: 2
+      rgba: 4281492244
+    secondary:
+      serializedVersion: 2
+      rgba: 4281826112
+    time:
+      serializedVersion: 2
+      rgba: 4279267548
+  bachelorStyle:
+    background: {fileID: 21300000, guid: 7d4fefa86939c477fab51412ef328a2d, type: 3}
+    ribbon: {fileID: 21300000, guid: 16ac27821adad495db4ce8762955fb13, type: 3}
+    primary:
+      serializedVersion: 2
+      rgba: 4287380242
+    secondary:
+      serializedVersion: 2
+      rgba: 4288692075
+    time:
+      serializedVersion: 2
+      rgba: 4280257253
+  eliteStyle:
+    background: {fileID: 21300000, guid: a6dd917c5ee5b4069ae38bfbea3c7dcf, type: 3}
+    ribbon: {fileID: 21300000, guid: 527a91cb3088e4e67a793a3546e9f7f9, type: 3}
+    primary:
+      serializedVersion: 2
+      rgba: 4280295316
+    secondary:
+      serializedVersion: 2
+      rgba: 4280309913
+    time:
+      serializedVersion: 2
+      rgba: 4278937038
+  ribbon: {fileID: 7779240413273715711}
+  durationCaption: {fileID: 3761640238972133094}
+  footerCaptions:
+  - {fileID: 8666500224057245163}
+  - {fileID: 5716632032625336394}
+  - {fileID: 4176970604032572309}
   card: {fileID: 2603224765734187137}
-  diplomaArtwork: {fileID: 7919149895015074598}
   banner: {fileID: 7727129470736812586}
   stamp: {fileID: 1273984087018200540}
   footer: {fileID: 6405511224430150278}
@@ -850,6 +891,7 @@ MonoBehaviour:
   claim: {fileID: 6373151831691682634}
   stampImage: {fileID: 1683065068227539561}
   shade: {fileID: 7781085197690189226}
+  diplomaArtwork: {fileID: 7919149895015074598}
   bachelorStamps:
   - {fileID: 21300000, guid: fd37eac55985942caa840d69cf6dccc1, type: 3}
   - {fileID: 21300000, guid: 16994f38cd29d4e958760e0bd364e7f2, type: 3}
