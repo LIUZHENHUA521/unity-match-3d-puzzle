@@ -215,6 +215,8 @@ public sealed class PotClubRewardsView : MonoBehaviour {
         if (operation == "club")
             resultMessage = reply.clubGranted > 0 ? $"获得 {reply.clubGranted} 个红包碎片" : "暂无可领取的新奖励";
         Finish(resultMessage);
+        if (operation == "club" && Match3DFlow.Instance)
+            Match3DFlow.Instance.ShowPotFragmentReceipt(reply.clubGranted, requestedOwner);
     }
 
     [UnityEngine.Scripting.Preserve]

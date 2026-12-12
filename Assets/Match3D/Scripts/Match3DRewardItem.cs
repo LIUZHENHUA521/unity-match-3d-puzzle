@@ -4,9 +4,12 @@ using System.Globalization;
 
 // Presentation data only. Creating or displaying an item never credits inventory.
 public sealed class Match3DRewardItem {
+    const int RedPacketIndex = -1;
+    const int PotFragmentIndex = -2;
     public int ToolIndex { get; private set; }
     public string Caption { get; private set; }
-    public bool IsRedPacket => ToolIndex < 0;
+    public bool IsRedPacket => ToolIndex == RedPacketIndex;
+    public bool IsPotFragment => ToolIndex == PotFragmentIndex;
     Match3DRewardItem(int tool, string caption) { ToolIndex = tool; Caption = caption; }
 
     public static Match3DRewardItem Tool(int index, int count) {
@@ -16,7 +19,11 @@ public sealed class Match3DRewardItem {
     }
     public static Match3DRewardItem RedPacket(decimal? yuan) {
         if (yuan.HasValue && yuan.Value <= 0) throw new ArgumentOutOfRangeException(nameof(yuan));
-        return new Match3DRewardItem(-1, yuan.HasValue ? yuan.Value.ToString("0.##", CultureInfo.InvariantCulture) + "元" : "红包");
+        return new Match3DRewardItem(RedPacketIndex, yuan.HasValue ? yuan.Value.ToString("0.##", CultureInfo.InvariantCulture) + "元" : "红包");
+    }
+    public static Match3DRewardItem PotFragment(int count) {
+        if (count <= 0) throw new ArgumentOutOfRangeException(nameof(count));
+        return new Match3DRewardItem(PotFragmentIndex, "红包碎片 ×" + count.ToString(CultureInfo.InvariantCulture));
     }
     public static Match3DRewardItem[] FromTools(int[] quantities) {
         var result = new List<Match3DRewardItem>();

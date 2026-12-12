@@ -25,4 +25,12 @@ public partial class Match3DFlow {
     public void ShowReceivedTools(int[] quantities, string buttonText = "领取", Action onConfirm = null) {
         ShowReceivedRewards(Match3DRewardItem.FromTools(quantities), buttonText, onConfirm);
     }
+
+    internal void ShowPotFragmentReceipt(int count, string owner) {
+        if (count <= 0 || string.IsNullOrEmpty(owner)) return;
+        ShowReceivedRewards(new[] { Match3DRewardItem.PotFragment(count) }, buttonText: "确定", valid: () => {
+            var account = Match3DInvitations.Instance;
+            return account && account.Ready && account.State.inviteCode == owner;
+        });
+    }
 }

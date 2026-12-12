@@ -131,6 +131,8 @@ public sealed partial class PotExchangeView : MonoBehaviour {
                 refreshAt = 0;
             }
         } else {
+            bool claimedDaily = action == "claim" && wallet?.canClaim == true &&
+                reply.date == wallet.date && !reply.canClaim;
             bool refreshLedger = wallet != null && reply.ledgerCursor != wallet.ledgerCursor;
             if (refreshLedger || action == "redeem") ClearLedger();
             owner = requestedOwner;
@@ -150,6 +152,7 @@ public sealed partial class PotExchangeView : MonoBehaviour {
                 pendingSequence = 0;
                 if (reply.voucher != null) ShowExchangeResult(reply.voucher);
             }
+            if (claimedDaily) flow.ShowPotFragmentReceipt(reply.dailyReward, requestedOwner);
         }
         Render();
         if (reply?.ok == true && details && !ledgerLoaded) StartCoroutine(Request("ledger", "{}"));

@@ -68,9 +68,10 @@ public sealed class Match3DRewardPopup : MonoBehaviour {
             var reward = rewards[i];
             var cell = Instantiate(itemTemplate, items, false);
             cell.gameObject.SetActive(true);
-            cell.icon.sprite = reward.IsRedPacket ? redPacketIcon : toolIcons[reward.ToolIndex];
+            bool usesPacketIcon = reward.IsRedPacket || reward.IsPotFragment;
+            cell.icon.sprite = usesPacketIcon ? redPacketIcon : toolIcons[reward.ToolIndex];
             cell.icon.preserveAspect = true;
-            cell.icon.rectTransform.sizeDelta = reward.IsRedPacket ? new Vector2(113, 137) : new Vector2(140, 140);
+            cell.icon.rectTransform.sizeDelta = usesPacketIcon ? new Vector2(113, 137) : new Vector2(140, 140);
             cell.caption.text = reward.Caption;
             int row = i / columns;
             int inRow = Mathf.Min(columns, rewards.Count - row * columns);
