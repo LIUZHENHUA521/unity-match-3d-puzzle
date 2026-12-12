@@ -22,6 +22,9 @@ public static class WechatReleaseAssets {
         // rest of each skin into the release atlases.
         var runtimeSprites = new[] {
             "ProfileSkinPS/image_BlueWhite_cube.png",
+            // PotRegionPicker loads the card background and close button by path.
+            "ProfileSkinPS/image_User_bg.png",
+            "MailSkinPS/img_exit_x.png",
             "PotGlorySkin/pot-close.png",
             "SignInSkinPS/image_btn_red02.png",
         };
