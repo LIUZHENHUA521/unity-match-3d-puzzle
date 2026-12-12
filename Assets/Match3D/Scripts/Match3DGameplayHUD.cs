@@ -92,7 +92,11 @@ public sealed class Match3DGameplayHUD : MonoBehaviour {
         }catch(System.Exception){ /* Older hosts retain Unity's safe-area fallback. */ }
 #endif
     }
-    void Awake(){gameObject.AddComponent<BoardCameraZoomControls>().Build(header);SetupToolBackgrounds();headerPosition=header.anchoredPosition;footerPosition=footer.anchoredPosition;}
+    void Awake(){
+        gameObject.AddComponent<BoardCameraZoomControls>().Build(header);
+        SetupToolBackgrounds();headerPosition=header.anchoredPosition;footerPosition=footer.anchoredPosition;
+        PotBubbleEffect.Install(transform);
+    }
     void LateUpdate(){
         var camera=Camera.main;
         float scale=camera?GameplayBoardLayout.RegionScale(camera):1;

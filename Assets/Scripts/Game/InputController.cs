@@ -330,13 +330,17 @@ public class InputController : Singleton<InputController>
         while(items.Any(x=>x&&sourceFlying.Contains(x)))yield return null;
         if(!items[1])yield break;
         var center=items[1].transform.position;
+        var bubbleLift=PotBubbleEffect.Begin(items[1]);
         foreach(int i in new[]{0,2})if(items[i])items[i].transform.DOMove(center,ItemFlightMotion.MergeSeconds).SetEase(Ease.OutQuad);
         yield return new WaitForSeconds(ItemFlightMotion.MergeSeconds);
         RemoveSourceVisual(items[0]);RemoveSourceVisual(items[2]);
         if(items[1]){
+            if(bubbleLift!=Vector3.zero)
+                items[1].transform.DOMove(center+bubbleLift,ItemFlightMotion.ShrinkSeconds).SetEase(Ease.InOutSine);
             items[1].transform.DOScale(Vector3.zero,ItemFlightMotion.ShrinkSeconds).SetEase(Ease.InBack);
         }
         yield return new WaitForSeconds(ItemFlightMotion.ShrinkSeconds);
+        PotBubbleEffect.Pop(items[1]);
         GameAudioCatalog.Combine(items[1]);
         sourceCompletionCheckReady=true;
         if(Match3DGameRecords.Instance)Match3DGameRecords.Instance.Matched();
@@ -540,6 +544,7 @@ public class InputController : Singleton<InputController>
     }
     public void ResetStack()
     {
+        PotBubbleEffect.ClearAll();
         CancelPointer(); activeFinger = null;BoardTools.Reset();
         StopAllCoroutines(); ReturningToBowl=false; resolution = null; IsResolving = false;
         foreach (var item in objectsOnStack) if (item) item.transform.DOKill();
