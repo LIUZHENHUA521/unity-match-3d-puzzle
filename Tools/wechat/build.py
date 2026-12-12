@@ -87,8 +87,14 @@ for note in list(replica_resources.rglob('README.md')) + [
         note.unlink()
         note.with_name(note.name + '.meta').unlink(missing_ok=True)
 
-# WebGL block compression requires dimensions divisible by four. Both panels
-# use explicit UI rectangles, so rounding a staging dimension preserves layout.
+# WebGL block compression requires dimensions divisible by four. The three
+# 720x526 diploma backgrounds share a fixed 590x431 UI rect. Align the staged
+# textures so Unity can apply the PotCertificate Crunch settings.
+for name in ('pot-bg_diploma_02.png', 'pot-elementary-background.jpg', 'pot-elite-background.jpg'):
+    background = replica_resources / 'PotCertificate' / name
+    subprocess.run(['sips', '-z', '528', '720', str(background)], check=True)
+
+# These panels also use explicit UI rectangles.
 for name, height, width in [('pot-club', 1024, 620), ('pot-wechat', 776, 688),
                             ('pot-club-like-row', 224, 592), ('pot-club-comment-row', 224, 592),
                             ('pot-club-post-row', 224, 592)]:
