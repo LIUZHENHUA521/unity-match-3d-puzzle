@@ -111,9 +111,11 @@ public static class PotGloryValidation {
                     saved = album.SavePosition();
                     Check(saved.offset > 0, "album is scrolled before opening detail");
                     CheckSound(Rows()[2].certificate, true, "award card plays the game click");
-                    break;
+                    CheckDetailEntrance();
+                    return;
                 case 3:
                     var detail = Detail();
+                    CheckDetailSettled(detail);
                     Check(detail.number.text == "POT-fixture2" && detail.buttonLabel.text == "查看回放" &&
                           detail.actions.GetComponentsInChildren<Button>().Length == 1 && !detail.status.gameObject.activeSelf,
                           "detail opens the matching award and shows only the replay button");
@@ -123,9 +125,11 @@ public static class PotGloryValidation {
                     Check(Album() == album && Rows().Length == 12 && Mathf.Abs(album.SavePosition().offset - saved.offset) < 1, "back keeps pages and scroll offset");
                     Check(!Rows()[0].badge.activeSelf, "opening a certificate clears the new badge");
                     Press(Rows()[0].certificate);
-                    break;
+                    CheckDetailEntrance();
+                    return;
                 case 4:
                     detail = Detail();
+                    CheckDetailSettled(detail);
                     Capture("glory-detail", 720, 1280, checkCorners: true);
                     var replay = detail.claim;
                     Check(replay.IsInteractable(), "ready replay is only available in detail");
@@ -476,6 +480,22 @@ public static class PotGloryValidation {
               RewardCopy(rewardModal).Contains("本期碎片奖励尚未开放"),
             "older responses without a reward policy still render a score-only leaderboard");
         RenderRanking(current);
+    }
+
+    static void CheckDetailEntrance() {
+        var detail = Detail();
+        Check(detail.Playing && detail.card.anchoredPosition.y < 0 && detail.mainGroup.alpha == 0 &&
+              detail.stampGroup.alpha == 0 && detail.StampSoundCount == 0, "each award detail starts before the stamp lands");
+        Check(detail.actionsGroup.alpha == 0 && !detail.claim.IsInteractable() && !detail.actionsGroup.blocksRaycasts,
+            "hidden replay button cannot intercept taps");
+        due = EditorApplication.timeSinceStartup + 2;
+    }
+
+    static void CheckDetailSettled(PotCertificateView detail) {
+        Check(!detail.Playing && detail.card.anchoredPosition == Vector2.zero && detail.mainGroup.alpha == 1 &&
+              detail.bannerGroup.alpha == 1 && detail.footerGroup.alpha == 1 && detail.stampGroup.alpha == 1 &&
+              detail.actionsGroup.alpha == 1, "award detail settles with all elements visible");
+        Check(detail.StampSoundCount == (flow.SettingsEffects ? 1 : 0), "stamp plays once when effects are enabled");
     }
 
     static void Press(Button button) {

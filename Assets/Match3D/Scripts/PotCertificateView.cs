@@ -12,7 +12,7 @@ public sealed class PotCertificateView : MonoBehaviour {
     public Image stampImage,shade,diplomaArtwork;
     public Sprite[] bachelorStamps,eliteStamps;
     public AudioClip stampSound;
-    bool stampPlayed;
+    bool stampPlayed,collectionDetail;
     public int StampSoundCount {get;private set;}
     public bool Playing {get;private set;}
     public bool Confirmed {get;private set;}
@@ -26,15 +26,19 @@ public sealed class PotCertificateView : MonoBehaviour {
         if(!account||!account.Ready||account.State.inviteCode!=collectionOwner){collectionOwner=null;leaveCollection?.Invoke();}
     }
     public void Configure(PotCertificateData data,Action onConfirm){
-        confirm=onConfirm;Confirmed=false;stampPlayed=false;StampSoundCount=0;
-        cardPos=card.anchoredPosition;bannerPos=banner.anchoredPosition;stampPos=stamp.anchoredPosition;
-        footerPos=footer.anchoredPosition;actionsPos=actions.anchoredPosition;
+        confirm=onConfirm;Confirmed=false;
         Apply(data);status.text="通关记录同步中…";
         claim.onClick.AddListener(()=>{
             if(Playing){Skip();return;}if(Confirmed)return;
             if(Match3DFlow.Instance)Match3DFlow.Instance.HomeClick();
             Confirmed=true;claim.interactable=false;buttonLabel.text="正在确认…";confirm?.Invoke();
         });
+        StartEntrance();
+    }
+    void StartEntrance(bool collected=false){
+        collectionDetail=collected;stampPlayed=false;StampSoundCount=0;
+        cardPos=card.anchoredPosition;bannerPos=banner.anchoredPosition;stampPos=stamp.anchoredPosition;
+        footerPos=footer.anchoredPosition;actionsPos=actions.anchoredPosition;
         StartCoroutine(Enter());
     }
     public void Apply(PotCertificateData data){
@@ -59,7 +63,6 @@ public sealed class PotCertificateView : MonoBehaviour {
     public Button ConfigureCollection(PotReplayService.Honor honor,string owner,Action back,Action watch){
         ApplyCollected(honor.certificate);
         GetComponent<PotCertificateLayout>().FitCollection();
-        mainGroup.alpha=bannerGroup.alpha=stampGroup.alpha=footerGroup.alpha=actionsGroup.alpha=1;
         var backdrop=gameObject.AddComponent<Button>();
         backdrop.targetGraphic=shade;
         backdrop.transition=Selectable.Transition.None;
@@ -69,6 +72,7 @@ public sealed class PotCertificateView : MonoBehaviour {
         buttonLabel.text="查看回放";
         claim.interactable=PotGloryReplayState.Resolve(honor,owner)=="ready";
         Match3DUIView.AddClickListener(claim,watch);
+        StartEntrance(collected:true);
         return claim;
     }
     public void Message(string text,bool terminal=false){status.text=text;if(Confirmed&&Match3DFlow.Instance)Match3DFlow.Instance.Notice(text);if(terminal){buttonLabel.text="已完成";claim.interactable=false;}}
@@ -90,5 +94,7 @@ public sealed class PotCertificateView : MonoBehaviour {
         float sealScale=time>=1&&time<1.22f?1-.08f*Mathf.Sin(Phase(time,1,.22f)*Mathf.PI):Mathf.Lerp(1.2f,1,fall);
         stamp.localScale=Vector3.one*sealScale;stamp.localRotation=Quaternion.Euler(0,0,Mathf.Lerp(-22,-12,fall));
         actionsGroup.alpha=Phase(time,1.14f,.2f);actions.anchoredPosition=actionsPos+Vector2.down*40*(1-Back(Phase(time,1.14f,.2f)));
+        // The settlement button can skip the animation, but hidden replay controls must not receive taps.
+        if(collectionDetail)actionsGroup.interactable=actionsGroup.blocksRaycasts=actionsGroup.alpha>0;
     }
 }
