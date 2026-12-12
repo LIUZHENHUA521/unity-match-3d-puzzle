@@ -680,7 +680,7 @@ public sealed class PotLeaderboardView : MonoBehaviour {
         Caption(card, score.rank.ToString(CultureInfo.InvariantCulture), 10, 8, 90, 64, 28, Blue);
         Avatar(card, score, 105, 10, 60, true);
         Caption(card, score.nickname, 180, 8, 291, 64, 27, Navy).alignment = TextAnchor.MiddleLeft;
-        RowScore(Rect(card, "Row score", 489, 9, 183, 62), score, 183, 62);
+        RowScore(Rect(card, "Row score", 475, 9, 197, 62), score);
     }
 
     void PersonalRow(Transform parent, Score score) {
@@ -696,14 +696,21 @@ public sealed class PotLeaderboardView : MonoBehaviour {
         Avatar(surface, score, 103, 8, 60, false);
         Caption(surface, "我 · " + score.nickname, 178, 6, 291, 64, 27, Navy)
             .alignment = TextAnchor.MiddleLeft;
-        RowScore(Rect(surface, "Personal score", 487, 6, 186, 64), score, 186, 64);
+        RowScore(Rect(surface, "Personal score", 473, 6, 200, 64), score);
     }
 
-    void RowScore(Transform card, Score score, float width, float height) {
-        Caption(card, ScoreText(score), 9, 0, width - 20, activeBoard ? 36 : height, 29, Navy)
-            .alignment = TextAnchor.MiddleRight;
-        if (activeBoard)
-            Caption(card, TimeText(score.activeMs), 9, 35, width - 20, 24, 18, Blue).alignment = TextAnchor.MiddleRight;
+    void RowScore(RectTransform card, Score score) {
+        const float daysWidth = 78;
+        float width = card.rect.width, height = card.rect.height;
+        float scoreWidth = activeBoard ? daysWidth : width - 20;
+        var value = Caption(card, ScoreText(score), width - 11 - scoreWidth, 0, scoreWidth, height, 29, Navy);
+        value.alignment = TextAnchor.MiddleRight;
+        if (!activeBoard) return;
+
+        value.alignByGeometry = true;
+        var duration = Caption(card, TimeText(score.activeMs), 0, 0, width - 11 - daysWidth - 8, height, 18, Blue);
+        duration.alignment = TextAnchor.MiddleRight;
+        duration.alignByGeometry = true;
     }
 
     static void AddFragmentIcon(Transform parent, float x, float y, float width, float height) {
@@ -783,6 +790,7 @@ public sealed class PotLeaderboardView : MonoBehaviour {
                 stroke.color = new Color32(0, 106, 190, 255);
         }
         SelectRewardPeriod(annual);
+        Match3DModalMotion.Play(details, allowInteraction: true);
     }
 
     void SelectRewardPeriod(bool forYear) {
@@ -945,6 +953,7 @@ public sealed class PotLeaderboardView : MonoBehaviour {
         var ui = Match3DUIView.Load("CommonDialog", root);
         details = ui.gameObject;
         ui.GetComponent<Match3DCommonDialog>().Configure(title, text, "", "知道了", CloseRules, CloseRules);
+        Match3DModalMotion.Play(details, allowInteraction: true);
     }
 
     void CloseRules() {

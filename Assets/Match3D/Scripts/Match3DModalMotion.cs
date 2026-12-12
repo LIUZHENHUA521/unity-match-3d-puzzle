@@ -7,11 +7,11 @@ public sealed class Match3DModalMotion : MonoBehaviour {
     public const float Duration=.42f;
     RectTransform content;CanvasGroup group;Image shade;
     public bool Playing {get;private set;}
-    public static void Play(GameObject root){
+    public static void Play(GameObject root, bool allowInteraction = false){
         var motion=root.GetComponent<Match3DModalMotion>();
         if(!motion){motion=root.AddComponent<Match3DModalMotion>();motion.Initialize();}
         if(motion.Playing)return;
-        motion.StartCoroutine(motion.Enter());
+        motion.StartCoroutine(motion.Enter(allowInteraction));
     }
     void Initialize(){
         var revival=GetComponent<Match3DReviveView>();var result=GetComponent<Match3DResultView>();
@@ -27,8 +27,8 @@ public sealed class Match3DModalMotion : MonoBehaviour {
             group=content.GetComponent<CanvasGroup>();
         }
     }
-    IEnumerator Enter(){
-        Playing=true;group.interactable=false;content.localScale=Vector3.one*.78f;group.alpha=0;
+    IEnumerator Enter(bool allowInteraction){
+        Playing=true;group.interactable=allowInteraction;content.localScale=Vector3.one*.78f;group.alpha=0;
         if(shade)shade.color=new Color(0,0,0,0);
         float elapsed=0;
         while(elapsed<Duration){

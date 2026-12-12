@@ -199,18 +199,25 @@ public static class PotGloryValidation {
                           Resources.Load<Sprite>("Match3D/SettingsSkinPS/image_btn_blue02"),
                         "reward confirmation uses the game's blue button artwork");
                     Check(HasRewardTier(rewardModal, 51, "第 51–100 名", "30 片"), "monthly modal reads all seven reward tiers");
+                    Check(rewardModal.GetComponent<Match3DModalMotion>().Playing, "reward dialog starts its entrance animation");
+                    break;
+                case 12:
+                    Check(!rewardModal.GetComponent<Match3DModalMotion>().Playing &&
+                          rewardModal.transform.Find("Modal motion").localScale == Vector3.one,
+                        "reward entrance settles at full size");
+                    var rankingScrollSettled = (ScrollRect)Get(leaderboard, "scroll");
                     Capture("pot-ranking-rewards", 720, 1280, ranking:leaderboard);
                     var bodyScroll = rewardModal.body.GetComponentInParent<ScrollRect>();
                     Check(bodyScroll.content.rect.height <= bodyScroll.viewport.rect.height + 1,
                         "all monthly tiers and settlement notes fit the reward dialog on a short screen");
-                    leaderboardOffset = rankingScroll.content.anchoredPosition.y;
+                    leaderboardOffset = rankingScrollSettled.content.anchoredPosition.y;
                     File.WriteAllText(Out + "mode", "rank-year-slow");
                     CheckSound(RankButton(rewardModal, "年榜奖励"), true, "reward year tab plays the game click");
                     Check(RewardCopy(rewardModal).Contains("加载中…") && !RewardCopy(rewardModal).Contains("30 片"),
                         "changing dialog periods clears old tiers while loading");
                     CheckSound(RankButton(rewardModal, "年榜奖励"), false, "selected reward period stays silent");
                     break;
-                case 12:
+                case 13:
                     Check(RewardCopy(rewardModal).Contains("年榜") && RewardCopy(rewardModal).Contains("150 片") &&
                           RewardCopy(rewardModal).Contains("将于北京时间") && RewardCopy(rewardModal).Contains("单独按北京时间"),
                         "annual modal shows scheduled tiers while the annual ranking snapshot updates");
@@ -225,20 +232,20 @@ public static class PotGloryValidation {
                     File.WriteAllText(Out + "mode", "rank-year-error");
                     Press(RankButton(rewardModal, "年榜奖励"));
                     break;
-                case 13:
+                case 14:
                     Check(RewardCopy(rewardModal).Contains("奖励加载失败") && rewardModal.rightLabel.text == "重试",
                         "alternate period transport failure offers retry");
                     File.WriteAllText(Out + "mode", "rank-year-empty");
                     CheckSound(rewardModal.right, true, "reward retry plays the game click");
                     break;
-                case 14:
+                case 15:
                     Check(RewardCopy(rewardModal).Contains("本期碎片奖励尚未开放") && RewardCopy(rewardModal).Contains("年榜"),
                         "successful annual response without policy shows the unavailable state");
                     Press(RankButton(rewardModal, "月榜奖励"));
                     File.WriteAllText(Out + "mode", "rank-year-long");
                     Press(RankButton(rewardModal, "年榜奖励"));
                     break;
-                case 15:
+                case 16:
                     Press(rewardModal.close);
                     Press(RankButton(leaderboard, "七档奖励"));
                     rewardModal = leaderboard.GetComponentInChildren<Match3DCommonDialog>();
@@ -247,7 +254,7 @@ public static class PotGloryValidation {
                     Press(RankButton(rewardModal, "年榜奖励"));
                     Press(RankButton(rewardModal, "月榜奖励"));
                     break;
-                case 16:
+                case 17:
                     Check(RewardCopy(rewardModal).Contains("月榜") && RewardCopy(rewardModal).Contains("30 片") &&
                           !RewardCopy(rewardModal).Contains("150 片"), "cancelled year replies cannot overwrite the reopened monthly dialog");
                     Check(!RankButton(leaderboard, "月榜").interactable, "comparison keeps the underlying ranking period");
@@ -257,13 +264,13 @@ public static class PotGloryValidation {
                     Press(RankButton(leaderboard, "七档奖励"));
                     Set(account, "<State>k__BackingField", new Match3DInvitations.Reply { inviteCode = "charlie" });
                     break;
-                case 17:
+                case 18:
                     Check(!leaderboard.GetComponentInChildren<Match3DCommonDialog>(), "account switch closes the reward dialog");
                     CheckTabs(homeUI.Get<RectTransform>("Pot Home Tabs"), PotBottomTabs.Tab.Ranking);
                     Press(homeUI.Get<Button>("Tab Exchange"));
                     CheckEntering((RectTransform)((RectTransform)Get(flow, "modal")).Find("Exchange Layout/Exchange tab content"), -1, "exchange");
                     break;
-                case 18:
+                case 19:
                     var exchange = ((RectTransform)Get(flow, "modal")).GetComponent<PotExchangeView>();
                     Check(exchange, "exchange tab opens wallet");
                     var exchangeTabs = exchange.GetComponentInChildren<PotBottomTabs>();
@@ -273,7 +280,7 @@ public static class PotGloryValidation {
                     Press(exchangeTabs.transform.Find("Exchange Home").GetComponent<Button>());
                     CheckEntering(homeUI.Get<RectTransform>("Safe content"), 1, "home from exchange overlay");
                     break;
-                case 19:
+                case 20:
                     CheckTabs(homeUI.Get<RectTransform>("Pot Home Tabs"), PotBottomTabs.Tab.Home);
                     var team = homeUI.Get<Button>("Tab Team");
                     CheckSound(() => CheckTeamNotice(team), true, "team plays the click sound");
@@ -285,7 +292,7 @@ public static class PotGloryValidation {
                         "team keeps home selected");
                     flow.ShowCollection();
                     break;
-                case 20:
+                case 21:
                     Check(flow.ScreenName == "collection", "existing collection screen still opens directly");
                     var collectionTabs = UnityEngine.Object.FindObjectOfType<PotBottomTabs>();
                     CheckTabs((RectTransform)collectionTabs.transform, PotBottomTabs.Tab.Collection);
@@ -357,6 +364,14 @@ public static class PotGloryValidation {
                 CheckSound(buttons.Single(button => button.name == "活跃榜"), true, "activity tab plays the game click");
                 Check(HasLabel(ranking, "编辑器示例 · 年榜") && HasLabel(ranking, "96 天") && HasLabel(ranking, "288 分钟"),
                     "editor activity year keeps the selected period and displays duration");
+                CheckActivityRow((RectTransform)((RectTransform)Get(ranking, "content")).GetChild(0), "Row score");
+                var personal = ((RectTransform)Get(ranking, "viewport")).parent.Find("My ranking");
+                CheckActivityRow((RectTransform)personal.Find("My score"), "Personal card background/Personal score");
+                Press(RankButton(ranking, "规则"));
+                var rules = ranking.GetComponentInChildren<Match3DCommonDialog>();
+                Check(rules.title.text == "活跃榜规则" && rules.GetComponent<Match3DModalMotion>().Playing,
+                    "activity rules use the same entrance animation");
+                CheckSound(rules.close, true, "rules can close with a click during entrance");
                 Check(HasLabel(ranking, "5,000 片") && HasLabel(ranking, "年榜前 100 名可获红包碎片"),
                     "annual podium shows five times the monthly rewards and the strip follows the selected period");
                 Press(rewardsButton);
@@ -367,6 +382,8 @@ public static class PotGloryValidation {
                 CheckSound(buttons.Single(button => button.name == "月榜"), true, "month tab plays the game click");
                 Check(HasLabel(ranking, "编辑器示例 · 月榜") && HasLabel(ranking, "12 天"),
                     "editor activity month switches scores");
+                DG.Tweening.DOTween.Complete(ranking.transform.Find("Leaderboard safe area/Tab content slide"));
+                Capture("pot-activity-ranking", 720, 1564, ranking: ranking);
                 CheckSound(buttons.Single(button => button.name == "月榜"), false, "selected month tab stays silent");
                 Press(homeUI.Get<Button>("Tab Home"));
             } finally {
@@ -383,6 +400,14 @@ public static class PotGloryValidation {
 
     static bool HasLabel(PotLeaderboardView ranking, string value) =>
         ranking.GetComponentsInChildren<Text>().Any(label => label.text == value);
+
+    static void CheckActivityRow(RectTransform card, string scorePath) {
+        var texts = card.Find(scorePath).GetComponentsInChildren<Text>();
+        Check(texts.Length == 2 && texts.All(label => label.alignment == TextAnchor.MiddleRight &&
+                  Mathf.Abs(label.rectTransform.TransformPoint(label.rectTransform.rect.center).y -
+                            card.TransformPoint(card.rect.center).y) < .01f),
+            card.name + " centers days and duration on the same line");
+    }
 
     static string RewardCopy(Match3DCommonDialog dialog) =>
         string.Join("\n", dialog.GetComponentsInChildren<Text>().Select(label => label.text));
