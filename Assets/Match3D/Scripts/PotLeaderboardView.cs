@@ -226,13 +226,16 @@ public sealed class PotLeaderboardView : MonoBehaviour {
         SetRewardSummary(null);
     }
 
-    void SetRewardSummary(FragmentRewards rewards) {
+    void SetRewardSummary(Reply reply) {
+        var rewards = reply?.fragmentRewards;
         if (rewards?.active != true || rewards.tiers == null || rewards.tiers.Length == 0) {
             rewardSummary.text = "红包碎片奖励";
             return;
         }
         int lastRank = rewards.tiers[rewards.tiers.Length - 1].throughRank;
-        rewardSummary.text = $"{(annual ? "年榜" : "月榜")}前 {lastRank} 名可获红包碎片";
+        rewardSummary.text = rewards.eligibleFrom > reply.startAt
+            ? $"本期红包碎片单独排名，前 {lastRank} 名有奖"
+            : $"{(annual ? "年榜" : "月榜")}前 {lastRank} 名可获红包碎片";
     }
 
     Image SkinArt(Transform parent, string name, string sprite, float x, float y, float w, float h) {
@@ -682,7 +685,7 @@ public sealed class PotLeaderboardView : MonoBehaviour {
     }
 
     int FragmentAmount(int rank) {
-        if (!ShowsRankAmounts) return 0;
+        if (shown?.fragmentRewards?.active != true) return 0;
         var tiers = shown.fragmentRewards.tiers;
         int tier = FindTier(tiers, rank);
         return tier < 0 ? 0 : tiers[tier].amount;
@@ -696,9 +699,6 @@ public sealed class PotLeaderboardView : MonoBehaviour {
     }
 
     static string RankRange(int first, int last) => first == last ? $"第 {first} 名" : $"第 {first}–{last} 名";
-
-    bool ShowsRankAmounts => shown?.fragmentRewards?.active == true && shown.fragmentRewards.tiers?.Length > 0 &&
-        shown.fragmentRewards.eligibleFrom == shown.startAt;
 
     void SetStamp(Reply reply) {
         var start = DateTimeOffset.FromUnixTimeMilliseconds(reply.startAt).ToOffset(TimeSpan.FromHours(8));
@@ -875,7 +875,7 @@ public sealed class PotLeaderboardView : MonoBehaviour {
 
     void SetLatestReply(Reply reply) {
         latestReply = reply;
-        SetRewardSummary(reply.fragmentRewards);
+        SetRewardSummary(reply);
         if (!rewardDialog || rewardAnnual != annual) return;
         CancelRewardFetch();
         ShowRewardPolicy(reply);

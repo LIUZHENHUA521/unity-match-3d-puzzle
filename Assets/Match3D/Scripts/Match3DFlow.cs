@@ -130,7 +130,7 @@ public partial class Match3DFlow : MonoBehaviour {
         if(startupView)startupView.SetProgress(.4f,"正在准备游戏资源…");
         yield return null;
         if(!startupServicesReady){
-            if(!music){music=gameObject.AddComponent<AudioSource>();music.loop=true;music.volume=.25f;}
+            if(!music){music=gameObject.AddComponent<AudioSource>();music.loop=true;}
             if(!effects){effects=gameObject.AddComponent<AudioSource>();effects.volume=.65f;}
             pilePhysics=StartupService<ItemPhysicsController>();
             layeredPile=StartupService<LayeredItemPile>();
@@ -205,7 +205,13 @@ public partial class Match3DFlow : MonoBehaviour {
         displayedTime=displayedCount=-1;
         foreach(Transform t in page){t.gameObject.SetActive(false);Destroy(t.gameObject);}modal=null;timer=null;remaining=null;if(tips)tips.Hide();BlocksGameplay=false;
     }
-    void Music(AudioClip clip){if(music.clip!=clip){music.clip=clip;if(clip)music.Play();}music.mute=!SettingsMusic;}
+    void Music(AudioClip clip){
+        music.volume=clip==library.gameMusic ? .5f : .25f;
+        music.mute=!SettingsMusic;
+        if(music.clip==clip)return;
+        music.clip=clip;
+        if(clip)music.Play();
+    }
     void Click(){PotVibrate();if(SettingsEffects&&library.clickSound)effects.PlayOneShot(library.clickSound);}
     float potLastVibrationTime=float.NegativeInfinity;
     public void PotVibrate(){

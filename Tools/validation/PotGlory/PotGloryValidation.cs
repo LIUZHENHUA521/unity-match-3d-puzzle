@@ -191,6 +191,11 @@ public static class PotGloryValidation {
                     Check(medalAmounts.Length == 3 && medalAmounts.All(label => label.cachedTextGenerator.characterCountVisible > 0),
                         "all three medal reward numbers produce visible glyphs");
                     Capture("pot-ranking-safe-area", 820, 1792, 68, 152, leaderboard);
+                    var fullPeriod = JsonUtility.ToJson(Get(leaderboard, "shown"));
+                    RenderRanking(fullPeriod, SetMidPeriodLaunch);
+                    Capture("pot-ranking-mid-period", 720, 1280, ranking:leaderboard);
+                    RenderRanking(fullPeriod);
+                    Canvas.ForceUpdateCanvases();
                     var rankingScroll = (ScrollRect)Get(leaderboard, "scroll");
                     rankingScroll.verticalNormalizedPosition = 0;
                     Canvas.ForceUpdateCanvases();
@@ -518,6 +523,11 @@ public static class PotGloryValidation {
         render.Invoke(leaderboard, new[] { reply });
     }
 
+    static void SetMidPeriodLaunch(object reply) {
+        var policy = reply.GetType().GetField("fragmentRewards").GetValue(reply);
+        policy.GetType().GetField("eligibleFrom").SetValue(policy, 1797065400000L);
+    }
+
     static void CheckRewardEdgeStates() {
         var current = JsonUtility.ToJson(Get(leaderboard, "shown"));
         RenderRanking(current, reply => {
@@ -528,14 +538,20 @@ public static class PotGloryValidation {
         var personalLabels = list.parent.Find("My ranking").GetComponentsInChildren<Text>().Select(label => label.text).ToArray();
         Check(personalLabels.Contains("101") && personalLabels.Contains("¥7.12") &&
             HasLabel(leaderboard, "月榜前 100 名可获红包碎片"), "rank 101 keeps its personal score and the strip shows the reward threshold");
+        RenderRanking(current, SetMidPeriodLaunch);
+        var inlineLabels = ((GameObject)Get(leaderboard, "results")).GetComponentsInChildren<Text>();
+        Check(inlineLabels.Where(label => label.transform.parent.name == "Medal fragments")
+              .Select(label => label.text).SequenceEqual(new[] { "1,000 片", "600 片", "400 片" }) &&
+              HasLabel(leaderboard, "本期红包碎片单独排名，前 100 名有奖") &&
+              RewardCopy(rewardModal).Contains("本期奖励单独按北京时间"),
+            "mid-period launch shows the three medal tiers and explains separate reward scoring");
         RenderRanking(current, reply => {
             var policy = reply.GetType().GetField("fragmentRewards").GetValue(reply);
-            policy.GetType().GetField("eligibleFrom").SetValue(policy, 1796054401000L);
+            policy.GetType().GetField("active").SetValue(policy, false);
         });
-        var inlineLabels = ((GameObject)Get(leaderboard, "results")).GetComponentsInChildren<Text>();
-        Check(!inlineLabels.Any(label => label.transform.parent.name == "Medal fragments") &&
-              RewardCopy(rewardModal).Contains("本期奖励单独按北京时间"),
-            "partial launch period hides medal rewards and explains separate reward scoring");
+        Check(!((GameObject)Get(leaderboard, "results")).GetComponentsInChildren<Text>()
+              .Any(label => label.transform.parent.name == "Medal fragments"),
+            "scheduled tiers do not appear on medals before activation");
         RenderRanking(current, reply => {
             var type = reply.GetType();
             var top = type.GetField("top");

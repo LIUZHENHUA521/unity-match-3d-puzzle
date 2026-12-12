@@ -1,0 +1,15 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>签约创作者平台 · 流程草图</title><style>
+*{box-sizing:border-box}body{margin:0;background:#eceee7;color:#20372c;font:16px/1.65 system-ui,sans-serif}main{max-width:510px;margin:6vh auto;background:#fffcf2;border:1px solid #cbd2c4;border-radius:22px;overflow:hidden;box-shadow:0 15px 55px #233b2814}header,article{padding:20px 26px}header{background:#234b38;color:white;display:flex;justify-content:space-between}article{min-height:390px}h1{font-size:32px;margin:8px 0 14px}h3{margin:16px 0 3px}p{margin:5px 0 14px}small{color:#576b5f}nav{display:flex;border-top:1px solid #cad2bd}button,select{cursor:pointer;background:#e6ebdd;border:0;border-radius:8px;padding:10px;color:#244a38;font:inherit}nav button{flex:1;border-radius:0;font-size:14px;padding:14px 0}button.active,.action{background:#24573d;color:white}section{background:#f0f2e6;padding:15px;margin:14px 0;border-radius:12px}strong{font-size:24px}label{display:block;margin:12px 0}input{width:100%;padding:9px}</style>
+<main><header><b>签约创作者平台</b><span>11 月 · 演示</span></header><article></article><nav></nav></main><script>
+const tabs=['优质笔记','素材广场','上传作品','我的','排行榜'];let tab=0,channel='抖音',game='一锅消不完',stage=0,material=false;
+const actions=['模拟后台审核通过','标注作品数据','模拟核定并达到兑换门槛','一次性兑换'];
+function show(t){tab=t;document.querySelector('nav').innerHTML=tabs.map((v,i)=>'<button class="'+(i===t?'active':'')+'" onclick="show('+i+')">'+v+'</button>').join('');
+const pages=[
+'<button onclick="pick(0)" class="'+(channel==='抖音'?'active':'')+'">抖音</button> <button onclick="pick(1)" class="'+(channel==='小红书'?'active':'')+'">小红书</button><section><small>一锅消不完 · 精选示例</small><h3>'+(channel==='抖音'?'最后一秒清锅，我是这样找齐三个的':'我把最容易看漏的食材整理成了一张图')+'</h3><p>'+(channel==='抖音'?'视频 · 通关回放':'图文 · 新手攻略')+'</p></section>',
+'<section><small>已审核 · 一锅消不完</small><h3>锅内食材透明底图</h3><p>图片素材 · 示例</p></section><button onclick="material=true;show(1)">模拟上传素材</button>'+(material?'<p>我的上传 · 等待管理员审核</p>':''),
+'<label>所属游戏 <select onchange="game=this.value;show(2)">'+['一锅消不完','疯狂动物消'].map(x=>'<option '+(game===x?'selected':'')+'>'+x+'</option>').join('')+'</select></label><label>作品分享链接<input readonly value="示例作品 · 攻略图文"></label><button class="action" onclick="if(!stage)stage=1;show(3)">提交示例作品</button><section><small>本游戏审核标准 · Markdown 展示示例</small><h3>'+game+'</h3><p>攻略需展示本游戏实机画面，并说明至少一个操作要点。</p></section>',
+'<section><small>本月签约 · 已审核作品</small><h3>'+(stage>=2?'1':'0')+' 篇 / 月度目标 N 篇</h3></section>'+(stage?'<h3>我的攻略图文</h3><p>'+['','作品待审核','审核通过 · 可填报数据','已填报 50,000 曝光 · 预估 ¥100','已核定 · 可兑换 ¥100','已提交 ¥100 兑换申请'][stage]+'</p>'+(stage<5?'<button class="action" onclick="stage++;show(3)">'+actions[stage-1]+'</button>':''):'<p>还没有投稿。可在「上传作品」体验审核、标注和兑换。</p>'),
+'<small>11 月 · 按参与者当月作品点赞总和排序</small><section><h3>1　阿栗　　8,620 赞</h3><p>2　小满　　　7,310 赞</p><p>3　栗子糕　　6,950 赞</p></section><p>前 10 名可获得额外收益。</p>'];
+document.querySelector('article').innerHTML='<h1>'+tabs[t]+'</h1>'+pages[t]}
+function pick(i){channel=['抖音','小红书'][i];show(0)}show(0)
+</script></html>
