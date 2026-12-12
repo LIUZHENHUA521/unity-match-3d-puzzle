@@ -38,13 +38,14 @@ class Handler(BaseHTTPRequestHandler):
   elif self.path.endswith('/download-start'):
    time.sleep(.8)
    tier=next((t for t,(prefix,_) in tiers.items() if body.get('id')==prefix*64),'bachelor')
-   if mode=='success':response={'ok':True,'download':{'url':f'http://127.0.0.1:{self.server.server_port}/file/{tier}','format':'gzip-v1','sha256':hashlib.sha256(payloads[tier]).hexdigest()}}
+   if mode in ('success','prefetch'):response={'ok':True,'download':{'url':f'http://127.0.0.1:{self.server.server_port}/file/{tier}','format':'gzip-v1','sha256':hashlib.sha256(payloads[tier]).hexdigest()}}
    else:status=503;response={'ok':False,'error':'fixture download failed'}
   else:status=404;response={'ok':False,'error':'fixture unknown route'}
   data=json.dumps(response).encode();self.send_response(status);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(data)));self.end_headers()
   try:self.wfile.write(data)
   except (BrokenPipeError,ConnectionResetError):pass
  def do_GET(self):
+  requests.append({'path':self.path,'mode':(OUT/'mode').read_text()})
   payload=payloads[self.path.rsplit('/',1)[-1]]
   self.send_response(200);self.send_header('Content-Length',str(len(payload)));self.end_headers();self.wfile.write(payload)
 server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
@@ -56,4 +57,6 @@ try:
  (OUT/'requests.json').write_text(json.dumps(requests,indent=2))
  if result.returncode:raise SystemExit(result.returncode)
  assert (OUT/'integration.txt').read_text().endswith('COMPLETE\n')
+ prefetch=[r['path'] for r in requests if r['mode']=='prefetch']
+ assert prefetch.count('/pot-replays/download-start')==1 and prefetch.count('/file/elite')==1, prefetch
 finally:server.shutdown()

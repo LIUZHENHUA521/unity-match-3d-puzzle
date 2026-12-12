@@ -70,7 +70,7 @@ public static class PotMasterReplayIntegration {
   Check(scrolledBounds.min.y>=galleryScroll.viewport.rect.yMin-1,"scrolling exposes the full tenth row");
   Capture("gallery-scrolled",720,1280);
   galleryScroll.verticalNormalizedPosition=1;
-  Mode("success");
+  Mode("prefetch");
   var watch=Watch();
   Check(watch.targetGraphic is Image watchArt&&watchArt.sprite&&watchArt.sprite.name=="pot-button"&&
         watchArt.GetComponentInChildren<Text>().text=="回放","gallery replay uses the blue framed artwork and replay label");
@@ -81,6 +81,8 @@ public static class PotMasterReplayIntegration {
   CheckReplayEntrySound(watch,true,true,"gallery replay plays click audio");
   var confirm=Object.FindObjectOfType<Match3DCommonDialog>();
   Check(confirm&&ads==0,"home watch confirms before requesting an ad");
+  yield return Wait(()=>Get(View(),"prefetchedReplay") is PotReplayService.Reply reply&&reply.ok,"selected replay downloads before the ad");
+  Check(!PotReplayPlayer.Active,"prefetched replay stays locked before the ad");
   confirm.right.onClick.Invoke();
   Check(ads==1,"confirmed replay requests exactly one ad");
   Check(!Watch().interactable&&!((Button)Get(View(),"bachelor")).interactable,"watch and other tab are disabled during the ad");
@@ -89,6 +91,7 @@ public static class PotMasterReplayIntegration {
   CheckReplayEntrySound(elementaryTab,false,true,"disabled elementary tab stays silent");
   pending(true,null);
   yield return Wait(()=>PotReplayPlayer.Active&&PotReplayPlayer.Instance.IsPlaying,"elite replay starts",45);
+  Mode("success");
   PotReplayPlayer.Instance.Exit();
   yield return Wait(()=>View()&&View().content.GetComponentsInChildren<Text>().Any(t=>t.text=="清北1"),"exit restores the elite tab");
   elementaryTab=(Button)Get(View(),"elementary");

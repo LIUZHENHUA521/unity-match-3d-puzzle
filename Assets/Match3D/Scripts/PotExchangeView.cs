@@ -11,7 +11,7 @@ public sealed partial class PotExchangeView : MonoBehaviour {
     Match3DFlow flow;
     string owner;
     float refreshAt;
-    bool busy, details, ledgerLoaded;
+    bool busy, details, ledgerLoaded, refreshPending;
     int nextCursor = -1, pendingSequence;
 
     public static RectTransform Open(Transform parent, Match3DFlow flow) {
@@ -27,6 +27,14 @@ public sealed partial class PotExchangeView : MonoBehaviour {
         return rect;
     }
 
+    void OnEnable() => Match3DGameRecords.QualifiedStartSynced += RefreshAfterChallenge;
+    void OnDisable() => Match3DGameRecords.QualifiedStartSynced -= RefreshAfterChallenge;
+
+    void RefreshAfterChallenge(string account) {
+        var current = Match3DInvitations.Instance;
+        if (current && current.Ready && current.State.inviteCode == account) refreshPending = true;
+    }
+
     void Update() {
         Fit();
         if (busy || ClubOpen) return;
@@ -37,7 +45,7 @@ public sealed partial class PotExchangeView : MonoBehaviour {
             CloseDialog();
             ClearLedger();
             StartCoroutine(Request("state", "{}"));
-        } else if (wallet != null && Time.realtimeSinceStartup >= refreshAt) {
+        } else if (refreshPending || (wallet != null && Time.realtimeSinceStartup >= refreshAt)) {
             refreshAt = Time.realtimeSinceStartup + 10;
             StartCoroutine(Request("state", "{}"));
         } else if (!TrySendRecommendation() && ShouldLoadMoreLedger()) {
@@ -98,6 +106,7 @@ public sealed partial class PotExchangeView : MonoBehaviour {
 
     IEnumerator Request(string action, string json) {
         if (busy) yield break;
+        refreshPending = false;
         busy = true;
         status.text = action == "claim" ? "正在领取…" : action == "redeem" ? "正在兑换…" : "正在加载…";
         Render();

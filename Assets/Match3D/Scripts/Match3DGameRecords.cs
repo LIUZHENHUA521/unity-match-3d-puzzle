@@ -29,6 +29,7 @@ public sealed class Match3DGameRecords : MonoBehaviour {
     [Serializable] public class Queue { public List<Pending> items=new List<Pending>(); }
     [Serializable] class Receipt {public bool ok;public string recordId,voucherId,rewardError,error,elementaryBill;public PotCertificateData certificate;}
     public static Match3DGameRecords Instance {get;private set;}
+    internal static event Action<string> QualifiedStartSynced;
     const string QueueKey="goose.records.queue.v1";
     Match3DDailyLevel dailyLevel;
     Queue queue;Record active;string owner,endpoint,runId,rewardTier,ruleVersion;
@@ -155,7 +156,10 @@ public sealed class Match3DGameRecords : MonoBehaviour {
                 req.SetRequestHeader("Content-Type","application/json");req.SetRequestHeader("Authorization","Bearer "+account.RecordToken);
                 yield return req.SendWebRequest();
                 Receipt receipt=null;try{receipt=JsonUtility.FromJson<Receipt>(req.downloadHandler.text);}catch{}
-                if(req.result==UnityWebRequest.Result.Success&&receipt!=null&&receipt.ok){if(item.reward&&item.action=="finish"&&Match3DFlow.Instance&&account.Ready&&account.State.inviteCode==item.owner){
+                if(req.result==UnityWebRequest.Result.Success&&receipt!=null&&receipt.ok){
+                    if(item.reward&&item.action=="start"&&string.IsNullOrEmpty(receipt.rewardError))
+                        QualifiedStartSynced?.Invoke(item.owner);
+                    if(item.reward&&item.action=="finish"&&Match3DFlow.Instance&&account.Ready&&account.State.inviteCode==item.owner){
                         var record=JsonUtility.FromJson<Record>(item.json);var flow=Match3DFlow.Instance;
                         bool handled=flow.ReceivePotSettlement(item.owner,record.runId,record.recordId,receipt.certificate,receipt.voucherId,receipt.rewardError,receipt.elementaryBill);
                         // Historical settlements remain in My Rewards; never cover a different active result.

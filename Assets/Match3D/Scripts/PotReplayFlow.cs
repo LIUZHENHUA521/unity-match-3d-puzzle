@@ -102,18 +102,18 @@ public partial class Match3DFlow {
         OpenPotReplay(id,()=>listVersion==potReplayListVersion&&ScreenName=="pot-replays"&&label,error=>{if(label)label.text=error;});
     }
     // Both the home tier buttons and the replay list use this loading lifetime.
-    public void OpenPotReplay(string id,System.Func<bool> current,System.Action<string> failed,System.Action started=null,System.Func<PotReplayData,bool> validate=null){
+    public void OpenPotReplay(string id,System.Func<bool> current,System.Action<string> failed,System.Action started=null,System.Func<PotReplayData,bool> validate=null,PotReplayService.Reply prepared=null){
         if(potReplayDownloading)return;
         if(!PotReplayService.Instance){failed?.Invoke("回放服务未连接");Notice("回放服务未连接");return;}
         int request=++potReplayDownloadVersion;potReplayDownloading=true;
-        ShowPotReplayLoadingTip("下载回放中");
+        if(prepared==null)ShowPotReplayLoadingTip("下载回放中");
         void Failed(string error){
             if(request!=potReplayDownloadVersion)return;
             bool visible=current();CancelPotReplayDownloadTip();if(!visible)return;
             string message=string.IsNullOrEmpty(error)?"回放下载失败，请重试":error;
             failed?.Invoke(message);Notice(message);
         }
-        StartCoroutine(Match3DStartupRunner.Run(PotReplayService.Instance.Detail(id,reply=>{
+        void Ready(PotReplayService.Reply reply){
             if(request!=potReplayDownloadVersion)return;
             if(!current()){CancelPotReplayDownloadTip();return;}
             if(reply==null||!reply.ok){Failed(reply?.error);return;}
@@ -125,10 +125,12 @@ public partial class Match3DFlow {
                 started?.Invoke();
             }
             catch(System.Exception error){CancelPotReplayDownloadTip();failed?.Invoke(error.Message);Notice("回放加载失败："+error.Message);}
-        }),error=>Failed(error.Message)));
+        }
+        if(prepared!=null)Ready(prepared);
+        else StartCoroutine(Match3DStartupRunner.Run(PotReplayService.Instance.Detail(id,Ready),error=>Failed(error.Message)));
     }
     public void BeginPotReplay(Match3DDailyLevel level,int stage,Match3DDailyStage opening){
-        ShowPotReplayLoadingTip("下载回放中");
+        ShowPotReplayLoadingTip("载入回放中");
         StopBoard();LocalPreview=true;IsPvp=false;unlimitedMagnetRun=false;dailyLevel=JsonUtility.FromJson<Match3DDailyLevel>(JsonUtility.ToJson(level));runModelTheme=null;ThemeIndex=0;Stage=stage;runDate=level.date;
         dailyLevel.opening=new Match3DDailySnapshot{stages=new Match3DDailyStage[2]};dailyLevel.opening.stages[stage-1]=opening;
         ComboProbeController.BeginStage(true,level.seed);

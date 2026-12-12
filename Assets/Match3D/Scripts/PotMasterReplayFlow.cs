@@ -33,7 +33,7 @@ public partial class Match3DFlow {
         });
         Match3DModalMotion.Play(view.gameObject);
     }
-    public void OpenPotMasterReplay(string id,string version,Func<bool> current,Action<string> failed,Action started,string tier,bool gallery,float scroll,bool showTabs){
+    public void OpenPotMasterReplay(string id,string version,Func<bool> current,Action<string> failed,Action started,string tier,bool gallery,float scroll,bool showTabs,PotReplayService.Reply prepared){
         string date=Today,owner=PotMasterReplayAccess.Account();
         OpenPotReplay(id,current,failed,()=>{
             potReplayReturnToGlory=false;
@@ -44,6 +44,6 @@ public partial class Match3DFlow {
             potReplayReturnDate=date;
             potReplayReturnScroll=scroll;
             started?.Invoke();
-        },data=>data!=null&&data.status=="win"&&data.stage==2&&data.level!=null&&data.level.tier==tier&&data.level.version==version&&data.level.date==date);
+        },data=>data!=null&&data.status=="win"&&data.stage==2&&data.level!=null&&data.level.tier==tier&&data.level.version==version&&data.level.date==date,prepared);
     }
 }

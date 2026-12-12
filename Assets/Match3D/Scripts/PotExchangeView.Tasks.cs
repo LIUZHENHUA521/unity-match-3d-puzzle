@@ -37,9 +37,9 @@ public sealed partial class PotExchangeView {
         claimSkin = daily.skin;
         claimLabel = daily.caption;
         dailyCount = daily.subtitle;
-        elementaryTask = TaskRow(content, 1, "首次挑战小学局", "每日 +3", "去挑战", flow.ShowPotElementary).button;
-        bachelorTask = TaskRow(content, 2, "首次挑战本科局", "每日 +3", "去挑战", () => flow.BeginReward(0, "bachelor")).button;
-        eliteTask = TaskRow(content, 3, "首次挑战清北局", "每日 +3", "去挑战", () => flow.BeginReward(0, "elite")).button;
+        elementaryTask = TaskRow(content, 1, "首次挑战小学局", "每日开局自动到账 +3", "去挑战", flow.ShowPotElementary).button;
+        bachelorTask = TaskRow(content, 2, "首次挑战本科局", "每日开局自动到账 +3", "去挑战", () => flow.BeginReward(0, "bachelor")).button;
+        eliteTask = TaskRow(content, 3, "首次挑战清北局", "每日开局自动到账 +3", "去挑战", () => flow.BeginReward(0, "elite")).button;
         var replay = TaskRow(content, 4, "观看通关回放", "完整观看 +1，每日最多 10 片", "去观看", () => flow.ShowPotMasterReplays());
         replayTask = replay.button;
         replayTaskCaption = replay.subtitle;
@@ -66,9 +66,9 @@ public sealed partial class PotExchangeView {
     }
 
     void RenderTaskRows() {
-        SetTask(elementaryTask, "去挑战", wallet?.elementaryClaimed == true);
-        SetTask(bachelorTask, "去挑战", wallet?.bachelorClaimed == true);
-        SetTask(eliteTask, "去挑战", wallet?.eliteClaimed == true);
+        SetTask(elementaryTask, "去挑战", wallet?.elementaryClaimed == true, "已到账");
+        SetTask(bachelorTask, "去挑战", wallet?.bachelorClaimed == true, "已到账");
+        SetTask(eliteTask, "去挑战", wallet?.eliteClaimed == true, "已到账");
         SetTask(replayTask, "去观看", wallet?.replaysToday >= 10, "今日已领满");
         replayTaskCaption.text = wallet == null ? "完整观看 +1，每日最多 10 片" : $"已领 {wallet.replaysToday}/10 · 完整观看 +1";
         int earned = wallet?.clubTasks?.Sum(task => task == 0 ? 2 : task == 1 ? 3 : task == 2 ? 5 : 0) ?? 0;

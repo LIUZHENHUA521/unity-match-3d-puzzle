@@ -41,7 +41,10 @@ public sealed class Match3DTips : MonoBehaviour {
         tips.message.raycastTarget = false;
         tips.message.horizontalOverflow = HorizontalWrapMode.Wrap;
         tips.message.verticalOverflow = VerticalWrapMode.Truncate;
-        foreach (var shadow in tips.message.GetComponents<Shadow>()) shadow.enabled = false;
+        var weight = tips.message.GetComponent<Outline>();
+        if (!weight) weight = tips.message.gameObject.AddComponent<Outline>();
+        weight.effectColor = new Color(1f, 1f, 1f, .55f);
+        weight.effectDistance = new Vector2(.85f, .85f);
         tips.Hide();
         return tips;
     }

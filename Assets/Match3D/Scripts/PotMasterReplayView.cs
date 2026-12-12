@@ -20,6 +20,8 @@ public sealed class PotMasterReplayView : MonoBehaviour {
     Match3DFlow flow;Action dismiss;string owner,date;PotReplayService.Reply list;
     readonly PotMasterReplayAccess access=new PotMasterReplayAccess();
     Match3DRewardedVideo ads;bool loading;int generation;float nextRefresh;
+    IEnumerator replayPrefetch;
+    PotReplayService.Reply prefetchedReplay;
     public static RectTransform Rect(Transform parent,string name,float x,float y,float w,float h){
         var r=new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>();r.SetParent(parent,false);
         r.anchorMin=r.anchorMax=r.pivot=new Vector2(0,1);r.anchoredPosition=new Vector2(x,-y);r.sizeDelta=new Vector2(w,h);return r;
@@ -129,11 +131,12 @@ public sealed class PotMasterReplayView : MonoBehaviour {
         Fetch();
     }
     void SelectTier(string value){
-        if(value==tier||access.Busy)return;
+        if(value==tier||access.Busy||confirmation)return;
         generation++;
         loading=false;
         tier=value;
         access.Cancel();
+        ClearReplayPrefetch();
         list=null;
         initialScroll=1;
         resetScroll=true;
@@ -164,7 +167,7 @@ public sealed class PotMasterReplayView : MonoBehaviour {
         }
         if(!loading&&!access.Busy&&!confirmation&&Time.realtimeSinceStartup>=nextRefresh)Fetch();
     }
-    void OnDisable(){generation++;access.Cancel();if(ads)ads.Cancel();}
+    void OnDisable(){generation++;access.Cancel();ClearReplayPrefetch();if(ads)ads.Cancel();}
     void Fetch(){
         if(loading||access.Busy||confirmation)return;
         nextRefresh=Time.realtimeSinceStartup+30;
@@ -307,8 +310,9 @@ public sealed class PotMasterReplayView : MonoBehaviour {
         }
         dialog.GetComponent<Match3DCommonDialog>().Configure("观看回放",
             $"{(string.IsNullOrWhiteSpace(row.nickName)?"微信玩家":row.nickName)} · {(tier=="elementary"?"小学局":tier=="elite"?"清北局":"本科局")} · {Duration(row)}\n完整观看广告后，可播放这场回放。",
-            "取消","看广告解锁",Close,()=>{Close();Watch(row);});
+            "取消","看广告解锁",()=>{Close();ClearReplayPrefetch();},()=>{Close();Watch(row);});
         Match3DModalMotion.Play(dialog.gameObject);
+        PrefetchReplay(row.id);
     }
     void UpdateWatchControls(){
         if(!gallery)return;
@@ -316,6 +320,7 @@ public sealed class PotMasterReplayView : MonoBehaviour {
         foreach(var button in watchButtons)button.interactable=!access.Busy&&!loading;
     }
     void WatchFailed(int request,string message){
+        ClearReplayPrefetch();
         access.Failed(request);
         UpdateWatchControls();
         status.text=message;
@@ -324,13 +329,29 @@ public sealed class PotMasterReplayView : MonoBehaviour {
         if(!Current()||loading||list==null)return;
         int request=access.Begin(row.id);if(request<0)return;
         UpdateWatchControls();
+        PrefetchReplay(row.id);
         if(access.Paid(row.id)||gallery&&row.mine){Download(row,request);return;}
         status.text="正在加载视频…";
         ads.ShowPotMasterReplay((ok,error)=>{
             if(!Current()||!access.Current(request))return;
-            if(!access.CompleteAd(request,ok)){UpdateWatchControls();status.text=string.IsNullOrEmpty(error)?"完整观看视频后才能观看回放":error;return;}
+            if(!access.CompleteAd(request,ok)){ClearReplayPrefetch();UpdateWatchControls();status.text=string.IsNullOrEmpty(error)?"完整观看视频后才能观看回放":error;return;}
             Download(row,request);
         });
+    }
+    void PrefetchReplay(string id){
+        // The confirmation and Watch share one selected replay for the lifetime of this attempt.
+        if(replayPrefetch!=null||!PotReplayService.Instance)return;
+        replayPrefetch=Match3DStartupRunner.Run(PotReplayService.Instance.Detail(id,reply=>prefetchedReplay=reply),
+            error=>prefetchedReplay=new PotReplayService.Reply{error=error.Message});
+        StartCoroutine(replayPrefetch);
+    }
+    void ClearReplayPrefetch(){
+        if(replayPrefetch!=null){
+            StopCoroutine(replayPrefetch);
+            (replayPrefetch as IDisposable)?.Dispose();
+            replayPrefetch=null;
+        }
+        prefetchedReplay=null;
     }
     void Download(PotReplayService.Summary row,int request){
         status.text="正在确认回放…";
@@ -344,9 +365,16 @@ public sealed class PotMasterReplayView : MonoBehaviour {
         if(!Current()||!access.Current(request))yield break;
         if(latest==null||!latest.ok){WatchFailed(request,"确认失败，点击同一回放可重试");yield break;}
         if(!HasRecordings(latest)||latest.levelVersion!=list.levelVersion||!Array.Exists(latest.list,item=>item.id==row.id)){
-            access.Cancel();Render(latest);UpdateWatchControls();status.text="关卡或回放列表已更新，请重新选择";yield break;
+            ClearReplayPrefetch();access.Cancel();Render(latest);UpdateWatchControls();status.text="关卡或回放列表已更新，请重新选择";yield break;
         }
-        status.text="正在下载回放…";
-        flow.OpenPotMasterReplay(row.id,list.levelVersion,()=>Current()&&access.Current(request),error=>{if(Current())WatchFailed(request,error+"，点击同一回放可重试");},access.Consumed,tier,gallery,scroll.verticalNormalizedPosition,bachelor!=null);
+        if(replayPrefetch!=null&&prefetchedReplay==null){
+            status.text="正在下载回放…";
+            while(Current()&&access.Current(request)&&prefetchedReplay==null)yield return null;
+            if(!Current()||!access.Current(request))yield break;
+        }
+        var prepared=prefetchedReplay;
+        ClearReplayPrefetch();
+        status.text=prepared?.ok==true?"正在载入回放…":"正在下载回放…";
+        flow.OpenPotMasterReplay(row.id,list.levelVersion,()=>Current()&&access.Current(request),error=>{if(Current())WatchFailed(request,error+"，点击同一回放可重试");},access.Consumed,tier,gallery,scroll.verticalNormalizedPosition,bachelor!=null,prepared);
     }
 }
