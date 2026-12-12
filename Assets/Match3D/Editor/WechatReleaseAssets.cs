@@ -18,11 +18,12 @@ public static class WechatReleaseAssets {
         // Keep the editable source art intact; the WeChat main package only needs JPEG.
         EncodeCover(Match3DStartupBuilder.CoverPath,StartupCoverPath);
         EncodeCover(Match3DStartupBuilder.ShortCoverPath,StartupShortCoverPath);
-        // Keep the player community's dynamically loaded sprites at their Resources paths
-        // when moving the rest of each skin into the release atlases.
-        var communitySprites = new[] {
+        // Keep dynamically loaded sprites at their Resources paths when moving the
+        // rest of each skin into the release atlases.
+        var runtimeSprites = new[] {
             "ProfileSkinPS/image_BlueWhite_cube.png",
             "PotGlorySkin/pot-close.png",
+            "SignInSkinPS/image_btn_red02.png",
         };
         const string releaseUI = "Assets/Match3D/PotReleaseUI";
         if (!AssetDatabase.IsValidFolder(releaseUI)) AssetDatabase.CreateFolder("Assets/Match3D", "PotReleaseUI");
@@ -32,7 +33,7 @@ public static class WechatReleaseAssets {
                 string error = AssetDatabase.MoveAsset(root + skin, destination);
                 if (!string.IsNullOrEmpty(error)) throw new InvalidOperationException(error);
             }
-            var retainedSprites = communitySprites.Where(path => Path.GetDirectoryName(path) == skin).ToArray();
+            var retainedSprites = runtimeSprites.Where(path => Path.GetDirectoryName(path) == skin).ToArray();
             if (retainedSprites.Length > 0) AssetDatabase.CreateFolder(root.TrimEnd('/'), skin);
             foreach (var path in retainedSprites) {
                 string error = AssetDatabase.MoveAsset(releaseUI + "/" + path, root + path);
@@ -112,6 +113,10 @@ public static class WechatReleaseAssets {
         // UIAtlas unless dependency analysis proves those sprites unreachable.
         AssetDatabase.SaveAssets();
         SpriteAtlasUtility.PackAllAtlases(BuildTarget.WebGL);
+        foreach (var path in runtimeSprites) {
+            if (!AssetDatabase.LoadAssetAtPath<Sprite>(root + path))
+                throw new InvalidOperationException("Missing runtime sprite after WeChat asset optimization: " + root + path);
+        }
     }
 
     static void CrunchWebGlTexture(string path, int maxSize=1024,
