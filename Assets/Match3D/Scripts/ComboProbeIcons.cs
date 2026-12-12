@@ -71,7 +71,9 @@ public sealed class ComboProbeIcons {
             // Copy the completed capture into an owned texture before disposing its camera.
             RenderTexture.active = texture;
             var icon = new Texture2D(144, 144, TextureFormat.RGBA32, false) { name = "Probe " + key.name };
-            icon.ReadPixels(new Rect(0, 0, 144, 144), 0, 0); icon.Apply(false, true);
+            icon.ReadPixels(new Rect(0, 0, 144, 144), 0, 0);
+            CenterSilhouette(icon);
+            icon.Apply(false, true);
             cache.Add(key, icon); return icon;
         } finally {
             RenderTexture.active = previous;
@@ -81,6 +83,29 @@ public sealed class ComboProbeIcons {
             Object.DestroyImmediate(root); foreach (var mesh in meshes) Object.DestroyImmediate(mesh);
             texture.Release(); Object.Destroy(texture);
         }
+    }
+    // Projected mesh boxes can include empty corners. Align the visible pixels
+    // once before caching, so every slot and animation uses the same center.
+    static void CenterSilhouette(Texture2D icon) {
+        var pixels = icon.GetPixels32();
+        int width = icon.width, height = icon.height;
+        int left = width, right = -1, bottom = height, top = -1;
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                if (pixels[y * width + x].a < 16) continue;
+                left = Mathf.Min(left, x); right = Mathf.Max(right, x);
+                bottom = Mathf.Min(bottom, y); top = Mathf.Max(top, y);
+            }
+        }
+        if (right < left) return;
+        int dx = (width - 1 - left - right) / 2;
+        int dy = (height - 1 - bottom - top) / 2;
+        if (dx == 0 && dy == 0) return;
+        var centered = new Color32[pixels.Length];
+        int fromX = Mathf.Max(0, -dx), toX = fromX + dx, length = width - Mathf.Abs(dx);
+        for (int y = Mathf.Max(0, -dy); y < Mathf.Min(height, height - dy); y++)
+            System.Array.Copy(pixels, y * width + fromX, centered, (y + dy) * width + toX, length);
+        icon.SetPixels32(centered);
     }
     static Transform CopyTransform(Transform source, Dictionary<Transform, Transform> copies) {
         if (copies.TryGetValue(source, out var existing)) return existing;

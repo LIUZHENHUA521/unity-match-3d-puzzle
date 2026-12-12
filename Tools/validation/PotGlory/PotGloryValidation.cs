@@ -18,6 +18,9 @@ public static class PotGloryValidation {
     static PotGloryView album;
     static Match3DUIView homeUI;
     static PotGloryView.Position saved;
+    static PotLeaderboardView leaderboard;
+    static Match3DCommonDialog rewardModal;
+    static float leaderboardOffset;
     static int step;
     static double due;
     static string report = "";
@@ -170,19 +173,97 @@ public static class PotGloryValidation {
                     CheckEntering((RectTransform)home.GetComponentInChildren<PotLeaderboardView>().transform.Find("Leaderboard safe area"), 1, "ranking");
                     break;
                 case 11:
-                    var ranking = home.GetComponentInChildren<PotLeaderboardView>();
-                    Check(ranking && HasLabel(ranking, "HTTP fixture player"), "ranking tab loads authenticated HTTP results");
-                    var render = typeof(PotLeaderboardView).GetMethod("Render", Flags);
-                    var updatedProfile = JsonUtility.FromJson(
-                        "{\"ok\":true,\"ready\":true,\"top\":[{\"rank\":1,\"value\":800,\"nickname\":\"Synced WeChat player\"}]}",
-                        render.GetParameters()[0].ParameterType);
-                    render.Invoke(ranking, new[] {updatedProfile});
-                    Check(HasLabel(ranking, "Synced WeChat player"), "ranking redraws profiles even when the daily scores are unchanged");
+                    leaderboard = home.GetComponentInChildren<PotLeaderboardView>();
+                    Check(leaderboard && HasLabel(leaderboard, "HTTP fixture player"), "ranking tab loads authenticated HTTP results");
+                    Check(HasLabel(leaderboard, "1,000 片"), "leaderboard shows reward policy received from the HTTP endpoint");
+                    CheckRankRows();
+                    Capture("pot-ranking-overview", 720, 1280, ranking:leaderboard);
+                    var podiumAmounts = leaderboard.GetComponentsInChildren<Text>()
+                        .Where(label => label.transform.parent.name == "Podium fragments").ToArray();
+                    Check(podiumAmounts.Length == 3 && podiumAmounts.All(label => label.cachedTextGenerator.characterCountVisible > 0),
+                        "all three podium reward numbers produce visible glyphs");
+                    Check(podiumAmounts.All(label => {
+                        var scoreLine = label.transform.parent.parent;
+                        var score = scoreLine.GetChild(0).GetComponent<Text>();
+                        return scoreLine.name == "Podium score" && !scoreLine.GetComponent<Image>() &&
+                            !label.transform.parent.GetComponent<Image>() &&
+                            Mathf.Abs(score.rectTransform.position.y - label.rectTransform.position.y) < .01f;
+                    }), "podium scores and fragments share one line without a background");
+                    Capture("pot-ranking-safe-area", 820, 1792, 68, 152, leaderboard);
+                    var rankingScroll = (ScrollRect)Get(leaderboard, "scroll");
+                    rankingScroll.verticalNormalizedPosition = .8f;
+                    leaderboardOffset = rankingScroll.content.anchoredPosition.y;
+                    Press(RankButton(leaderboard, "七档奖励"));
+                    rewardModal = leaderboard.GetComponentInChildren<Match3DCommonDialog>();
+                    Check(((Image)rewardModal.right.targetGraphic).sprite ==
+                          Resources.Load<Sprite>("Match3D/SettingsSkinPS/image_btn_blue02"),
+                        "reward confirmation uses the game's blue button artwork");
+                    Check(HasRewardTier(rewardModal, 51, "第 51–100 名", "30 片"), "monthly modal reads all seven reward tiers");
+                    Capture("pot-ranking-rewards", 720, 1280, ranking:leaderboard);
+                    var bodyScroll = rewardModal.body.GetComponentInParent<ScrollRect>();
+                    Check(bodyScroll.content.rect.height <= bodyScroll.viewport.rect.height + 1,
+                        "all monthly tiers and settlement notes fit the reward dialog on a short screen");
+                    leaderboardOffset = rankingScroll.content.anchoredPosition.y;
+                    File.WriteAllText(Out + "mode", "rank-year-slow");
+                    CheckSound(RankButton(rewardModal, "年榜奖励"), true, "reward year tab plays the game click");
+                    Check(RewardCopy(rewardModal).Contains("加载中…") && !RewardCopy(rewardModal).Contains("30 片"),
+                        "changing dialog periods clears old tiers while loading");
+                    CheckSound(RankButton(rewardModal, "年榜奖励"), false, "selected reward period stays silent");
+                    break;
+                case 12:
+                    Check(RewardCopy(rewardModal).Contains("年榜") && RewardCopy(rewardModal).Contains("150 片") &&
+                          RewardCopy(rewardModal).Contains("将于北京时间") && RewardCopy(rewardModal).Contains("单独按北京时间"),
+                        "annual modal shows scheduled tiers while the annual ranking snapshot updates");
+                    var current = JsonUtility.ToJson(Get(leaderboard, "shown"));
+                    RenderRanking(current.Replace("HTTP fixture player", "Synced WeChat player"));
+                    Check(HasLabel(leaderboard, "Synced WeChat player"), "ranking redraws profiles even when the daily scores are unchanged");
+                    Check(leaderboard.GetComponentInChildren<Match3DCommonDialog>() == rewardModal &&
+                          !RankButton(rewardModal, "年榜奖励").interactable &&
+                          Mathf.Abs(((RectTransform)Get(leaderboard, "content")).anchoredPosition.y - leaderboardOffset) < 1,
+                        "background ranking refresh preserves the reward modal, selected period and scroll offset");
+                    CheckSound(RankButton(rewardModal, "月榜奖励"), false, "reward month switch respects sound settings", false);
+                    File.WriteAllText(Out + "mode", "rank-year-error");
+                    Press(RankButton(rewardModal, "年榜奖励"));
+                    break;
+                case 13:
+                    Check(RewardCopy(rewardModal).Contains("奖励加载失败") && rewardModal.rightLabel.text == "重试",
+                        "alternate period transport failure offers retry");
+                    File.WriteAllText(Out + "mode", "rank-year-empty");
+                    CheckSound(rewardModal.right, true, "reward retry plays the game click");
+                    break;
+                case 14:
+                    Check(RewardCopy(rewardModal).Contains("本期碎片奖励尚未开放") && RewardCopy(rewardModal).Contains("年榜"),
+                        "successful annual response without policy shows the unavailable state");
+                    Press(RankButton(rewardModal, "月榜奖励"));
+                    File.WriteAllText(Out + "mode", "rank-year-long");
+                    Press(RankButton(rewardModal, "年榜奖励"));
+                    break;
+                case 15:
+                    Press(rewardModal.close);
+                    Press(RankButton(leaderboard, "七档奖励"));
+                    rewardModal = leaderboard.GetComponentInChildren<Match3DCommonDialog>();
+                    Check(RewardCopy(rewardModal).Contains("月榜") && RewardCopy(rewardModal).Contains("30 片"),
+                        "reopening the modal resets comparison to the current board period");
+                    Press(RankButton(rewardModal, "年榜奖励"));
+                    Press(RankButton(rewardModal, "月榜奖励"));
+                    break;
+                case 16:
+                    Check(RewardCopy(rewardModal).Contains("月榜") && RewardCopy(rewardModal).Contains("30 片") &&
+                          !RewardCopy(rewardModal).Contains("150 片"), "cancelled year replies cannot overwrite the reopened monthly dialog");
+                    Check(!RankButton(leaderboard, "月榜").interactable, "comparison keeps the underlying ranking period");
+                    CheckRewardEdgeStates();
+                    File.WriteAllText(Out + "mode", "ready");
+                    Press(rewardModal.close);
+                    Press(RankButton(leaderboard, "七档奖励"));
+                    Set(account, "<State>k__BackingField", new Match3DInvitations.Reply { inviteCode = "charlie" });
+                    break;
+                case 17:
+                    Check(!leaderboard.GetComponentInChildren<Match3DCommonDialog>(), "account switch closes the reward dialog");
                     CheckTabs(homeUI.Get<RectTransform>("Pot Home Tabs"), PotBottomTabs.Tab.Ranking);
                     Press(homeUI.Get<Button>("Tab Exchange"));
                     CheckEntering((RectTransform)((RectTransform)Get(flow, "modal")).Find("Exchange Layout/Exchange tab content"), -1, "exchange");
                     break;
-                case 12:
+                case 18:
                     var exchange = ((RectTransform)Get(flow, "modal")).GetComponent<PotExchangeView>();
                     Check(exchange, "exchange tab opens wallet");
                     var exchangeTabs = exchange.GetComponentInChildren<PotBottomTabs>();
@@ -192,7 +273,7 @@ public static class PotGloryValidation {
                     Press(exchangeTabs.transform.Find("Exchange Home").GetComponent<Button>());
                     CheckEntering(homeUI.Get<RectTransform>("Safe content"), 1, "home from exchange overlay");
                     break;
-                case 13:
+                case 19:
                     CheckTabs(homeUI.Get<RectTransform>("Pot Home Tabs"), PotBottomTabs.Tab.Home);
                     var team = homeUI.Get<Button>("Tab Team");
                     CheckSound(() => CheckTeamNotice(team), true, "team plays the click sound");
@@ -204,7 +285,7 @@ public static class PotGloryValidation {
                         "team keeps home selected");
                     flow.ShowCollection();
                     break;
-                case 14:
+                case 20:
                     Check(flow.ScreenName == "collection", "existing collection screen still opens directly");
                     var collectionTabs = UnityEngine.Object.FindObjectOfType<PotBottomTabs>();
                     CheckTabs((RectTransform)collectionTabs.transform, PotBottomTabs.Tab.Collection);
@@ -255,12 +336,34 @@ public static class PotGloryValidation {
                 Check(HasLabel(ranking, "编辑器示例 · 月榜") && HasLabel(ranking, "¥30.00") &&
                       HasLabel(ranking, "我 · 模拟玩家"), "editor scholarship month displays podium and personal rank");
                 var buttons = ranking.GetComponentsInChildren<Button>();
+                var rewardsButton = buttons.Single(button => button.name == "七档奖励");
+                Check(HasLabel(ranking, "1,000 片") && HasLabel(ranking, "月榜前 100 名可获红包碎片"),
+                    "monthly podium and reward strip show the monthly policy");
+                CheckSound(rewardsButton, true, "fragment rewards button plays the game click");
+                var rewardsDialog = ranking.GetComponentInChildren<Match3DCommonDialog>();
+                Check(RewardCopy(rewardsDialog).Contains("奖学金榜 · 月榜") && HasRewardTier(rewardsDialog, 51, "第 51–100 名", "30 片") &&
+                    RewardCopy(rewardsDialog).Contains("按最终名次自动发放"), "monthly rewards explain tiers and settlement");
+                CheckSound(rewardsDialog.right, true, "fragment rewards confirmation plays the game click");
+                CheckSound(rewardsButton, false, "fragment rewards respect the sound setting", effectsEnabled: false);
+                rewardsDialog = ranking.GetComponentInChildren<Match3DCommonDialog>();
+                CheckSound(rewardsDialog.close, true, "fragment rewards close plays the game click");
+                rewardsButton.interactable = false;
+                CheckSound(rewardsButton, false, "disabled fragment rewards button stays silent");
+                Check(!ranking.GetComponentInChildren<Match3DCommonDialog>(), "disabled fragment rewards button does not open a dialog");
+                rewardsButton.interactable = true;
                 CheckSound(buttons.Single(button => button.name == "年榜"), true, "year tab plays the game click");
                 Check(HasLabel(ranking, "编辑器示例 · 年榜") && HasLabel(ranking, "¥240.00"),
                     "editor scholarship year displays different scores");
                 CheckSound(buttons.Single(button => button.name == "活跃榜"), true, "activity tab plays the game click");
                 Check(HasLabel(ranking, "编辑器示例 · 年榜") && HasLabel(ranking, "96 天") && HasLabel(ranking, "288 分钟"),
                     "editor activity year keeps the selected period and displays duration");
+                Check(HasLabel(ranking, "5,000 片") && HasLabel(ranking, "年榜前 100 名可获红包碎片"),
+                    "annual podium shows five times the monthly rewards and the strip follows the selected period");
+                Press(rewardsButton);
+                rewardsDialog = ranking.GetComponentInChildren<Match3DCommonDialog>();
+                Check(RewardCopy(rewardsDialog).Contains("活跃榜 · 年榜") && HasRewardTier(rewardsDialog, 51, "第 51–100 名", "150 片"),
+                    "annual activity rewards display their matching tiers");
+                Press(rewardsDialog.close);
                 CheckSound(buttons.Single(button => button.name == "月榜"), true, "month tab plays the game click");
                 Check(HasLabel(ranking, "编辑器示例 · 月榜") && HasLabel(ranking, "12 天"),
                     "editor activity month switches scores");
@@ -280,6 +383,73 @@ public static class PotGloryValidation {
 
     static bool HasLabel(PotLeaderboardView ranking, string value) =>
         ranking.GetComponentsInChildren<Text>().Any(label => label.text == value);
+
+    static string RewardCopy(Match3DCommonDialog dialog) =>
+        string.Join("\n", dialog.GetComponentsInChildren<Text>().Select(label => label.text));
+
+    static bool HasRewardTier(Match3DCommonDialog dialog, int firstRank, string ranks, string amount) {
+        var labels = dialog.GetComponentsInChildren<RectTransform>()
+            .Single(tier => tier.name == "Reward tier " + firstRank).GetComponentsInChildren<Text>();
+        return labels.Any(label => label.text == ranks) && labels.Any(label => label.text == amount);
+    }
+
+    static Button RankButton(Component parent, string name) =>
+        parent.GetComponentsInChildren<Button>().Single(button => button.name == name);
+
+    static void CheckRankRows() {
+        var rows = (RectTransform)Get(leaderboard, "content");
+        Check(rows.childCount == 97 && rows.Cast<RectTransform>().Select((row, i) => row.name == $"Rank {i + 4}" &&
+                  (i == 0 || row.anchoredPosition.y - ((RectTransform)rows.GetChild(i - 1)).anchoredPosition.y == -88f)).All(ok => ok),
+            "ranking lists places 4 to 100 continuously with no reward headings");
+        Check(rows.GetComponentsInChildren<Text>().All(label => !label.text.Contains("片")),
+            "ordinary rows show scores without reward amounts");
+        Check(rows.Cast<RectTransform>().All(row => !row.Find("Row score").GetComponent<Image>()),
+            "ordinary score numbers have no separate background");
+        var mine = rows.parent.parent.Find("My ranking").GetComponentsInChildren<Text>().Select(label => label.text).ToArray();
+        Check(mine.Contains("12") && mine.Contains("¥7.12") && mine.Contains("我 · 玩家 12") &&
+            mine.All(label => !label.Contains("片")), "pinned personal card shows rank, name and score");
+        Check(HasLabel(leaderboard, "月榜前 100 名可获红包碎片"), "reward strip announces the top 100");
+    }
+
+    static void RenderRanking(string json, Action<object> setup = null) {
+        var render = typeof(PotLeaderboardView).GetMethod("Render", Flags);
+        var reply = JsonUtility.FromJson(json, render.GetParameters()[0].ParameterType);
+        setup?.Invoke(reply);
+        render.Invoke(leaderboard, new[] { reply });
+    }
+
+    static void CheckRewardEdgeStates() {
+        var current = JsonUtility.ToJson(Get(leaderboard, "shown"));
+        RenderRanking(current, reply => {
+            var mine = reply.GetType().GetField("mine").GetValue(reply);
+            mine.GetType().GetField("rank").SetValue(mine, 101);
+        });
+        var list = (RectTransform)Get(leaderboard, "viewport");
+        var personalLabels = list.parent.Find("My ranking").GetComponentsInChildren<Text>().Select(label => label.text).ToArray();
+        Check(personalLabels.Contains("101") && personalLabels.Contains("¥7.12") &&
+            HasLabel(leaderboard, "月榜前 100 名可获红包碎片"), "rank 101 keeps its personal score and the strip shows the reward threshold");
+        RenderRanking(current, reply => {
+            var policy = reply.GetType().GetField("fragmentRewards").GetValue(reply);
+            policy.GetType().GetField("eligibleFrom").SetValue(policy, 1796054401000L);
+        });
+        var inlineLabels = ((GameObject)Get(leaderboard, "results")).GetComponentsInChildren<Text>();
+        Check(!inlineLabels.Any(label => label.transform.parent.name == "Podium fragments") &&
+              RewardCopy(rewardModal).Contains("本期奖励单独按北京时间"),
+            "partial launch period hides podium rewards and explains separate reward scoring");
+        RenderRanking(current, reply => {
+            var type = reply.GetType();
+            var top = type.GetField("top");
+            top.SetValue(reply, Array.CreateInstance(top.FieldType.GetElementType(), 0));
+            type.GetField("mine").SetValue(reply, null);
+        });
+        Check(HasLabel(leaderboard, "暂未上榜") && HasLabel(leaderboard, "本期暂无成绩") &&
+              HasRewardTier(rewardModal, 51, "第 51–100 名", "30 片"), "empty ranking keeps the announced rewards accessible");
+        RenderRanking(current, reply => reply.GetType().GetField("fragmentRewards").SetValue(reply, null));
+        Check(!HasLabel(leaderboard, "1,000 片") && !HasLabel(leaderboard, "月榜前 100 名可获红包碎片") &&
+              RewardCopy(rewardModal).Contains("本期碎片奖励尚未开放"),
+            "older responses without a reward policy still render a score-only leaderboard");
+        RenderRanking(current);
+    }
 
     static void Press(Button button) {
         ExecuteEvents.Execute(button.gameObject, new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left },
@@ -341,7 +511,7 @@ public static class PotGloryValidation {
         }
     }
 
-    static void Capture(string name, int width, int height, int bottom = 0, int top = 0) {
+    static void Capture(string name, int width, int height, int bottom = 0, int top = 0, PotLeaderboardView ranking = null) {
         var canvas = (Canvas)Get(flow, "canvas");
         var camera = new GameObject("Capture").AddComponent<Camera>();
         camera.transform.position = new Vector3(0, 0, -10);
@@ -359,22 +529,40 @@ public static class PotGloryValidation {
         var apply = typeof(Match3DHomeView).GetMethod("ApplyLayout", Flags);
         apply.Invoke(home, new object[] { new Vector2Int(width, height), new Rect(0, bottom, width, height - bottom - top) });
         Canvas.ForceUpdateCanvases();
-        typeof(PotGloryView).GetMethod("LayoutRows", Flags).Invoke(album, null);
+        if (ranking) typeof(PotLeaderboardView).GetMethod("Fit", Flags).Invoke(ranking, null);
+        else typeof(PotGloryView).GetMethod("LayoutRows", Flags).Invoke(album, null);
         Canvas.ForceUpdateCanvases();
 
         var tab = homeUI.Get<RectTransform>("Pot Home Tabs");
         var corners = new Vector3[4];
-        album.scroll.viewport.GetWorldCorners(corners);
-        var listBottom = corners[0].y;
-        var listTop = corners[1].y;
-        album.header.GetWorldCorners(corners);
-        Check(Mathf.Abs(corners[0].y - listTop) < .01f && album.header.GetComponentsInChildren<RawImage>().Length == 2 &&
-              album.header.GetComponentsInChildren<Button>().Length == 0, name + " artwork and divider sit above the list without tabs");
-        float headerTop = (1 - camera.WorldToViewportPoint(corners[1]).y) * height;
-        float expectedTop = Mathf.Clamp(top - 92f * width / 720f, 0, 80f * width / 720f);
-        Check(Mathf.Abs(headerTop - expectedTop) < 1, name + " uses the same top inset as exchange");
-        tab.GetWorldCorners(corners);
-        Check(Mathf.Abs(corners[1].y - listBottom) < .01f, name + " viewport stops at the fixed bottom bar");
+        if (ranking) {
+            var list = (RectTransform)Get(ranking, "viewport");
+            var personal = (RectTransform)list.parent.Find("My ranking");
+            list.GetWorldCorners(corners);
+            float listBottom = corners[0].y;
+            personal.GetWorldCorners(corners);
+            float cardBottom = corners[0].y;
+            float cardTop = corners[1].y;
+            list.GetWorldCorners(corners);
+            float listTop = corners[1].y;
+            ((RectTransform)RankButton(ranking, "七档奖励").transform).GetWorldCorners(corners);
+            Check(corners[0].y > listTop, name + " places the seven-tier reward entry above the scroll list");
+            tab.GetWorldCorners(corners);
+            Check(listBottom > cardTop && cardBottom > corners[1].y,
+                name + " separates the ranking viewport, pinned personal card and bottom navigation");
+        } else {
+            album.scroll.viewport.GetWorldCorners(corners);
+            var listBottom = corners[0].y;
+            var listTop = corners[1].y;
+            album.header.GetWorldCorners(corners);
+            Check(Mathf.Abs(corners[0].y - listTop) < .01f && album.header.GetComponentsInChildren<RawImage>().Length == 2 &&
+                  album.header.GetComponentsInChildren<Button>().Length == 0, name + " artwork and divider sit above the list without tabs");
+            float headerTop = (1 - camera.WorldToViewportPoint(corners[1]).y) * height;
+            float expectedTop = Mathf.Clamp(top - 92f * width / 720f, 0, 80f * width / 720f);
+            Check(Mathf.Abs(headerTop - expectedTop) < 1, name + " uses the same top inset as exchange");
+            tab.GetWorldCorners(corners);
+            Check(Mathf.Abs(corners[1].y - listBottom) < .01f, name + " viewport stops at the fixed bottom bar");
+        }
         if (Get(flow, "modal") is RectTransform modal && modal) {
             var detail = modal.GetComponent<PotCertificateView>();
             detail.GetComponent<PotCertificateLayout>().Fit();

@@ -109,7 +109,7 @@ public sealed class BoardToolVisual : MonoBehaviour {
         var center=Match3DTray.Instance?Match3DTray.Instance.SlotPosition(3):camera.transform.TransformPoint(0,-5.04f,1.58f);
         float ratio=Match3DTray.Instance?Vector3.Distance(Match3DTray.Instance.SlotPosition(0),Match3DTray.Instance.SlotPosition(1))/.71f:1.4f;
         var p=center+camera.transform.up*(backgroundZ*ratio);var screen=camera.WorldToScreenPoint(p);screen.z=StoreDepth;background.transform.position=camera.ScreenToWorldPoint(screen);
-        // Preserve the blue three-cell artwork's 349 x 156 aspect at the existing board width.
+        // The three-cell texture uses a 349 x 156 canvas aligned to BoardTools.StorePosition.
         background.transform.rotation=camera.transform.rotation;background.transform.localScale=new Vector3(2.67f,2.67f*156/349,.861290395f)*ratio*StoreSize;
     }
 }

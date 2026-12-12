@@ -69,10 +69,14 @@ public static class Match3DGameplaySkinBuilder {
         try{
             var view=root.GetComponent<Match3DUIView>();var rect=(RectTransform)root.transform;rect.sizeDelta=new Vector2(720,159);
             var skin=root.GetComponent<Match3DTraySkin>()??root.AddComponent<Match3DTraySkin>();skin.screenCenterFromBottom=237.5f;skin.slots=new RectTransform[7];
-            var frame=view.Get<Image>("Frame");frame.sprite=Sprite("img_Blue_box");frame.type=UnityEngine.UI.Image.Type.Simple;frame.rectTransform.sizeDelta=rect.sizeDelta;frame.rectTransform.anchoredPosition=Vector2.zero;
+            // The 1051x181 composite has 132 px cells on a 145 px pitch.
+            const float scale=98.5f/145f;
+            var frame=view.Get<Image>("Frame");frame.sprite=Sprite("pot_slot_seven");frame.type=UnityEngine.UI.Image.Type.Simple;
+            frame.rectTransform.sizeDelta=new Vector2(1051,181)*scale;
+            frame.rectTransform.anchoredPosition=new Vector2(.5f*scale,3-2.5f*scale);
             var footer=Image("Toolbar background",root.transform,"img_Blue_cube",new Vector2(.5f,.5f),new Vector2(0,-147.5f),new Vector2(720,180));footer.transform.SetAsFirstSibling();skin.footerBackground=footer.rectTransform;footer.gameObject.SetActive(false);
             for(int i=0;i<7;i++){
-                var slot=view.Get<RectTransform>("Slot"+i);slot.anchoredPosition=new Vector2((i-3)*98.5f,3);slot.sizeDelta=new Vector2(90,92);slot.GetComponent<Image>().enabled=false;skin.slots[i]=slot;
+                var slot=view.Get<RectTransform>("Slot"+i);slot.anchoredPosition=new Vector2((i-3)*98.5f,3);slot.sizeDelta=Vector2.one*(132*scale);slot.GetComponent<Image>().enabled=false;skin.slots[i]=slot;
             }
             PrefabUtility.SaveAsPrefabAsset(root,UI+"CollectionTray.prefab");
         }finally{PrefabUtility.UnloadPrefabContents(root);}

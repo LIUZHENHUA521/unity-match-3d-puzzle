@@ -54,10 +54,17 @@ public sealed class ComboProbeView : MonoBehaviour {
         panel.gameObject.layer = 5; panel.SetParent(artwork, false);
         panel.anchoredPosition = new Vector2(-201, 17); panel.localScale = Vector3.one * .9f;
         panel.sizeDelta = new Vector2(558, 167);
-        // Fit the full PSD export to the panel width, keeping the slot row at its existing height.
+        // Keep the authored tab and slot centers in their original panel coordinates.
         var panelPixelScale = new Vector2(558f / 525, 167f / 152);
-        Picture("Blue four-slot panel", assets.panel, panel,
-            new Vector2(279, -4 * panelPixelScale.y), new Vector2(558, 170 * panelPixelScale.y));
+        // The tab's open bottom overlaps the tray's top edge and is drawn behind it.
+        Picture("Hint tab artwork", Resources.Load<Sprite>("Match3D/GameplaySkin/pot_probe_hint_tab"), panel,
+            new Vector2(279, 63 * panelPixelScale.y), Vector2.Scale(new Vector2(290, 44), panelPixelScale));
+        var body = Picture("Blue four-slot panel", Resources.Load<Sprite>("Match3D/GameplaySkin/pot_slot_body"), panel,
+            new Vector2(279, -21 * panelPixelScale.y), new Vector2(558, 128 * panelPixelScale.y));
+        body.type = Image.Type.Sliced;
+        const float sourceScale = 103f / 145f;
+        body.pixelsPerUnitMultiplier = 1f / (sourceScale * panelPixelScale.y);
+        var slotSprite = Resources.Load<Sprite>("Match3D/GameplaySkin/pot_slot_cell");
         // crazyCombo main.scene/newCombeNode: keep its authored local coordinates together.
         // The 134-high track is a cropped arc: its image center is ABOVE the circle center.
         var badge = new GameObject("Authored combo badge", typeof(RectTransform)).GetComponent<RectTransform>();
@@ -73,8 +80,8 @@ public sealed class ComboProbeView : MonoBehaviour {
         comboText = Label("Counter", "0", badge, new Vector2(0, -22.303f), new Vector2(120, 88.2f), 60, new Color32(253, 251, 172, 255));
         Vector2[] starPositions = { new Vector2(-88.646f, -30.912f), new Vector2(-1.736f, 88.811f), new Vector2(87.397f, -31.31f) };
         Chances = badge.gameObject.AddComponent<ComboProbeChanceFeedback>(); Chances.Initialize(assets, starPositions);
-        // Center the visible glyphs within the raised tab (PSD center x=262, y=25).
-        hintText = Label("Interaction hint", "", panel, Vector2.Scale(new Vector2(262, 56), panelPixelScale), new Vector2(260, 28), 19, Color.white);
+        // Center the glyphs in the part of the raised tab above the tray rim.
+        hintText = Label("Interaction hint", "", panel, Vector2.Scale(new Vector2(262, 61), panelPixelScale), new Vector2(260, 28), 19, Color.white);
         hintText.fontStyle = FontStyle.Bold;
         hintText.alignByGeometry = true;
         hintText.resizeTextForBestFit = true; hintText.resizeTextMinSize = 15; hintText.resizeTextMaxSize = 19;
@@ -86,6 +93,10 @@ public sealed class ComboProbeView : MonoBehaviour {
             var rect = (RectTransform)cell.transform; rect.sizeDelta = new Vector2(90, 94);
             rect.anchoredPosition = Vector2.Scale(new Vector2(130 + 103 * i, -19), panelPixelScale);
             var hit = cell.GetComponent<Image>(); hit.color = Color.clear; slotHighlights[i] = hit;
+            // Draw the well behind the hit highlight and models at their shared center.
+            var well = Picture("Pot probe slot artwork", slotSprite, panel, rect.anchoredPosition,
+                Vector2.one * (132 * sourceScale * panelPixelScale.y));
+            well.transform.SetSiblingIndex(cell.transform.GetSiblingIndex());
             // Add bottom visuals first: only the top model owns input.
             for (int layer = 0; layer < 3; layer++) {
                 var visual = new GameObject("Model layer " + layer, typeof(RectTransform), typeof(RawImage));
@@ -171,7 +182,6 @@ public sealed class ComboProbeView : MonoBehaviour {
         for (int column = 0; column < 4; column++) {
             var stack = owner.State.Column(column).Where(token => !Rewards.IsPending(token)).ToList();
             int shown = Mathf.Min(stack.Count, 3);
-            Vector2 modelOffset = owner.State.IsOpen(column) ? Vector2.zero : new Vector2(-5, -4);
             for (int layer = 0; layer < 3; layer++) {
                 var model = models[column, layer]; bool show = layer < shown; model.gameObject.SetActive(show);
                 if (!show) continue;
@@ -180,7 +190,7 @@ public sealed class ComboProbeView : MonoBehaviour {
                 int depth = shown - layer - 1;
                 // Keep the top item readable without changing the reveal animation's scale.
                 model.rectTransform.sizeDelta = Vector2.one * ModelSize * (depth == 0 ? TopModelSizeMultiplier : 1f);
-                model.rectTransform.anchoredPosition = modelOffset + new Vector2(0, depth * 4);
+                model.rectTransform.anchoredPosition = new Vector2(0, depth * 4);
                 modelAlpha[column, layer] = depth == 0 ? 1 : .72f;
             }
         }

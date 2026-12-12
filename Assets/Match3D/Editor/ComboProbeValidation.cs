@@ -202,13 +202,18 @@ public static class ComboProbeValidation {
             var point=Camera.main.WorldToScreenPoint(item.transform.position);
             Check(storageInput.PickAt(point)==item,"stored item remains raycast selectable");
         }
+        var storageBackground=GameObject.Find("Source StoreContentBG").GetComponent<MeshRenderer>();
+        var storageArt=storageBackground.sharedMaterial.mainTexture;
+        Check(storageArt&&storageArt.name=="pot_slot_three"&&storageArt.width==349&&storageArt.height==156,
+            "storage uses the three-slot skin at its original texture dimensions");
+        Check(storageBackground.sharedMaterial.shader.name=="Unlit/Transparent",
+            "storage preserves the semi-transparent fill of the slot artwork");
         for(int i=0;i<3;i++){
             var item=storageItems[i];var renderers=item.GetComponentsInChildren<Renderer>().Where(r=>r.enabled&&(r is MeshRenderer||r is SkinnedMeshRenderer)).ToArray();
             var bounds=renderers[0].bounds;foreach(var renderer in renderers.Skip(1))bounds.Encapsulate(renderer.bounds);
             var center=Camera.main.WorldToScreenPoint(bounds.center);var anchor=Camera.main.WorldToScreenPoint(BoardTools.StorePosition(i,0,1));
             Check(Vector2.Distance(center,anchor)<1,"stored model visual center aligns with cell "+i);
-            var background=GameObject.Find("Source StoreContentBG").transform;
-            var localCenter=background.InverseTransformPoint(bounds.center);
+            var localCenter=storageBackground.transform.InverseTransformPoint(bounds.center);
             float[] artCenters={74.5f,173f,271f};
             Check(Mathf.Abs((localCenter.x+.5f)*349-artCenters[i])<1&&Mathf.Abs((.5f-localCenter.y)*156-73)<1,
                 "model center matches recessed artwork cell in texture pixels "+i);

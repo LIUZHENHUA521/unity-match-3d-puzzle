@@ -133,8 +133,8 @@ public sealed class PotClubRewardsView : MonoBehaviour {
     void OpenHelp() {
         if (help) return;
         help = Match3DUIView.Load("CommonDialog", transform).GetComponent<Match3DCommonDialog>();
-        help.Configure("任务没更新？", "完成后回到游戏，点「领取碎片」同步进度。\n微信数据可能有延迟，可以稍等片刻再试。\n每日任务北京时间零点刷新。",
-            "关闭", "知道了", CloseHelp, CloseHelp);
+        help.Configure("任务没更新？", "完成后回到游戏，\n点<color=#085CA7><b>「领取碎片」</b></color>同步进度。\n<size=24><color=#526477>微信数据可能有延迟，稍等片刻再试。\n每日北京时间 00:00 刷新。</color></size>",
+            "关闭", "知道了", CloseHelp, CloseHelp, richText: true);
         Match3DModalMotion.Play(help.gameObject);
     }
 

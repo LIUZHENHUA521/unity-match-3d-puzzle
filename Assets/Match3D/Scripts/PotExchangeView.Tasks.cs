@@ -43,7 +43,8 @@ public sealed partial class PotExchangeView {
         var replay = TaskRow(content, 4, "观看通关回放", "完整观看 +1，每日最多 10 片", "去观看", () => flow.ShowPotMasterReplays());
         replayTask = replay.button;
         replayTaskCaption = replay.subtitle;
-        TaskRow(content, 5, "公开回放被观看", "每被他人完整观看一次 +1", "我的回放", () => flow.ShowPotReplays());
+        TaskRow(content, 5, "公开回放被观看", "每被他人完整观看一次 +1", "我的回放",
+            flow.PotTabClick(PotBottomTabs.Tab.Glory, flow.ShowPotGlory));
         var club = TaskRow(content, 6, "游戏圈好礼", "首次加入 +10，点赞 / 评论 / 发帖", "去查看", OpenClub);
         clubTask = club.button;
         clubTaskCaption = club.subtitle;
