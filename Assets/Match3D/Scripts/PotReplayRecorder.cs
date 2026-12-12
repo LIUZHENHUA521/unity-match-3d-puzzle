@@ -8,7 +8,7 @@ using UnityEngine;
 [DefaultExecutionOrder(10000)]
 public sealed class PotReplayRecorder : MonoBehaviour {
     public static PotReplayRecorder Instance {get;private set;}
-    PotReplayData data;long writtenBytes;string owner,journal,recordId;float elapsed,nextSample,lastCheckpoint;int journalEvents,frameCount;bool hidden,eventDirty;
+    PotReplayData data;long recordedBytes;string owner,journal,recordId;float elapsed,nextSample,lastCheckpoint;int journalEvents,frameCount;bool hidden,eventDirty;
     PotReplayMemoryPolicy memory=new PotReplayMemoryPolicy();
     readonly StringBuilder pendingFrames=new StringBuilder();
     readonly Dictionary<int,GameObject> objects=new Dictionary<int,GameObject>();
@@ -30,7 +30,7 @@ public sealed class PotReplayRecorder : MonoBehaviour {
     public void Begin(Match3DGameRecords.Record record,Match3DDailyLevel level){
         if(record==null||record.stage!=2||data!=null||level==null||Match3DFlow.Instance.LocalPreview||PotReplayPlayer.Active)return;
         var account=Match3DInvitations.Instance;if(!account||!account.Ready)return;
-        owner=account.State.inviteCode;recordId=record.recordId;journal=null;writtenBytes=0;
+        owner=account.State.inviteCode;recordId=record.recordId;journal=null;recordedBytes=0;
         try{
             PotReplayQueue.Reconcile(owner);
             PotReplayRetention.Trim(owner);
@@ -43,7 +43,7 @@ public sealed class PotReplayRecorder : MonoBehaviour {
             if(objects.Count!=record.initialCount)throw new Exception("initial object count mismatch");
             journalEvents=frameCount=0;elapsed=nextSample=lastCheckpoint=0;hidden=false;
             journal=PotReplayService.PathFor(owner,record.recordId,".recording");
-            string header=JsonUtility.ToJson(data)+"\n";PotReplayFiles.Write(journal,header);writtenBytes=Encoding.UTF8.GetByteCount(header);Capture(true);
+            string header=JsonUtility.ToJson(data)+"\n";PotReplayFiles.Write(journal,header);recordedBytes=Encoding.UTF8.GetByteCount(header);Capture(true);
         }catch(Exception e){if(PotReplayLocalState.Get(owner,recordId)==null)PotReplayLocalState.Start(owner,record,level);Abort(e);}
     }
     void LateUpdate(){
@@ -69,9 +69,13 @@ public sealed class PotReplayRecorder : MonoBehaviour {
         }
         frame.presentation=PotReplayPresentation.Capture();frame.events=data.events.Skip(journalEvents).ToArray();journalEvents=data.events.Count;
         frameCount++;
-        pendingFrames.AppendLine(PotReplayEncoding.Frame(frame));
+        string frameJson = PotReplayEncoding.Frame(frame);
+        long nextSize = recordedBytes + Encoding.UTF8.GetByteCount(frameJson) + Environment.NewLine.Length;
+        if(nextSize > PotReplayService.MaxJsonBytes)
+            throw new IOException($"录像超过{PotReplayService.MaxJsonMiB}MiB保存上限（触发时 {nextSize} 字节）");
+        pendingFrames.AppendLine(frameJson);
+        recordedBytes = nextSize;
         if(full||pendingFrames.Length>=32768)Flush();if(full)lastCheckpoint=elapsed;
-        if(writtenBytes+pendingFrames.Length>PotReplayService.MaxJsonBytes)throw new Exception("录像超过64MiB保存上限");
     }
     public void Finish(string status){
         if(data==null)return;
@@ -88,7 +92,7 @@ public sealed class PotReplayRecorder : MonoBehaviour {
     }
     float lastMemoryNotification=float.NegativeInfinity;
     void Abort(Exception error){PotReplayLocalState.Set(owner,recordId,"failed",error.Message);Debug.LogWarning("Pot replay unavailable: "+error.Message);PotReplayService.Instance?.RecordingFailed(error.Message);data=null;objects.Clear();renderers.Clear();previous.Clear();pendingFrames.Clear();pendingFrames.Capacity=1024;}
-    void Flush(){if(pendingFrames.Length==0||string.IsNullOrEmpty(journal))return;string text=pendingFrames.ToString();PotReplayFiles.Append(journal,text);writtenBytes+=Encoding.UTF8.GetByteCount(text);pendingFrames.Clear();}
+    void Flush(){if(pendingFrames.Length==0||string.IsNullOrEmpty(journal))return;PotReplayFiles.Append(journal,pendingFrames.ToString());pendingFrames.Clear();}
     void OnApplicationPause(bool paused){hidden=paused;if(paused&&data!=null)try{Flush();}catch(Exception e){Abort(e);}}
     void OnApplicationFocus(bool focus){OnApplicationPause(!focus);}
     void OnDestroy(){

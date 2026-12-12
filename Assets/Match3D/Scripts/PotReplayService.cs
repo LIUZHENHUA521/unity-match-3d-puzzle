@@ -15,7 +15,8 @@ public sealed class PotReplayService : MonoBehaviour {
     [Serializable] class RequestBody {public bool published;public string state,reason,result,nickName,avatarUrl,phase,clientVersion,replayVersion;public long httpStatus;public int attempts;public long occurredAt;public string kind,date,tier,levelVersion,resourceVersion=PotReplayData.Resources,id,recordId,content,uploadFormat="gzip-v1";public int skip,index,count,offset;}
     [Serializable] public class UploadTicket {public string url,authorization,token,cosFileId,cloudPath,format;}
     [Serializable] public class DownloadTicket {public string url,format,sha256;}
-    public const int MaxJsonBytes=64*1024*1024;
+    public const int MaxJsonMiB = 128;
+    public const int MaxJsonBytes = MaxJsonMiB * 1024 * 1024;
     public static PotReplayService Instance {get;private set;}
     public event Action<string> Uploaded;
     string endpoint;string queueOwner;string uploadError;public string Status {get;private set;}="";
@@ -66,7 +67,7 @@ public sealed class PotReplayService : MonoBehaviour {
             if(state?.state=="failed")continue;
             if(PotReplayFiles.Size(path)>MaxJsonBytes){
                 if(state==null)PotReplayLocalState.Put(owner,new PotReplayLocalState.Entry{recordId=id});
-                PotReplayLocalState.Set(owner,id,"failed","旧版录像超过64MiB上限");continue;
+                PotReplayLocalState.Set(owner,id,"failed",$"旧版录像超过{MaxJsonMiB}MiB上限");continue;
             }
             // A truncated recording cannot become a winning replay. Keep the known failure visible.
             Exception failure=null;
@@ -134,7 +135,7 @@ public sealed class PotReplayService : MonoBehaviour {
     }
     static bool PermanentPackFailure(Exception error){
         string message=error.Message;
-        return message.Contains("超过64MiB")||message.Contains("超过16MiB")||message.Contains("录像索引")||message.Contains("录像帧不完整")||message.Contains("录像初盘缺失");
+        return message.Contains($"超过{MaxJsonMiB}MiB")||message.Contains("超过16MiB")||message.Contains("录像索引")||message.Contains("录像帧不完整")||message.Contains("录像初盘缺失");
     }
     void FailedUpload(string owner,string path,string reason,bool terminal){
         var id=PotReplayQueue.Id(owner,path);Status=reason;

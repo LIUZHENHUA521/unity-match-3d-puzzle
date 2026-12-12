@@ -49,7 +49,7 @@ public static class PotReplayReliabilityValidation {
         var last=new PotReplayPose{p=Vector3.zero,s=Vector3.one,r=Quaternion.identity,render=new[]{true},visible=true};bool changed=false;
         for(int n=1;n<20;n++){var pose=new PotReplayPose{p=new Vector3(n*.0002f,0,0),s=Vector3.one,r=Quaternion.identity,render=new[]{true},visible=true};if(PotReplayEncoding.Changed(PotReplayEncoding.Compact(pose,last),last)){changed=true;break;}}
         Check(changed,"slow movement eventually emitted");
-        long jsonBytes=new FileInfo(journal).Length;Check(jsonBytes<PotReplayService.MaxJsonBytes,"30min JSON under 64MiB: "+jsonBytes);
+        long jsonBytes=new FileInfo(journal).Length;Check(jsonBytes<PotReplayService.MaxJsonBytes,$"30min JSON under {PotReplayService.MaxJsonMiB}MiB: {jsonBytes}");
         data.events.Add(new PotReplayEvent{seq=0,t=1800,type="finish"});PotReplayJournal.Ready(journal,data,18001);
         PotReplayLocalState.Set(owner,id,"uploading",result:"win");PotReplayQueue.Reconcile(owner);
         Check(PotReplayLocalState.Get(owner,id).state=="queued","interrupted upload resumes");
@@ -104,6 +104,19 @@ public static class PotReplayReliabilityValidation {
         File.WriteAllText(failedRaw,"abandoned partial");using(var sparse=File.Create(otherRaw))sparse.SetLength(97L*1024*1024);
         try{PotReplayQueue.Reconcile(owner);Check(!File.Exists(failedRaw)&&File.Exists(otherRaw)&&File.Exists(durable),"pressure cleanup preserves other owner and complete winning payload");}finally{File.Delete(otherRaw);}
         PotReplayLocalState.Set(owner,id,"synced");PotReplayQueue.Reconcile(owner);Check(!PotReplayFiles.Exists(durable)&&!PotReplayFiles.Exists(journal)&&!PotReplayFiles.Exists(ready+".rejected"),"server-confirmed leftovers cleaned on restart");
+        const long expansionLimit = 128L * 1024 * 1024;
+        string sizeFixture = PotReplayService.PathFor(owner,new string('e',32),".pending");
+        using(var input = File.Create(sizeFixture))input.SetLength(expansionLimit);
+        using(var boundaryPack = (IDisposable)PotReplayTransfer.PackFile(sizeFixture,packed)){
+            var stepsAtLimit = (System.Collections.IEnumerator)boundaryPack;
+            while(stepsAtLimit.MoveNext()){}
+        }
+        Check(File.Exists(packed),"128 MiB accepted by streamed compression");
+        using(var input = File.OpenWrite(sizeFixture))input.SetLength(expansionLimit+1);
+        Exception oversize = null;
+        var oversizedPack = Match3DStartupRunner.Run(PotReplayTransfer.PackFile(sizeFixture,packed),error=>oversize=error);
+        while(oversizedPack.MoveNext()){}
+        Check(oversize is IOException&&oversize.Message.Contains("128MiB"),"128 MiB plus one byte rejected");
         foreach(var path in PotReplayFiles.List(owner+"_*"))PotReplayFiles.Delete(path);PlayerPrefs.DeleteKey("pot.replay.state.v1."+owner);
         Debug.Log("POT_REPLAY_RELIABILITY_OK seconds=1800 objects=330 samples=18001 json="+jsonBytes+" gzip="+packedBytes+" emitted="+emitted);EditorApplication.Exit(0);
     }catch(Exception e){Debug.LogException(e);EditorApplication.Exit(1);}}

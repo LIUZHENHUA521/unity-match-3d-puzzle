@@ -35,6 +35,29 @@ public static class PotMasterReplayIntegration {
   var homeEntry=GameObject.Find("Pot Clearance Replay")?.GetComponent<Button>();
   Check(homeEntry&&homeEntry.targetGraphic is Image entryArt&&entryArt.sprite&&entryArt.sprite.name=="pot-clearance-replay","home clearance replay uses the labeled artwork");
   Capture("home",720,1564);
+  Mode("fragments-limit");
+  flow.ShowPotExchange();
+  var exchange=Object.FindObjectOfType<PotExchangeView>();
+  var replayTask=(Button)Get(exchange,"replayTask");
+  yield return Wait(()=>replayTask.GetComponentInChildren<Text>().text=="今日已领满","replay task shows the daily limit");
+  CheckReplayEntrySound(replayTask,false,true,"completed replay task stays silent");
+  Check(!View(),"completed replay task keeps the exchange open");
+  Mode("five");
+  flow.ShowPotExchange();
+  exchange=Object.FindObjectOfType<PotExchangeView>();
+  replayTask=(Button)Get(exchange,"replayTask");
+  yield return Wait(()=>replayTask.interactable,"replay task is available below the limit");
+  CheckReplayEntrySound(replayTask,false,false,"replay task respects the effects setting");
+  yield return Wait(()=>View()&&View().content.childCount==5,"replay task opens the same clearance gallery as home");
+  Check(View().GetComponentsInChildren<Text>().Any(t=>t.text=="今日最快通关 · 前 10 名") &&
+        Get(View(),"elementary") is Button && Get(View(),"bachelor") is Button && Get(View(),"elite") is Button,
+        "replay task shows the clearance ranking and all three tabs");
+  View().GetComponentsInChildren<Button>().Single(b=>b.name=="Close").onClick.Invoke();
+  flow.ShowPotExchange();
+  replayTask=(Button)Get(Object.FindObjectOfType<PotExchangeView>(),"replayTask");
+  yield return Wait(()=>replayTask.interactable,"replay task is available after reopening exchange");
+  CheckReplayEntrySound(replayTask,true,true,"replay task plays click audio");
+  View().GetComponentsInChildren<Button>().Single(b=>b.name=="Close").onClick.Invoke();
   Mode("error");
   homeEntry.onClick.Invoke();
   yield return Wait(()=>View()&&View().retry.gameObject.activeSelf,"gallery shows a retry when the list fails to load");

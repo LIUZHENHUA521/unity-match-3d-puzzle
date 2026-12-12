@@ -40,7 +40,7 @@ public sealed partial class PotExchangeView {
         elementaryTask = TaskRow(content, 1, "首次挑战小学局", "每日开局自动到账 +3", "去挑战", flow.ShowPotElementary).button;
         bachelorTask = TaskRow(content, 2, "首次挑战本科局", "每日开局自动到账 +3", "去挑战", () => flow.BeginReward(0, "bachelor")).button;
         eliteTask = TaskRow(content, 3, "首次挑战清北局", "每日开局自动到账 +3", "去挑战", () => flow.BeginReward(0, "elite")).button;
-        var replay = TaskRow(content, 4, "观看通关回放", "完整观看 +1，每日最多 10 片", "去观看", () => flow.ShowPotMasterReplays());
+        var replay = TaskRow(content, 4, "观看通关回放", "完整观看 +1，每日最多 10 片", "去观看", () => flow.ShowPotClearanceReplays());
         replayTask = replay.button;
         replayTaskCaption = replay.subtitle;
         TaskRow(content, 5, "公开回放被观看", "每被他人完整观看一次 +1", "我的回放",

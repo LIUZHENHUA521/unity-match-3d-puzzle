@@ -28,6 +28,8 @@ class Handler(BaseHTTPRequestHandler):
   status=200;response={'ok':True}
   tier=body.get('tier','bachelor')
   if self.path.endswith('/daily'):response={'ok':True,'level':{**recording['level'],'tier':tier}}
+  elif self.path.endswith('/pot-fragments/state'):
+   response={'ok':True,'replaysToday':10 if mode=='fragments-limit' else 0}
   elif self.path.endswith('/list'):
    if body.get('kind')!='pot-masters':response={'ok':True,'list':[]}
    elif mode=='error':status=503;response={'ok':False,'error':'fixture unavailable'}
