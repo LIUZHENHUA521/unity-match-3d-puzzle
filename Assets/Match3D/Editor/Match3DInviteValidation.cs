@@ -24,11 +24,16 @@ public static class Match3DInviteValidation {
    Assert(cell.Find("名称").GetComponent<Image>().sprite.name==names[i],"tool name artwork");
   }
   var view=root.GetComponent<Match3DUIView>();Assert(view.Get<Button>("Invite")&&view.Get<Button>("Close"),"button bindings");
+  var description=root.transform.Find("Content/奖励说明").GetComponent<Text>();
+  var fragments=root.transform.Find("Content/FragmentReward").GetComponent<Text>();
+  Assert(description.text.Contains("每邀请 1 位新人")&&fragments.text.Contains("10 个红包碎片"),"fragment reward per new player");
   foreach(int height in new[]{1280,960}){
    var target=new RenderTexture(720,height,24);target.Create();camera.targetTexture=target;
    // The camera canvas adopts the render target dimensions on its first render.
    camera.Render();Canvas.ForceUpdateCanvases();root.GetComponent<Match3DUIFitContent>().Fit();Canvas.ForceUpdateCanvases();
    Assert(Mathf.Abs(rect.rect.height-height)<1,"preview uses target dimensions");
+   foreach(var label in new[]{description,fragments})
+    Assert(label.preferredWidth<=label.rectTransform.rect.width&&label.preferredHeight<=label.rectTransform.rect.height,"reward text fits on one line");
    var corners=new Vector3[4];view.Get<Button>("Invite").GetComponent<RectTransform>().GetWorldCorners(corners);
    foreach(var corner in corners){var point=camera.WorldToViewportPoint(corner);Assert(point.x>=0&&point.x<=1&&point.y>=0&&point.y<=1,"invite button fits screen");}
    camera.Render();var active=RenderTexture.active;RenderTexture.active=target;

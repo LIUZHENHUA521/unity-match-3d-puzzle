@@ -19,18 +19,31 @@ public static class Match3DGameplaySkinValidation {
             Hud.Get<Button>("Pause").onClick.Invoke();
             Check(Time.timeScale==0&&Flow.BlocksGameplay,"pause blocks input and time");
             var view=UnityEngine.Object.FindObjectsOfType<Match3DSettingsSkin>().Single();
-            Check(view.support.image.sprite&&view.support.image.sprite.texture.width==282,"PSD exit artwork imported at design size");
+            var label=view.support.GetComponentInChildren<Text>();
+            Check(view.support.image.sprite.name=="image_btn_blue02"&&label&&label.text=="放弃对局"&&!label.raycastTarget,"abandon button has a blue background and a non-blocking label");
+            Check(label.color==Color.white&&label.fontStyle==FontStyle.Bold&&!label.GetComponent<Outline>(),"abandon label is bold white without an outline");
             var ui=view.GetComponent<Match3DUIView>();
             Check(!ui.Get<Button>("Home").gameObject.activeSelf&&!ui.Get<Button>("Continue").gameObject.activeSelf,"legacy buttons hidden");
             ui.Get<Button>("Close").onClick.Invoke();
             Check(Time.timeScale==1&&!Flow.BlocksGameplay,"close resumes gameplay");
-            Flow.ShowSettings(true);
-            view=UnityEngine.Object.FindObjectsOfType<Match3DSettingsSkin>().Last(v=>v.gameObject.activeInHierarchy);
-            view.support.onClick.Invoke();
-            Check(Flow.ScreenName=="home"&&Time.timeScale==1&&!Flow.BlocksGameplay,"exit returns home and restores time");
+            var board=LevelGenerator.Instance.objectsOnScene.ToArray();
+            Match3DCommonDialog OpenConfirmation(){
+                Hud.Get<Button>("Pause").onClick.Invoke();
+                UnityEngine.Object.FindObjectOfType<Match3DSettingsSkin>().support.onClick.Invoke();
+                var dialog=UnityEngine.Object.FindObjectsOfType<Match3DCommonDialog>().Single();
+                Check(Flow.ScreenName=="game"&&Time.timeScale==0&&Flow.BlocksGameplay,"abandon waits for confirmation while paused");
+                Check(dialog.body.text.Contains("不会保存")&&dialog.leftLabel.text=="继续游戏"&&dialog.rightLabel.text=="确认放弃","warning and explicit choices");
+                return dialog;
+            }
+            OpenConfirmation().left.onClick.Invoke();
+            Check(Time.timeScale==1&&!Flow.BlocksGameplay&&board.SequenceEqual(LevelGenerator.Instance.objectsOnScene),"continue resumes the same board");
+            OpenConfirmation().close.onClick.Invoke();
+            Check(Time.timeScale==1&&!Flow.BlocksGameplay&&board.SequenceEqual(LevelGenerator.Instance.objectsOnScene),"close resumes the same board");
+            OpenConfirmation().right.onClick.Invoke();
+            Check(Flow.ScreenName=="home"&&Time.timeScale==1&&!Flow.BlocksGameplay,"confirmed abandon returns home and restores time");
             Flow.ShowSettings(false);
             view=UnityEngine.Object.FindObjectsOfType<Match3DSettingsSkin>().Last(v=>v.gameObject.activeInHierarchy);
-            Check(view.support.image.sprite.name!="exit-game","home retains customer service");
+            Check(view.support.image.sprite.name=="联系客服","home retains customer service");
             view.GetComponent<Match3DUIView>().Get<Button>("Close").onClick.Invoke();
         }catch(Exception e){report+="FAIL "+e;}
         File.WriteAllText("Temp/pause-exit-validation.txt",report);Debug.Log(report);

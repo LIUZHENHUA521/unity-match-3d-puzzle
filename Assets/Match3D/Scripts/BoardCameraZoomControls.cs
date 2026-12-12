@@ -21,7 +21,8 @@ public sealed class BoardCameraZoomControls : MonoBehaviour {
         value.rectTransform.anchorMin = Vector2.zero; value.rectTransform.anchorMax = Vector2.one;
         value.rectTransform.sizeDelta = Vector2.zero;
         value.font = Match3DDefaultFont.Current; value.fontSize = 32; value.fontStyle = FontStyle.Bold;
-        value.alignment = TextAnchor.MiddleCenter; value.color = Color.white;
+        value.alignment = TextAnchor.MiddleCenter; value.alignByGeometry = true;
+        value.color = Color.white;
         value.text = "1.0 x"; value.raycastTarget = false;
         minus.onClick.AddListener(() => ChangeZoom(-.2f));
         plus.onClick.AddListener(() => ChangeZoom(.2f));

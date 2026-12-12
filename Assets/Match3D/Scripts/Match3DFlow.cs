@@ -217,7 +217,7 @@ public partial class Match3DFlow : MonoBehaviour {
         foreach(Transform t in page){t.gameObject.SetActive(false);Destroy(t.gameObject);}modal=null;timer=null;remaining=null;if(tips)tips.Hide();BlocksGameplay=false;
     }
     void Music(AudioClip clip){
-        music.volume=clip==library.gameMusic ? .5f : .25f;
+        music.volume=clip==library.gameMusic ? .85f : .25f;
         music.mute=!SettingsMusic;
         if(music.clip==clip)return;
         music.clip=clip;
@@ -725,9 +725,22 @@ public partial class Match3DFlow : MonoBehaviour {
         SettingToggle(view,"Music",SettingsMusic,value=>{PlayerPrefs.SetInt("goose.music",value?1:0);music.mute=!value;PlayerPrefs.Save();});
         SettingToggle(view,"Effects",SettingsEffects,value=>{PlayerPrefs.SetInt("goose.effects",value?1:0);PlayerPrefs.Save();});
         SettingToggle(view,"Vibration",SettingsVibration,value=>{PlayerPrefs.SetInt("goose.vibration",value?1:0);PlayerPrefs.Save();});
-        view.Show("Home",ingame);view.Bind("Home",Home);
         var skin=view.GetComponent<Match3DSettingsSkin>();
-        if(skin){view.Show("Continue",false);view.Show("Home",false);skin.BindSupport(ingame);}
+        view.Show("Home",ingame&&!skin);
+        if(skin){
+            view.Show("Continue",false);
+            if(ingame)skin.BindPotExit(ShowPotAbandonDialog);
+            else skin.BindSupport();
+        }else if(ingame){
+            view.Text("HomeText","放弃对局");
+            view.Bind("Home",ShowPotAbandonDialog);
+        }
+    }
+    void ShowPotAbandonDialog(){
+        var dialog=OpenModal("CommonDialog").GetComponent<Match3DCommonDialog>();
+        dialog.body.alignment=TextAnchor.MiddleCenter;
+        dialog.Configure("放弃对局","本局进度不会保存，确认放弃吗？","继续游戏","确认放弃",
+            ()=>CloseModal(!IsPvp),Home);
     }
     void SettingToggle(Match3DUIView view,string key,bool value,Action<bool> change){
         bool current=value;var skin=view.GetComponent<Match3DSettingsSkin>();

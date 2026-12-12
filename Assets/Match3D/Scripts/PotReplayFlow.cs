@@ -154,7 +154,7 @@ public partial class Match3DFlow {
         System.Action close=()=>{CloseModal();BlocksGameplay=true;player.SetSettingsOpen(false);};
         view.Bind("Close",close);view.Bind("Continue",close);view.Bind("Home",player.Exit);
         var skin=view.GetComponent<Match3DSettingsSkin>();
-        if(skin)skin.BindSupport(true,player.Exit);
+        if(skin)skin.BindPotExit(player.Exit,replay:true);
         else{view.Show("Home",true);view.Text("ContinueText","继续回放");}
     }
     public RectTransform PotReplayToolTarget(int type)=>gameplayHUD?gameplayHUD.ReplayToolTarget(type):null;

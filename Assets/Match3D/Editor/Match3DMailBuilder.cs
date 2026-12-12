@@ -79,8 +79,7 @@ public static class Match3DMailBuilder {
   var rewards=Pic("PotWechatRewards","组 12",panel.transform,0,-137,182,60);
   rewards.raycastTarget=true;
   var rewardsButton=rewards.gameObject.AddComponent<PotOperatorInbox>();rewardsButton.targetGraphic=rewards;
-  var rewardsIcon=Rect("Icon",rewards.transform,-60,0,30,30).gameObject.AddComponent<Image>();
-  rewardsIcon.sprite=AssetDatabase.LoadAssetAtPath<Sprite>(Root+"GameplaySkin/image_add_circle.png");rewardsIcon.raycastTarget=false;
+  Pic("Icon","pot-wechat",rewards.transform,-60,0,32,32);
   Text("Label",rewards.transform,19,0,130,52,"微信奖励",27,Color.white);bindings.Add(Bind("PotWechatRewards",rewardsButton));
   ui.bindings=bindings.ToArray();Save(root,"HomeMenu");
  }

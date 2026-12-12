@@ -11,6 +11,9 @@ public sealed class Match3DUserProfileView : MonoBehaviour {
  [Serializable] public class WechatData {public string state,message,nickName,avatarUrl,country,province,city;public int gender;}
  public Text nickname,userId,gender,location,registered,status;
  public RawImage avatar;public Texture defaultAvatar;public Button sync,copy,editNickname,editGender,editLocation;
+ PotRegionPicker picker;
+ GameObject ProfileContent=>GetComponent<Match3DUIFitContent>().content.gameObject;
+ PotRegion Region=>service&&service.Ready&&!string.IsNullOrEmpty(service.State.potRegion?.source)?service.State.potRegion:null;
  Match3DInvitations service;string account,avatarUrl;bool bridgeOpen;float deadline;Rect lastRect;Vector2 lastScreen;Texture2D ownedAvatar;UnityWebRequest avatarRequest;int avatarVersion;
 #if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
  [DllImport("__Internal")] static extern void GooseProfileOpen(string target);
@@ -19,18 +22,31 @@ public sealed class Match3DUserProfileView : MonoBehaviour {
  [DllImport("__Internal")] static extern void GooseProfileCopy(string value);
 #endif
  public void Connect(Match3DInvitations value){
-  gameObject.name="UserProfile-"+Guid.NewGuid().ToString("N");service=value;service.Changed+=RefreshAccount;sync.onClick.AddListener(Sync);copy.onClick.AddListener(CopyId);foreach(var edit in new[]{editNickname,editGender,editLocation})if(edit)edit.onClick.AddListener(ProfileEditHint);ResetProfile();RefreshAccount();
+  gameObject.name="UserProfile-"+Guid.NewGuid().ToString("N");service=value;service.Changed+=RefreshAccount;sync.onClick.AddListener(Sync);copy.onClick.AddListener(CopyId);foreach(var edit in new[]{editNickname,editGender})if(edit)edit.onClick.AddListener(ProfileEditHint);Match3DUIView.AddClickListener(editLocation,EditRegion);ResetProfile();RefreshAccount();
  }
- void ResetProfile(){nickname.text="微信玩家";gender.text=location.text="未提供";avatar.texture=defaultAvatar;avatarUrl=null;StopAvatar();}
+ void ResetProfile(){nickname.text="微信玩家";gender.text="未提供";location.text=Region?.Display??"未提供";avatar.texture=defaultAvatar;avatarUrl=null;StopAvatar();}
  void RefreshAccount(){
   bool ready=service&&service.Ready;
   string next=service?service.PlayerId:null;
   copy.interactable=!string.IsNullOrEmpty(next);sync.interactable=!service||!service.Busy;
-  if(next!=account){CloseBridge();ResetProfile();account=next;}
+  if(next!=account){if(picker){picker.gameObject.SetActive(false);Destroy(picker.gameObject);picker=null;ProfileContent.SetActive(true);}CloseBridge();ResetProfile();account=next;}
+  editLocation.interactable=Region!=null&&!service.Busy;
+  if(Region!=null)location.text=Region.Display;
   userId.text=ShortId(account);
   registered.text=ready&&service.State.createdAt>0?DateTimeOffset.FromUnixTimeMilliseconds(service.State.createdAt).ToOffset(TimeSpan.FromHours(8)).ToString("yyyy-MM-dd HH:mm:ss"):"未提供";
   if(!ready){status.text=service!=null?service.Status:"账号服务尚未连接";return;}
-  if(!bridgeOpen)OpenBridge();
+  if(!bridgeOpen&&!picker)OpenBridge();
+ }
+ void EditRegion(){
+  if(picker||!service||!service.Ready||service.Busy)return;
+  // The transparent WeChat avatar button is above the Unity canvas, even over a dialog.
+  CloseBridge();
+  ProfileContent.SetActive(false);
+  picker=PotRegionPicker.Open(transform,service,()=>{
+   ProfileContent.SetActive(true);
+   picker=null;
+   RefreshAccount();
+  });
  }
  public static string ShortId(string id)=>string.IsNullOrEmpty(id)?"未登录":id.Length>18?id.Substring(0,16)+"…":id;
  void OpenBridge(){
@@ -72,7 +88,7 @@ public sealed class Match3DUserProfileView : MonoBehaviour {
   WechatData data;try{data=JsonUtility.FromJson<WechatData>(json);}catch{return;}if(data==null)return;deadline=0;
   if(data.state=="ready"){
    nickname.text=string.IsNullOrWhiteSpace(data.nickName)?"微信玩家":Limit(data.nickName,64);gender.text=data.gender==1?"男":data.gender==2?"女":"未提供";
-   var parts=new List<string>();foreach(var part in new[]{data.country,data.province,data.city})if(!string.IsNullOrWhiteSpace(part)&&!parts.Contains(part))parts.Add(Limit(part,48));location.text=parts.Count==0?"未提供":string.Join(" / ",parts);
+   if(Region==null){var parts=new List<string>();foreach(var part in new[]{data.country,data.province,data.city})if(!string.IsNullOrWhiteSpace(part)&&!parts.Contains(part))parts.Add(Limit(part,48));location.text=parts.Count==0?"未提供":string.Join(" / ",parts);}
    status.text="已同步微信资料";LoadAvatar(data.avatarUrl);
    if(PotReplayService.Instance)PotReplayService.Instance.SyncPublicProfile(account,nickname.text,data.avatarUrl);
   }else {if(data.state!="authorize")status.gameObject.SetActive(true);if(data.state=="denied"||data.state=="authorize")ResetProfile();status.text=string.IsNullOrEmpty(data.message)?"微信暂未提供资料":Limit(data.message,120);}

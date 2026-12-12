@@ -10,19 +10,29 @@ public sealed class Match3DSettingsSkin : MonoBehaviour {
         var mark=key=="Music"?musicMark:key=="Effects"?effectsMark:vibrationMark;
         if(mark)mark.SetActive(enabled);
     }
-    public void BindSupport(bool ingame=false,System.Action exit=null){
+    public void BindPotExit(System.Action exit,bool replay=false){
         support.onClick.RemoveAllListeners();
-        if(ingame){
-            support.image.sprite=Resources.Load<Sprite>("Match3D/SettingsSkinPS/exit-game");
-            support.image.preserveAspect=true;
-            support.onClick.AddListener(()=>{Match3DFlow.Instance.HomeClick();if(exit!=null)exit();else Match3DFlow.Instance.Home();});
-            return;
+        Match3DUIView.AddClickListener(support,exit);
+        support.image.sprite=Resources.Load<Sprite>(replay?"Match3D/SettingsSkinPS/exit-game":"Match3D/SettingsSkinPS/image_btn_blue02");
+        support.image.preserveAspect=true;
+        if(!replay){
+            var label=new GameObject("Pot Abandon Label",typeof(RectTransform),typeof(Text)).GetComponent<Text>();
+            label.rectTransform.SetParent(support.transform,false);
+            label.rectTransform.sizeDelta=new Vector2(246,78);
+            label.rectTransform.anchoredPosition=new Vector2(0,10);
+            label.font=Match3DDefaultFont.Current;
+            label.fontSize=44;
+            label.alignment=TextAnchor.MiddleCenter;
+            label.raycastTarget=false;
+            label.text="放弃对局";
+            label.color=Color.white;
+            label.fontStyle=FontStyle.Bold;
         }
+    }
+    public void BindSupport(){
+        support.onClick.RemoveAllListeners();
         AddMusicCredit();
-        support.onClick.AddListener(()=>{
-            Match3DFlow.Instance.HomeClick();
-            Match3DCustomerService.Open();
-        });
+        Match3DUIView.AddClickListener(support,Match3DCustomerService.Open);
     }
     void AddMusicCredit(){
         var label=new GameObject("Pot Music Credit",typeof(RectTransform),typeof(Text)).GetComponent<Text>();
