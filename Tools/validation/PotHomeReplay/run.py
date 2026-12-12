@@ -20,6 +20,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--replay', type=Path, required=True)
 args = parser.parse_args()
 payload = args.replay.read_bytes()
+qr_fixture = (ROOT / 'Assets/Match3D/Resources/Match3D/RewardSkinPS/image_-redPacket_big_Lingt.png').read_bytes()
 recording = json.loads(gzip.decompress(payload))
 STAGE.mkdir(parents=True, exist_ok=True)
 # Include the full current source tree so new replay dependencies are compiled.
@@ -45,12 +46,21 @@ class Handler(BaseHTTPRequestHandler):
         def row(tier, result='win', key='a'):
             return {'id': key*64, 'recordId': key*32, 'date': today, 'tier': tier, 'status': result,
                     'stage': 2, 'resourceVersion': 'pot-replay-resources-2', 'createdAt': int(time.time()*1000)}
-        if self.path.endswith('/list') and mode in ('ready', 'download-fail', 'download-ok', 'download-cancel', 'slow'):
+        if self.path.endswith('/elementary-status'):
+            response = {'ok': True, 'elementaryBill': 'pel' + 'a'*28 if mode == 'elementary-bill' else ''}
+            if mode == 'elementary-pay-success':
+                response.update(activityId='fixture-volunteer', qrUrl='https://example.invalid/qr.png')
+        elif self.path.endswith('/elementary-pay'):
+            response = {'ok': True, 'paymentState': 'SUCCESS' if mode == 'elementary-pay-success' else 'FAIL'}
+        elif self.path.endswith('/honors') and mode == 'elementary-honor':
+            response = {'ok': True, 'honors': [{'certificate': {'dateKey': today, 'rewardTier': 'elementary'},
+                                                'earnedAt': int(time.time()*1000)}], 'hasMore': False}
+        elif self.path.endswith('/list') and mode in ('ready', 'download-fail', 'download-ok', 'download-cancel', 'slow'):
             if mode == 'slow': time.sleep(2)
             if body.get('skip', 0) == 0:
                 response = {'ok': True, 'list': [row('bachelor', 'fail', 'f') for _ in range(20)], 'hasMore': True}
             else:
-                response = {'ok': True, 'list': [row('bachelor'), row('elite', key='b')], 'hasMore': False}
+                response = {'ok': True, 'list': [row('bachelor'), row('elite', key='b'), row('elementary', key='c')], 'hasMore': False}
         elif self.path.endswith('/download-start'):
             time.sleep(3)
             if mode not in ('download-ok', 'download-cancel'):
@@ -73,11 +83,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         time.sleep(.03)
+        image = self.path == '/qr.png'
+        content = qr_fixture if image else payload
         self.send_response(200)
-        self.send_header('Content-Type', 'application/octet-stream')
-        self.send_header('Content-Length', str(len(payload)))
+        self.send_header('Content-Type', 'image/png' if image else 'application/octet-stream')
+        self.send_header('Content-Length', str(len(content)))
         self.end_headers()
-        try: self.wfile.write(payload)
+        try: self.wfile.write(content)
         except (BrokenPipeError, ConnectionResetError): pass
 
 server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
@@ -91,6 +103,9 @@ try:
     print(report)
     failures = [r for r in requests if r['path'].endswith('/download-start') and r['mode'] == 'download-fail']
     assert len(failures) == 1, 'Repeated clicks must not start duplicate downloads'
+    payments = [r['mode'] for r in requests if r['path'].endswith('/elementary-pay')]
+    assert payments == ['elementary-pay-fail', 'elementary-pay-success'], 'Disabled claim must ignore repeated clicks'
+    assert not any(r['path'].endswith('/runs') for r in requests), 'Graduated home entry must never request a new run'
     if not report.endswith('COMPLETE\n'): raise SystemExit('Home replay validation failed')
 finally:
     server.shutdown()

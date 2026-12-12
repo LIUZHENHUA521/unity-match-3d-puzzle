@@ -78,6 +78,7 @@ public sealed class ComboProbeView : MonoBehaviour {
         Picture("Inactive track", assets.track, badge, new Vector2(.073f, 15.811f), new Vector2(160, 134) * 1.27f);
         Label("Counter label", "连消数", badge, new Vector2(0, 32.124f), new Vector2(110, 50.4f), 30, Color.white).fontStyle = FontStyle.Bold;
         comboText = Label("Counter", "0", badge, new Vector2(0, -22.303f), new Vector2(120, 88.2f), 60, new Color32(253, 251, 172, 255));
+        comboText.fontStyle = FontStyle.Bold;
         Vector2[] starPositions = { new Vector2(-88.646f, -30.912f), new Vector2(-1.736f, 88.811f), new Vector2(87.397f, -31.31f) };
         Chances = badge.gameObject.AddComponent<ComboProbeChanceFeedback>(); Chances.Initialize(assets, starPositions);
         // Center the glyphs in the part of the raised tab above the tray rim.

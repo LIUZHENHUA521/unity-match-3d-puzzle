@@ -5,7 +5,8 @@ using UnityEngine;
 public partial class Match3DFlow {
     Match3DRewardPresenter rewardPresenter;
     AudioClip potReceivedRewardSound;
-    internal bool CanShowReceivedRewards => !PotCertificateBlocksRewards && (ScreenName != "game" || resultShown);
+    internal bool CanShowReceivedRewards => !PotCertificateBlocksRewards && !PotElementaryRewardShowing &&
+        (ScreenName != "game" || resultShown);
 
     internal void PotPlayReceivedRewardSound() {
         if (!SettingsEffects || !effects) return;

@@ -50,7 +50,6 @@ public sealed class Match3DHomeView : MonoBehaviour {
         home.bottomTabs=PotBottomTabs.Attach(tabBar,ui.Get<RectTransform>("Footer background"),
             PotBottomTabs.Tab.Home,exchangeTab,gloryTab,homeTab,rankingTab,teamButton);
         home.bottomTabs.Content=ui.Get<RectTransform>("Safe content");
-        ui.Bind("Pot Elementary",flow.ShowPotElementary);
         var benefits=home.gameObject.AddComponent<PotBenefits>();
         ui.Bind("Settings",()=>{
             var existing=home.GetComponentInChildren<Match3DHomeMenu>();

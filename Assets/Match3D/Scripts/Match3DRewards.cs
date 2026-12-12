@@ -45,13 +45,21 @@ public sealed partial class Match3DRewards : MonoBehaviour {
                 if(!flow||flow.ScreenVersion!=screen)yield break;
                 if(!ready){flow.Notice(string.IsNullOrEmpty(account.Status)?"登录失败，请重试":account.Status);yield break;}
             }
+            if(PotHomeReplayState.WonToday(tier)){flow.Notice("今日已毕业，可回首页查看回放");yield break;}
+            string date=Match3DFlow.Today;
+            string owner=PotMasterReplayAccess.Account();
             flow.Notice("正在确认红包挑战资格…");Reply result=null;
             yield return Request("runs",JsonUtility.ToJson(new StartBody{requestId=Guid.NewGuid().ToString("N"),tier=tier,themeId=themeId}),r=>result=r);
-            if(!flow||flow.ScreenVersion!=screen)yield break;
+            if(!flow||flow.ScreenVersion!=screen||(owner!=null&&owner!=PotMasterReplayAccess.Account()))yield break;
+            if(PotHomeReplayState.WonToday(tier)){flow.Notice("今日已毕业，可回首页查看回放");yield break;}
             if(result!=null&&result.ok){
                 if(result.level==null||!Match3DModelThemes.TryGet(result.level.modelThemeId,flow.SourceEnvironmentForTheme(theme),out var profile)||result.level.tier!=tier||!result.level.IsValid(profile.prefabs.Length)){flow.Notice("每日关卡配置无效，请更新游戏或稍后重试");yield break;}
                 Match3DFlow.Instance.BeginQualified(theme,result.runId,result.rewardTier,result.ruleVersion,result.level,result.testToolsEnabled,startStage);
                 yield break;
+            }
+            if(result?.code=="daily_quota_claimed"){
+                PotHomeReplayState.MarkGraduated(owner,date,tier);
+                flow.Notice("今日已毕业，可回首页查看回放");yield break;
             }
             Match3DFlow.Instance.Notice(result!=null&&!string.IsNullOrEmpty(result.error)?result.error:"网络暂不可用，请重试");
         }finally{starting=false;}

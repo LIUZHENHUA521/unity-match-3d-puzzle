@@ -13,11 +13,31 @@ public sealed class Match3DRewardPopup : MonoBehaviour {
     public Text potScreenshotHint;
     public Button confirm;
     bool confirmed,potRedPacket;
-    Button potHome;
+    Button potHome, elementaryBackdrop;
     Action onConfirm;
 
     public void Configure(IReadOnlyList<Match3DRewardItem> rewards, Action completed = null,
                           string buttonText = "领取", long receivedAt = 0) {
+        ConfigureRewards(rewards, completed, buttonText, receivedAt, false);
+    }
+
+    internal void ConfigurePotElementary(Action claim, Action dismiss) {
+        ConfigureRewards(new[] { Match3DRewardItem.RedPacket(0.1m) }, claim, "领取红包", 0, true);
+        elementaryBackdrop = gameObject.AddComponent<Button>();
+        elementaryBackdrop.targetGraphic = GetComponent<Image>();
+        elementaryBackdrop.transition = Selectable.Transition.None;
+        elementaryBackdrop.navigation = new Navigation { mode = Navigation.Mode.None };
+        Match3DUIView.AddClickListener(elementaryBackdrop, dismiss);
+    }
+
+    internal void SetPotElementaryBusy(bool busy, string message) {
+        confirm.interactable = elementaryBackdrop.interactable = !busy;
+        timestamp.text = message ?? "";
+        timestamp.gameObject.SetActive(!string.IsNullOrEmpty(message));
+    }
+
+    void ConfigureRewards(IReadOnlyList<Match3DRewardItem> rewards, Action completed,
+                          string buttonText, long receivedAt, bool directClaim) {
         if (rewards == null || rewards.Count == 0) throw new ArgumentException("At least one reward is required", nameof(rewards));
         for (int i = 0; i < rewards.Count; i++)
             if (rewards[i] == null) throw new ArgumentException("Reward entries cannot be null", nameof(rewards));
@@ -25,12 +45,12 @@ public sealed class Match3DRewardPopup : MonoBehaviour {
         onConfirm = completed;
         confirm.interactable = true;
         confirm.onClick.RemoveAllListeners();
-        confirm.onClick.AddListener(Confirm);
+        if (directClaim) Match3DUIView.AddClickListener(confirm, () => onConfirm?.Invoke());
+        else confirm.onClick.AddListener(Confirm);
         buttonLabel.text = string.IsNullOrWhiteSpace(buttonText) ? "领取" : buttonText;
-        bool hasRedPacket = false;
-        for (int i = 0; i < rewards.Count; i++) hasRedPacket |= rewards[i].IsRedPacket;
-        potRedPacket=hasRedPacket;
-        if(hasRedPacket){
+        potRedPacket = false;
+        for (int i = 0; i < rewards.Count; i++) potRedPacket |= !directClaim && rewards[i].IsRedPacket;
+        if(potRedPacket){
             buttonLabel.text="联系客服";
             if(!potHome){
                 potHome=Instantiate(confirm,confirm.transform.parent,false);
@@ -48,8 +68,8 @@ public sealed class Match3DRewardPopup : MonoBehaviour {
             var homeRect=(RectTransform)potHome.transform;
             homeRect.anchoredPosition=new Vector2(155,rect.anchoredPosition.y);homeRect.sizeDelta=rect.sizeDelta;homeRect.localScale=rect.localScale;
         }
-        if(potHome)potHome.gameObject.SetActive(hasRedPacket);
-        if (potScreenshotHint) potScreenshotHint.gameObject.SetActive(hasRedPacket);
+        if(potHome)potHome.gameObject.SetActive(potRedPacket);
+        if (potScreenshotHint) potScreenshotHint.gameObject.SetActive(potRedPacket);
         timestamp.gameObject.SetActive(receivedAt > 0);
         timestamp.text = receivedAt > 0
             ? DateTimeOffset.FromUnixTimeMilliseconds(receivedAt).ToOffset(TimeSpan.FromHours(8)).ToString("yyyy-M-d HH:mm:ss") : "";

@@ -5,15 +5,16 @@ using UnityEngine;
 using UnityEngine.Networking;
 
 public partial class Match3DFlow {
+    Match3DRewardPopup potElementaryReward;
+    bool PotElementaryRewardShowing => potElementaryReward && potElementaryReward.gameObject.activeInHierarchy;
+
     public void ShowPotElementary() {
         if (Match3DRewards.Instance) Match3DRewards.Instance.EnterPotElementary();
     }
 
     internal void OfferPotElementaryPractice(string reason, Action play) {
-        BlocksGameplay = true;
-        var dialog = OpenModal("CommonDialog").GetComponent<Match3DCommonDialog>();
-        dialog.Configure("小学练习局", reason + "\n练习局通关没有红包。", "返回", "开始练习",
-            () => ClosePotElementary(), () => { CloseModal(); play(); });
+        PresentPotElementary(parent => PotElementaryDialog.OpenPractice(parent, reason,
+            () => { CloseModal(); play(); }, ClosePotElementary));
     }
 
     internal PotElementaryDialog PresentPotElementary(Func<Transform, PotElementaryDialog> open) {
@@ -22,6 +23,23 @@ public partial class Match3DFlow {
         modal = (RectTransform)view.transform;
         BlocksGameplay = true;
         return view;
+    }
+
+    internal void PresentPotElementaryReward(Action<Match3DRewardPopup> claim, Action dismiss) {
+        if (PotElementaryRewardShowing) return;
+        Match3DUIView panel;
+        if (PotCertificateShowing && modal == potCertificate.transform) {
+            potCertificate.actions.gameObject.SetActive(false);
+            panel = Match3DUIView.Load("RewardReceived", modal);
+            Match3DModalMotion.Play(panel.gameObject);
+        } else {
+            panel = OpenModal("RewardReceived");
+        }
+        var reward = panel.GetComponent<Match3DRewardPopup>();
+        potElementaryReward = reward;
+        BlocksGameplay = true;
+        reward.ConfigurePotElementary(() => claim(reward), dismiss);
+        PotPlayReceivedRewardSound();
     }
 
     internal void ClosePotElementary() {
@@ -37,41 +55,63 @@ public sealed partial class Match3DRewards {
     [DllImport("__Internal")] static extern void PotFragmentCommunityPreview(string url);
 #endif
 
-    public void EnterPotElementary() {
+    public void EnterPotElementary(Action openReplay = null) {
         if (starting) return;
 #if UNITY_EDITOR
-        StartCoroutine(BeginPotElementary(true, false));
+        StartCoroutine(BeginPotElementary(true, openReplay != null, openReplay));
 #else
-        StartCoroutine(BeginPotElementary(false, true));
+        StartCoroutine(BeginPotElementary(false, true, openReplay));
 #endif
     }
 
-    IEnumerator BeginPotElementary(bool practice, bool checkRewards) {
+    IEnumerator BeginPotElementary(bool practice, bool checkRewards, Action openReplay = null) {
         var flow = Match3DFlow.Instance;
         int screen = flow.ScreenVersion;
+        string ownerBeforeStatus = PotMasterReplayAccess.Account();
         starting = true;
         try {
             Reply reply = null;
             if (checkRewards) {
                 yield return Request("elementary-status", "{}", value => reply = value);
-                if (!flow || screen != flow.ScreenVersion) yield break;
+                if (!flow || screen != flow.ScreenVersion ||
+                    (ownerBeforeStatus != null && ownerBeforeStatus != PotMasterReplayAccess.Account())) yield break;
                 var account = Match3DInvitations.Instance;
                 if (reply.ok && account && account.Ready) {
                     string owner = account.State.inviteCode;
                     if (!string.IsNullOrEmpty(reply.elementaryBill)) {
-                        OpenPotElementaryReward(reply.elementaryBill, owner, true);
+                        if (openReplay != null) OpenPotElementaryReward(reply.elementaryBill, owner, openReplay);
+                        else if (PotHomeReplayState.WonToday("elementary")) OpenPotElementaryReward(reply.elementaryBill, owner);
+                        else OpenPotElementaryReward(reply.elementaryBill, owner, () => {
+                            if (!starting) StartCoroutine(BeginPotElementary(practice, false));
+                        });
                         yield break;
                     }
-                    if (PresentPotVolunteer(reply, owner)) yield break;
+                    if (openReplay == null && PresentPotVolunteer(reply, owner)) yield break;
                 }
             }
+            if (openReplay != null) { openReplay(); yield break; }
+            if (PotHomeReplayState.WonToday("elementary")) {
+                flow.Notice("今日已毕业，可回首页查看回放");
+                yield break;
+            }
+            string date = Match3DFlow.Today;
+            string runOwner = PotMasterReplayAccess.Account();
             flow.Notice("正在准备小学局…");
             var body = new StartBody {requestId=Guid.NewGuid().ToString("N"),tier="elementary",themeId="daily",practice=practice};
             yield return Request("runs", JsonUtility.ToJson(body), value => reply = value);
-            if (!flow || screen != flow.ScreenVersion) yield break;
+            if (!flow || screen != flow.ScreenVersion ||
+                (runOwner != null && runOwner != PotMasterReplayAccess.Account())) yield break;
+            if (reply.code == "daily_quota_claimed") {
+                PotHomeReplayState.MarkGraduated(PotMasterReplayAccess.Account(), date, "elementary");
+                flow.Notice("今日已毕业，可回首页查看回放");
+                yield break;
+            }
+            if (PotHomeReplayState.WonToday("elementary")) {
+                flow.Notice("今日已毕业，可回首页查看回放");
+                yield break;
+            }
             if (reply.ok && reply.practiceOffered) {
-                string reason = reply.code == "daily_quota_claimed" ? "今天已经获得小学局红包。" :
-                    reply.code == "hourly_quota_exhausted" ? "当前时段红包名额已满。" :
+                string reason = reply.code == "hourly_quota_exhausted" ? "当前时段红包名额已满。" :
                     reply.code == "test_tools" ? "测试道具账号体验练习局。" :
                     reply.code == "practice_only" ? "今天只开放练习局。" : "今天的红包名额已满。";
                 flow.OfferPotElementaryPractice(reason, () => { if (!starting) StartCoroutine(BeginPotElementary(true, false)); });
@@ -94,22 +134,18 @@ public sealed partial class Match3DRewards {
         return account && account.Ready && account.State.inviteCode == owner;
     }
 
-    public void OpenPotElementaryReward(string bill, string owner, bool allowContinue = false) {
+    public void OpenPotElementaryReward(string bill, string owner, Action onDismiss = null) {
         var flow = Match3DFlow.Instance;
         if (!flow || !IsPotElementaryOwner(owner)) return;
-        PotElementaryDialog view = null;
-        Action continuePlaying = null;
-        if (allowContinue) continuePlaying = () => {
+        flow.PresentPotElementaryReward(view => StartCoroutine(ClaimPotElementary(bill, owner, view)), () => {
             flow.ClosePotElementary();
-            if (!starting) StartCoroutine(BeginPotElementary(false, false));
-        };
-        view = flow.PresentPotElementary(parent => PotElementaryDialog.OpenReward(parent,
-            () => StartCoroutine(ClaimPotElementary(bill, owner, view)), flow.ClosePotElementary, continuePlaying));
+            onDismiss?.Invoke();
+        });
     }
 
-    IEnumerator ClaimPotElementary(string bill, string owner, PotElementaryDialog view) {
+    IEnumerator ClaimPotElementary(string bill, string owner, Match3DRewardPopup view) {
         if (!view || !IsPotElementaryOwner(owner)) yield break;
-        view.SetPaymentState(true, "正在确认微信到账…");
+        view.SetPotElementaryBusy(true, "正在确认微信到账…");
         Reply reply = null;
         string body = JsonUtility.ToJson(new PotElementaryBody {bill=bill});
         for (int attempt = 0; attempt < 3; ++attempt) {
@@ -122,7 +158,7 @@ public sealed partial class Match3DRewards {
         var flow = Match3DFlow.Instance;
         if (!flow) yield break;
         if (reply.ok && reply.paymentState == "SUCCESS") {
-            view.SetPaymentState(true, "0.1 元红包已到账");
+            view.SetPotElementaryBusy(true, "0.1 元红包已到账");
             yield return new WaitForSecondsRealtime(1);
             yield return Request("elementary-status", "{}", value => reply = value);
             if (!view || !view.gameObject.activeInHierarchy || !IsPotElementaryOwner(owner)) yield break;
@@ -134,7 +170,7 @@ public sealed partial class Match3DRewards {
                 flow.Notice("请先完成微信收款授权，再从小学局入口领取");
         } else {
             bool review = reply.paymentState == "MANUAL_REVIEW" || reply.paymentState == "FAIL" || reply.paymentState == "CANCELLED";
-            view.SetPaymentState(false, review ? "红包待核对，可联系客服查询" : "暂未确认到账，稍后可查询原单");
+            view.SetPotElementaryBusy(false, review ? "红包待核对，可联系客服查询" : "暂未确认到账，稍后可查询原单");
         }
     }
 
@@ -156,13 +192,13 @@ public sealed partial class Match3DRewards {
 
     IEnumerator OpenPotVolunteerQr(string url, string activityId, string owner, PotElementaryDialog view) {
         var flow = Match3DFlow.Instance;
-        view.SetPaymentState(true, "正在加载二维码…");
+        view.SetBusy(true, "正在加载二维码…");
         using (var request = UnityWebRequestTexture.GetTexture(url)) {
             request.timeout = 10;
             yield return request.SendWebRequest();
             if (!view || !view.gameObject.activeInHierarchy || !IsPotElementaryOwner(owner)) yield break;
             if (request.result != UnityWebRequest.Result.Success) {
-                view.SetPaymentState(false, "二维码加载失败，请稍后重试");
+                view.SetBusy(false, "二维码加载失败，请稍后重试");
                 yield break;
             }
             var texture = DownloadHandlerTexture.GetContent(request);

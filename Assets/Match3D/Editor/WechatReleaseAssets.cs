@@ -18,15 +18,24 @@ public static class WechatReleaseAssets {
         // Keep the editable source art intact; the WeChat main package only needs JPEG.
         EncodeCover(Match3DStartupBuilder.CoverPath,StartupCoverPath);
         EncodeCover(Match3DStartupBuilder.ShortCoverPath,StartupShortCoverPath);
-        // These skins are referenced by prefab GUIDs, never loaded by Resources
-        // paths. Outside Resources, the build can omit standalone textures and
-        // use only their high-quality atlas, at the original sprite resolution.
+        // Keep the player community's dynamically loaded sprites at their Resources paths
+        // when moving the rest of each skin into the release atlases.
+        var communitySprites = new[] {
+            "ProfileSkinPS/image_BlueWhite_cube.png",
+            "PotGlorySkin/pot-close.png",
+        };
         const string releaseUI = "Assets/Match3D/PotReleaseUI";
         if (!AssetDatabase.IsValidFolder(releaseUI)) AssetDatabase.CreateFolder("Assets/Match3D", "PotReleaseUI");
         foreach (var skin in new[]{"MailSkinPS", "ProfileSkinPS", "PotGlorySkin", "SignInSkinPS", "InviteSkinPS"}) {
             string destination = releaseUI + "/" + skin;
             if (AssetDatabase.IsValidFolder(root + skin)) {
                 string error = AssetDatabase.MoveAsset(root + skin, destination);
+                if (!string.IsNullOrEmpty(error)) throw new InvalidOperationException(error);
+            }
+            var retainedSprites = communitySprites.Where(path => Path.GetDirectoryName(path) == skin).ToArray();
+            if (retainedSprites.Length > 0) AssetDatabase.CreateFolder(root.TrimEnd('/'), skin);
+            foreach (var path in retainedSprites) {
+                string error = AssetDatabase.MoveAsset(releaseUI + "/" + path, root + path);
                 if (!string.IsNullOrEmpty(error)) throw new InvalidOperationException(error);
             }
             Atlas("PotWechat" + skin, AssetDatabase.FindAssets("t:Texture2D", new[]{destination})

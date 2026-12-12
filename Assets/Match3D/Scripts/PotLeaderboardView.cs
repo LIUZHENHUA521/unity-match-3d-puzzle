@@ -81,13 +81,21 @@ public sealed class PotLeaderboardView : MonoBehaviour {
 #if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
     [Serializable] sealed class RankProfile : Match3DUserProfileView.WechatData {
         public int requestId;
+        public bool tapped;
     }
     [DllImport("__Internal")] static extern void PotRankProfileRead(string target, int requestId, string owner);
     [DllImport("__Internal")] static extern void PotRankProfileCancel(int requestId);
+    [DllImport("__Internal")] static extern void PotRankProfileBounds(int requestId, float x, float y,
+        float width, float height, float screenWidth, float screenHeight);
     static int nextProfileRequest;
     int profileRequest;
     string profileOwner;
-    bool profileSaved;
+    bool profileSaved, profileSaving;
+    Image profileSync;
+    Text profileSyncLabel;
+    readonly Vector3[] profileCorners = new Vector3[4];
+    Rect profileBounds;
+    Vector2Int profileScreen;
 #endif
 
     public static PotLeaderboardView Open(Transform parent, string endpoint) {
@@ -133,6 +141,12 @@ public sealed class PotLeaderboardView : MonoBehaviour {
         stamp.alignment = TextAnchor.MiddleLeft;
         message = Caption(design, "", 18, 229 + HeaderOffset, 684, 65, 26, Color.white);
         retry = Control(design, "重试", 270, 303 + HeaderOffset, 180, 56, 25, Fetch);
+#if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
+        profileSync = Surface(design, "Sync ranking profile", 492, 109 + HeaderOffset, 212, 42, Blue);
+        profileSyncLabel = Caption(profileSync.transform, "同步头像昵称", 0, 0, 212, 42, 21, Color.white);
+        profileSyncLabel.raycastTarget = false;
+        profileSync.gameObject.SetActive(false);
+#endif
         BuildRewardStrip();
         ApplySelection();
     }
@@ -387,7 +401,9 @@ public sealed class PotLeaderboardView : MonoBehaviour {
         PotRankProfileCancel(profileRequest);
         profileRequest = 0;
         profileOwner = null;
-        profileSaved = false;
+        profileSaved = profileSaving = false;
+        profileBounds = UnityEngine.Rect.zero;
+        SetProfileSync(null);
 #endif
     }
 
@@ -401,6 +417,29 @@ public sealed class PotLeaderboardView : MonoBehaviour {
         PotRankProfileRead(gameObject.name, profileRequest, player);
     }
 
+    void SetProfileSync(string label) {
+        profileSync.gameObject.SetActive(label != null);
+        if (label != null) profileSyncLabel.text = label;
+    }
+
+    void LateUpdate() {
+        var bounds = UnityEngine.Rect.zero;
+        var size = new Vector2Int(Screen.width, Screen.height);
+        var mask = safe.GetComponent<RectMask2D>();
+        if (profileSync.gameObject.activeInHierarchy && !profileSaving && !details && (!mask || !mask.enabled)) {
+            var canvas = profileSync.canvas;
+            var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            profileSync.rectTransform.GetWorldCorners(profileCorners);
+            var bottomLeft = RectTransformUtility.WorldToScreenPoint(camera, profileCorners[0]);
+            var topRight = RectTransformUtility.WorldToScreenPoint(camera, profileCorners[2]);
+            bounds = UnityEngine.Rect.MinMaxRect(bottomLeft.x, size.y - topRight.y, topRight.x, size.y - bottomLeft.y);
+        }
+        if (bounds == profileBounds && size == profileScreen) return;
+        profileBounds = bounds;
+        profileScreen = size;
+        PotRankProfileBounds(profileRequest, bounds.x, bounds.y, bounds.width, bounds.height, size.x, size.y);
+    }
+
     [UnityEngine.Scripting.Preserve]
     public void OnPotRankProfile(string json) {
         RankProfile profile;
@@ -408,16 +447,38 @@ public sealed class PotLeaderboardView : MonoBehaviour {
         catch (ArgumentException) { return; }
         var account = Match3DInvitations.Instance;
         var replay = PotReplayService.Instance;
-        if (!isActiveAndEnabled || profile == null || profile.requestId != profileRequest ||
-            !account || !account.Ready || account.PlayerId != profileOwner || !replay ||
-            string.IsNullOrWhiteSpace(profile.nickName) || !Match3DUserProfileView.AllowedAvatar(profile.avatarUrl)) return;
+        if (!isActiveAndEnabled || profile == null || profile.requestId != profileRequest || profileSaving ||
+            !account || !account.Ready || account.PlayerId != profileOwner) return;
+        if (profile.tapped) Match3DFlow.Instance.HomeClick();
+        if (profile.state == "unavailable") {
+            SetProfileSync(null);
+            return;
+        }
+        string nickname = profile.nickName?.Trim();
+        if (profile.state != "ready" || string.IsNullOrEmpty(nickname) ||
+            !Match3DUserProfileView.AllowedAvatar(profile.avatarUrl)) {
+            // The native button is destroyed after a successful callback, even if the returned data is incomplete.
+            if (profile.state == "ready") profileBounds = UnityEngine.Rect.zero;
+            SetProfileSync("同步头像昵称");
+            return;
+        }
+        if (!replay) {
+            profileBounds = UnityEngine.Rect.zero;
+            SetProfileSync("重试资料同步");
+            return;
+        }
 
         int requestedProfile = profileRequest;
-        string nickname = profile.nickName.Trim();
         if (nickname.Length > 64) nickname = nickname.Substring(0, char.IsHighSurrogate(nickname[63]) ? 63 : 64);
+        profileSaving = true;
+        profileBounds = UnityEngine.Rect.zero;
+        if (profile.tapped) SetProfileSync("同步中…");
         replay.SyncPublicProfile(profileOwner, nickname, profile.avatarUrl, saved => {
-            if (this && isActiveAndEnabled && requestedProfile == profileRequest &&
-                account && account.Ready && account.PlayerId == profileOwner) profileSaved = saved;
+            if (!this || !isActiveAndEnabled || requestedProfile != profileRequest ||
+                !account || !account.Ready || account.PlayerId != profileOwner) return;
+            profileSaving = false;
+            profileSaved = saved;
+            SetProfileSync(saved ? null : "重试资料同步");
         });
     }
 #endif

@@ -20,35 +20,68 @@ test('ranking reads already-authorized nickname and avatar independently of the 
  library.PotRankProfileRead('rank',1,'account');
  assert.equal(privacy,1);
  assert.equal(ctx.GooseProfile.target,'settings');
- assert.deepEqual(events.at(-1),{target:'rank',method:'OnPotRankProfile',requestId:1,nickName:'玩家',avatarUrl});
+ assert.deepEqual(events.at(-1),{target:'rank',method:'OnPotRankProfile',requestId:1,state:'ready',tapped:false,nickName:'玩家',avatarUrl});
 });
 
-test('ranking remembers declined permission and discards authorization returned after leaving',()=>{
- let authorized=false;
- const prompts=[],storage=new Map();
- const wx={
-  getSetting:o=>o.success({authSetting:{'scope.userInfo':authorized}}),
-  getUserInfo:o=>o.success({userInfo:{nickName:'新玩家',avatarUrl:'https://thirdwx.qlogo.cn/new'}}),
-  getUserProfile:o=>prompts.push(o),
-  getStorageSync:key=>storage.get(key),
-  setStorageSync:(key,value)=>storage.set(key,value),
-  removeStorageSync:key=>storage.delete(key)
- };
- const first=setup(wx);
- first.ctx.PotRankProfile=first.library.$PotRankProfile;
- first.library.PotRankProfileRead('rank',1,'first');
- first.library.PotRankProfileCancel(1);
- prompts[0].success({userInfo:{nickName:'迟到的回调'}});
- assert.equal(first.events.length,0);
- first.library.PotRankProfileRead('rank',2,'second');
- prompts[1].fail({errMsg:'getUserProfile:fail auth deny'});
- assert.equal(first.events.at(-1).avatarUrl,'');
- const reopened=setup(wx);
- reopened.ctx.PotRankProfile=reopened.library.$PotRankProfile;
- reopened.library.PotRankProfileRead('rank',3,'second');
- assert.equal(prompts.length,2);
- authorized=true;
- reopened.library.PotRankProfileRead('rank',4,'second');
- assert.equal(reopened.events.at(-1).nickName,'新玩家');
- assert.equal(storage.size,0);
+test('ranking offers native consent without blocking load and allows retry after denial',()=>{
+ let tap, button, created=0;
+ const {events,library,ctx}=setup({
+  getSetting:o=>o.success({authSetting:{}}),
+  getUserProfile:()=>assert.fail('legacy automatic prompt should not run'),
+  getWindowInfo:()=>({windowWidth:360,windowHeight:640}),
+  createUserInfoButton:o=>{
+   assert.equal(o.withCredentials,false);
+   created++;
+   button={style:o.style,onTap:cb=>tap=cb,destroy(){this.destroyed=true;}};
+   return button;
+  }
+ });
+ ctx.PotRankProfile=library.$PotRankProfile;
+ library.PotRankProfileRead('rank',1,'account');
+ assert.equal(events.at(-1).state,'authorize');
+ assert.equal(events.at(-1).tapped,false);
+ assert.equal(created,0);
+ library.PotRankProfileBounds(1,500,200,200,44,720,1280);
+ assert.equal(created,1);
+ assert.equal(button.style.left,250);
+ assert.equal(button.style.top,100);
+ assert.equal(button.style.width,100);
+ tap({errMsg:'getUserInfo:fail auth deny'});
+ assert.equal(events.at(-1).state,'authorize');
+ assert.equal(events.at(-1).tapped,true);
+ assert.equal(button.destroyed,undefined);
+ const userInfo={nickName:'新玩家',avatarUrl:'https://thirdwx.qlogo.cn/new'};
+ tap({errMsg:'getUserInfo:ok',userInfo});
+ assert.equal(button.destroyed,true);
+ assert.deepEqual(events.at(-1),{target:'rank',method:'OnPotRankProfile',requestId:1,state:'ready',tapped:true,...userInfo});
+});
+
+test('ranking discards late reads and taps when hidden or after switching accounts',()=>{
+ const settings=[],buttons=[];
+ const {events,library,ctx}=setup({
+  getSetting:o=>settings.push(o),
+  getWindowInfo:()=>({windowWidth:360,windowHeight:640}),
+  createUserInfoButton:o=>{
+   const button={style:o.style,onTap(cb){this.tap=cb;},destroy(){this.destroyed=true;}};
+   buttons.push(button);
+   return button;
+  }
+ });
+ ctx.PotRankProfile=library.$PotRankProfile;
+ library.PotRankProfileRead('rank',1,'first');
+ library.PotRankProfileCancel(1);
+ library.PotRankProfileRead('rank',2,'second');
+ settings[0].success({authSetting:{}});
+ assert.equal(events.length,0);
+ settings[1].success({authSetting:{}});
+ library.PotRankProfileBounds(2,500,200,200,44,720,1280);
+ library.PotRankProfileBounds(2,0,0,0,0,720,1280);
+ assert.equal(buttons[0].destroyed,true);
+ buttons[0].tap({userInfo:{nickName:'被遮挡的按钮'}});
+ assert.equal(events.length,1);
+ library.PotRankProfileBounds(2,500,200,200,44,720,1280);
+ library.PotRankProfileCancel(2);
+ assert.equal(buttons[1].destroyed,true);
+ buttons[1].tap({userInfo:{nickName:'来自旧账号'}});
+ assert.equal(events.length,1);
 });
