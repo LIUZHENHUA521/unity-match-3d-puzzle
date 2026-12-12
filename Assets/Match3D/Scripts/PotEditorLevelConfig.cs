@@ -67,7 +67,7 @@ public partial class Match3DFlow {
     public static int PotEditorSource => UnityEditor.EditorPrefs.GetInt(PotEditorSourcePreference,2);
     public void BeginPotEditorConfig(int theme,string tier,string modelTheme,LevelLayoutConfig.Profile profile){
         BeginLocal(theme,tier,true,profile,modelTheme);
-        ShowTips("编辑器玩家 · 道具免费 · 不发放红包");
+        ShowTips("编辑器玩家 · 道具免费 · 不发放奖学金");
     }
 }
 #endif

@@ -42,7 +42,7 @@ public partial class Match3DFlow {
     public static bool PotUseEditorConfiguration=>UnityEditor.EditorPrefs.GetBool(PotEditorConfigurationPreference,false);
     public void BeginPotEditorBeta(int theme,Match3DDailyLevel level){
         LocalPreview=true;BeginDailyPractice(theme,level,randomizeOpening:true);unlimitedMagnetRun=true;
-        ShowTips("编辑器内测关卡 · 道具免费 · 不发放红包");
+        ShowTips("编辑器内测关卡 · 道具免费 · 不发放奖学金");
     }
 }
 #endif

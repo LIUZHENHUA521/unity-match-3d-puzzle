@@ -64,7 +64,7 @@ public sealed partial class Match3DRewards : MonoBehaviour {
             if(PotHomeReplayState.WonToday(tier)){flow.Notice("今日已毕业，可回首页查看回放");yield break;}
             string date=Match3DFlow.Today;
             string owner=PotMasterReplayAccess.Account();
-            if(!practice)flow.Notice("正在确认红包挑战资格…");
+            if(!practice)flow.Notice("正在确认奖学金挑战资格…");
             Reply result=null;
             var body=new StartBody{requestId=Guid.NewGuid().ToString("N"),tier=tier,themeId=themeId,practice=practice,offerPractice=!practice};
             yield return Request("runs",JsonUtility.ToJson(body),r=>result=r);
@@ -99,6 +99,7 @@ public sealed partial class Match3DRewards : MonoBehaviour {
             yield return req.SendWebRequest();Reply result=null;
             try{result=JsonUtility.FromJson<Reply>(req.downloadHandler.text);}catch{}
             if(req.responseCode==401)account.RefreshRecordLogin();
+            if(result!=null)result.error=Match3DRewardItem.DisplayText(result.error);
             completed(result??new Reply{error="网络暂不可用，请重试"});
         }
     }

@@ -21,9 +21,9 @@ public static class Match3DInviteBuilder {
    Picture("邀请得道具",content,new Rect(218,341,290,67));
    BuildRewards(content);
    Label("奖励说明",content,new Vector2(2,-48),new Vector2(540,50),"每邀请 1 位新人，四种道具各得 1 个",28);
-   var fragments=Label("FragmentReward",content,new Vector2(26,-118),new Vector2(380,58),"额外获得 10 个红包碎片",34);
+   var fragments=Label("FragmentReward",content,new Vector2(26,-118),new Vector2(432,58),"额外获得 10 个奖学金碎片",34);
    fragments.color=new Color32(210,48,66,255);
-   RewardPicture("红包碎片","PotClubRewardsSkin/pot-fragment",content,new Vector2(-184,-118),new Vector2(39,48));
+   RewardPicture("奖学金碎片","PotClubRewardsSkin/pot-fragment",content,new Vector2(-213,-118),new Vector2(39,48));
    var close=Picture("img_exit_x",content,new Rect(581,317,81,81)).gameObject.AddComponent<Button>();
    var invite=Picture("邀请好友",content,new Rect(217,917,291,132)).gameObject.AddComponent<Button>();
    close.GetComponent<Image>().raycastTarget=true;invite.GetComponent<Image>().raycastTarget=true;close.targetGraphic=close.GetComponent<Image>();invite.targetGraphic=invite.GetComponent<Image>();

@@ -87,7 +87,7 @@ public static class PotCertificateBuilder {
         var button=UnityEngine.Object.Instantiate(rewardButton.gameObject,v.actions,false);button.name="Claim";
         ((RectTransform)button.transform).anchoredPosition=new Vector2(0,-15);
         v.claim=button.GetComponent<Button>();v.buttonLabel=button.GetComponentInChildren<Text>();
-        v.buttonLabel.text="领取红包";
+        v.buttonLabel.text="领取奖学金";
         v.stampSound=AssetDatabase.LoadAssetAtPath<AudioClip>(Root+"PotCertificateAudio/pot-stamp.mp3");
         var library=AssetDatabase.LoadAssetAtPath<Match3DTheme>(Root+"ThemeLibrary.asset");
         library.winSound=AssetDatabase.LoadAssetAtPath<AudioClip>(Root+"PotCertificateAudio/pot-victory.mp3");EditorUtility.SetDirty(library);

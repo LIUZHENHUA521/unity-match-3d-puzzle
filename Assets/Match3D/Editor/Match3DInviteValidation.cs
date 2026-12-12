@@ -26,7 +26,7 @@ public static class Match3DInviteValidation {
   var view=root.GetComponent<Match3DUIView>();Assert(view.Get<Button>("Invite")&&view.Get<Button>("Close"),"button bindings");
   var description=root.transform.Find("Content/奖励说明").GetComponent<Text>();
   var fragments=root.transform.Find("Content/FragmentReward").GetComponent<Text>();
-  Assert(description.text.Contains("每邀请 1 位新人")&&fragments.text.Contains("10 个红包碎片"),"fragment reward per new player");
+  Assert(description.text.Contains("每邀请 1 位新人")&&fragments.text.Contains("10 个奖学金碎片"),"fragment reward per new player");
   foreach(int height in new[]{1280,960}){
    var target=new RenderTexture(720,height,24);target.Create();camera.targetTexture=target;
    // The camera canvas adopts the render target dimensions on its first render.

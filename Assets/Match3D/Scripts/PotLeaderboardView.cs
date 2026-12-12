@@ -229,13 +229,13 @@ public sealed class PotLeaderboardView : MonoBehaviour {
     void SetRewardSummary(Reply reply) {
         var rewards = reply?.fragmentRewards;
         if (rewards?.active != true || rewards.tiers == null || rewards.tiers.Length == 0) {
-            rewardSummary.text = "红包碎片奖励";
+            rewardSummary.text = "奖学金碎片奖励";
             return;
         }
         int lastRank = rewards.tiers[rewards.tiers.Length - 1].throughRank;
         rewardSummary.text = rewards.eligibleFrom > reply.startAt
-            ? $"本期红包碎片单独排名，前 {lastRank} 名有奖"
-            : $"{(annual ? "年榜" : "月榜")}前 {lastRank} 名可获红包碎片";
+            ? $"本期奖学金碎片单独排名，前 {lastRank} 名有奖"
+            : $"{(annual ? "年榜" : "月榜")}前 {lastRank} 名可获奖学金碎片";
     }
 
     Image SkinArt(Transform parent, string name, string sprite, float x, float y, float w, float h) {
@@ -941,7 +941,7 @@ public sealed class PotLeaderboardView : MonoBehaviour {
         rewardSheet = Rect(rewardDialog.body.transform.parent, "Reward tiers", 0, 0, width, 0);
         float y = 0;
         Caption(rewardSheet, RewardBoardTitle(), 7, y, 330, 40, 23, Navy).alignment = TextAnchor.MiddleLeft;
-        Caption(rewardSheet, "红包碎片", 332, y, 169, 40, 22, RewardInk).alignment = TextAnchor.MiddleRight;
+        Caption(rewardSheet, "奖学金碎片", 332, y, 169, 40, 22, RewardInk).alignment = TextAnchor.MiddleRight;
         y += 42;
         if (!rewards.active)
             y += RewardNote($"将于北京时间 {RewardTime(rewards.eligibleFrom)} 开放。", y, 45);
@@ -993,7 +993,7 @@ public sealed class PotLeaderboardView : MonoBehaviour {
     void ConfigureRewardDialog(string body, bool retryReward) {
         string action = retryReward ? "重试" : "知道了";
         Action confirm = retryReward ? () => SelectRewardPeriod(rewardAnnual) : CloseRules;
-        rewardDialog.Configure("红包碎片奖励", body, "", action, CloseRules, confirm, headerHeight: 62, minBodyHeight: 420);
+        rewardDialog.Configure("奖学金碎片奖励", body, "", action, CloseRules, confirm, headerHeight: 62, minBodyHeight: 420);
     }
 
     static string RewardTime(long millis) => DateTimeOffset.FromUnixTimeMilliseconds(millis)

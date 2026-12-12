@@ -43,7 +43,7 @@ public sealed class Match3DCustomerService : MonoBehaviour {
         var account=Match3DInvitations.Instance;
         if(instance&&account&&account.Ready&&instance.owner==account.State.inviteCode&&!string.IsNullOrEmpty(instance.url)&&Time.realtimeSinceStartup<instance.refreshAt){GooseCustomerServiceOpen(instance.url);return;}
         if(instance){instance.refreshAt=0;if(!instance.preparing)instance.StartCoroutine(instance.Prepare());}
-        if(Match3DFlow.Instance)Match3DFlow.Instance.ShowHomeFeatureNotice("正在关联红包凭证，请稍后再点联系客服");
+        if(Match3DFlow.Instance)Match3DFlow.Instance.ShowHomeFeatureNotice("正在关联奖学金凭证，请稍后再点联系客服");
 #else
         if (Match3DFlow.Instance) Match3DFlow.Instance.ShowHomeFeatureNotice("请在微信小游戏中联系客服");
 #endif

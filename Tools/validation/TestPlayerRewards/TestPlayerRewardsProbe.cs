@@ -75,7 +75,7 @@ public sealed class TestPlayerRewardsRunner:MonoBehaviour {
   yield return null;rewards.NotifyReceivedVoucher("fixture-voucher",account.State.inviteCode);yield return new WaitForSecondsRealtime(.2f);
   Assert(!Popup,"duplicate voucher does not reopen receipt");
   rewards.NotifyReceivedVoucher("missing-detail",account.State.inviteCode);yield return Wait(()=>Popup);
-  Assert(Popup&&Popup.buttonLabel.text=="联系客服兑换"&&Popup.items.GetComponentInChildren<Match3DRewardItemView>().caption.text=="红包","unavailable details keep contact action without invented amount");
+  Assert(Popup&&Popup.buttonLabel.text=="联系客服兑换"&&Popup.items.GetComponentInChildren<Match3DRewardItemView>().caption.text=="奖学金","unavailable details keep contact action without invented amount");
   Popup.confirm.onClick.Invoke();yield return null;
   flow.ShowReceivedTools(new[]{1,0,0,0});yield return Wait(()=>Popup);
   Assert(Popup&&Popup.buttonLabel.text=="领取","ordinary tool receipt retains claim label");Popup.confirm.onClick.Invoke();yield return null;

@@ -12,6 +12,9 @@ public sealed class Match3DRewardItem {
     public bool IsPotFragment => ToolIndex == PotFragmentIndex;
     Match3DRewardItem(int tool, string caption) { ToolIndex = tool; Caption = caption; }
 
+    // Older servers and system mail may still use the previous display name.
+    public static string DisplayText(string text) => text?.Replace("红包", "奖学金");
+
     public static Match3DRewardItem Tool(int index, int count) {
         if (index < 0 || index >= BoardTools.ToolCount) throw new ArgumentOutOfRangeException(nameof(index));
         if (count <= 0) throw new ArgumentOutOfRangeException(nameof(count));
@@ -19,11 +22,11 @@ public sealed class Match3DRewardItem {
     }
     public static Match3DRewardItem RedPacket(decimal? yuan) {
         if (yuan.HasValue && yuan.Value <= 0) throw new ArgumentOutOfRangeException(nameof(yuan));
-        return new Match3DRewardItem(RedPacketIndex, yuan.HasValue ? yuan.Value.ToString("0.##", CultureInfo.InvariantCulture) + "元" : "红包");
+        return new Match3DRewardItem(RedPacketIndex, yuan.HasValue ? yuan.Value.ToString("0.##", CultureInfo.InvariantCulture) + "元" : "奖学金");
     }
     public static Match3DRewardItem PotFragment(int count) {
         if (count <= 0) throw new ArgumentOutOfRangeException(nameof(count));
-        return new Match3DRewardItem(PotFragmentIndex, "红包碎片 ×" + count.ToString(CultureInfo.InvariantCulture));
+        return new Match3DRewardItem(PotFragmentIndex, "奖学金碎片 ×" + count.ToString(CultureInfo.InvariantCulture));
     }
     public static Match3DRewardItem[] FromTools(int[] quantities) {
         var result = new List<Match3DRewardItem>();

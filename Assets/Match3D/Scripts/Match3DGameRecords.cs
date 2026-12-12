@@ -134,14 +134,14 @@ public sealed class Match3DGameRecords : MonoBehaviour {
     }
     public static string RewardErrorMessage(string error){
         switch(error){
-            case "daily_quota_exhausted":return "通关已记录，今日红包名额已领完，本局未获得红包";
-            case "hourly_quota_exhausted":return "通关已记录，当前时段红包名额已领完，本局未获得红包";
-            case "daily_quota_claimed":return "通关已记录，今日已领取过该档位红包";
-            case "rewards_closed":return "通关已记录，红包挑战已关闭，本局未获得红包";
+            case "daily_quota_exhausted":return "通关已记录，今日奖学金名额已领完，本局未获得奖学金";
+            case "hourly_quota_exhausted":return "通关已记录，当前时段奖学金名额已领完，本局未获得奖学金";
+            case "daily_quota_claimed":return "通关已记录，今日已领取过该档位奖学金";
+            case "rewards_closed":return "通关已记录，奖学金挑战已关闭，本局未获得奖学金";
             case "qualification_expired":return "本局资格已过期，未通过验证";
             case "settlement_rejected":return "本局未通过验证，请返回首页或联系客服";
             case "test_tools_not_allowed":return "通关已记录，本局未开通测试道具权限，请重新开始挑战";
-            default:return "本局未通过验证："+error;
+            default:return "本局未通过验证："+Match3DRewardItem.DisplayText(error);
         }
     }
     void Save(){PlayerPrefs.SetString(QueueKey,JsonUtility.ToJson(queue));PlayerPrefs.Save();}

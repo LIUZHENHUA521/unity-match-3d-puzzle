@@ -75,7 +75,7 @@ public sealed partial class Match3DInvitations : MonoBehaviour {
         PollSignIn();
     }
     public int Inventory(int type)=>Ready&&State.inventory!=null&&type>=0&&type<State.inventory.Length?State.inventory[type]:0;
-    void SetStatus(string value){Status=value;Changed?.Invoke();}
+    void SetStatus(string value){Status=Match3DRewardItem.DisplayText(value);Changed?.Invoke();}
     public void Refresh(){if(Busy||logging)return;
         communityRefreshPending=false;
 #if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW

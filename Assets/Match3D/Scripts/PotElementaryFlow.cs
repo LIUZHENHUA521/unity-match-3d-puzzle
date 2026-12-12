@@ -17,21 +17,21 @@ public partial class Match3DFlow {
         BlocksGameplay = true;
         var dialog = OpenModal("CommonDialog").GetComponent<Match3DCommonDialog>();
         dialog.body.alignment = TextAnchor.UpperCenter;
-        dialog.Configure("小学局红包挑战",
-            "0.1 元红包每小时分批放出。\n先通关先得，开局不保留名额。\n名额领完后，通关只得奖状。",
+        dialog.Configure("小学局奖学金挑战",
+            "0.1 元奖学金每小时分批放出。\n先通关先得，开局不保留名额。\n名额领完后，通关只得奖状。",
             "返回", "开始挑战", ClosePotElementary, () => play(dialog), minBodyHeight: 144);
     }
 
     internal void OfferPotPractice(string tier, string code, Action<Match3DCommonDialog> play) {
         string school = tier == "elementary" ? "小学" : tier == "elite" ? "清北" : "本科";
-        string reason = code == "hourly_quota_exhausted" ? "当前时段红包名额已满。" :
+        string reason = code == "hourly_quota_exhausted" ? "当前时段奖学金名额已满。" :
             code == "test_tools" ? "测试道具账号体验练习局。" :
-            code == "practice_only" ? "今天只开放练习局。" : "今天的红包名额已满。";
+            code == "practice_only" ? "今天只开放练习局。" : "今天的奖学金名额已满。";
         if (tips) tips.Hide();
         BlocksGameplay = true;
         var dialog = OpenModal("CommonDialog").GetComponent<Match3DCommonDialog>();
         dialog.body.alignment = TextAnchor.UpperCenter;
-        string rule = tier == "elementary" ? "练习局通关没有红包。" : "练习通关也算今日毕业，没有红包。";
+        string rule = tier == "elementary" ? "练习局通关没有奖学金。" : "练习通关也算今日毕业，没有奖学金。";
         dialog.Configure(school + "练习局", reason + "\n" + rule, "返回", "开始练习",
             ClosePotElementary, () => play(dialog), minBodyHeight: 96);
     }
@@ -188,7 +188,7 @@ public sealed partial class Match3DRewards {
         var flow = Match3DFlow.Instance;
         if (!flow) yield break;
         if (reply.ok && reply.paymentState == "SUCCESS") {
-            view.SetPotElementaryBusy(true, "0.1 元红包已到账");
+            view.SetPotElementaryBusy(true, "0.1 元奖学金已到账");
             yield return new WaitForSecondsRealtime(1);
             yield return Request("elementary-status", "{}", value => reply = value);
             if (!view || !view.gameObject.activeInHierarchy || !IsPotElementaryOwner(owner)) yield break;
@@ -200,7 +200,7 @@ public sealed partial class Match3DRewards {
                 flow.Notice("请先完成微信收款授权，再从小学局入口领取");
         } else {
             bool review = reply.paymentState == "MANUAL_REVIEW" || reply.paymentState == "FAIL" || reply.paymentState == "CANCELLED";
-            view.SetPotElementaryBusy(false, review ? "红包待核对，可联系客服查询" : "暂未确认到账，稍后可查询原单");
+            view.SetPotElementaryBusy(false, review ? "奖学金待核对，可联系客服查询" : "暂未确认到账，稍后可查询原单");
         }
     }
 

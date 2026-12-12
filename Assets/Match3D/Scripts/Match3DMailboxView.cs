@@ -9,8 +9,8 @@ public sealed class Match3DMailboxView : MonoBehaviour {
  void Render(){
   if(!service)return;for(int i=list.childCount-1;i>=0;i--)if(list.GetChild(i).gameObject!=rowTemplate){list.GetChild(i).gameObject.SetActive(false);Destroy(list.GetChild(i).gameObject);}
   foreach(var mail in service.Mails){var row=Instantiate(rowTemplate,list,false);row.SetActive(true);var ui=row.GetComponent<Match3DUIView>();row.GetComponent<Image>().sprite=mail.read?read:unread;
-   ui.Text("Title",mail.title+(mail.read?"（已读）":"（未读）"));ui.Text("Date",DateTimeOffset.FromUnixTimeMilliseconds(mail.sentAt).ToOffset(TimeSpan.FromHours(8)).ToString("MM-dd HH:mm"));
-   ui.Text("Summary",mail.claimed?"道具已领取。":mail.expired?"邮件已过期":mail.HasRewards?"您收到了一份道具奖励，点击查看。":mail.body.Replace("\n"," "));
+   ui.Text("Title",Match3DRewardItem.DisplayText(mail.title)+(mail.read?"（已读）":"（未读）"));ui.Text("Date",DateTimeOffset.FromUnixTimeMilliseconds(mail.sentAt).ToOffset(TimeSpan.FromHours(8)).ToString("MM-dd HH:mm"));
+   ui.Text("Summary",mail.claimed?"道具已领取。":mail.expired?"邮件已过期":mail.HasRewards?"您收到了一份道具奖励，点击查看。":Match3DRewardItem.DisplayText(mail.body).Replace("\n"," "));
    ui.Bind("Open",()=>Open(mail));
   }
   more.gameObject.SetActive(service.MailNextCursor>=0);UpdateStatus();
@@ -19,8 +19,8 @@ public sealed class Match3DMailboxView : MonoBehaviour {
   if(service.Busy||dialog)return;
   var ui=Match3DUIView.Load("CommonDialog",transform);dialog=ui.GetComponent<Match3DCommonDialog>();
   bool canClaim=mail.HasRewards&&!mail.claimed&&!mail.expired;
-  string content=mail.body+(mail.HasRewards?"\n\n附件：\n"+mail.RewardText:"");
-  dialog.Configure(canClaim?"道具领取":mail.title,content,"返回邮件",canClaim?"确认领取":mail.claimed?"已领取":mail.expired?"已过期":"确定",CloseDetail,()=>{
+  string content=Match3DRewardItem.DisplayText(mail.body)+(mail.HasRewards?"\n\n附件：\n"+mail.RewardText:"");
+  dialog.Configure(canClaim?"道具领取":Match3DRewardItem.DisplayText(mail.title),content,"返回邮件",canClaim?"确认领取":mail.claimed?"已领取":mail.expired?"已过期":"确定",CloseDetail,()=>{
    if(!canClaim){CloseDetail();return;}if(service.Busy)return;
    dialog.SetBusy(true);service.ClaimMail(mail.id,ok=>{if(!this||!dialog)return;dialog.SetBusy(false);if(ok){CloseDetail();}else{dialog.status.text=service.Status;dialog.right.interactable=service.Ready;}});
   });

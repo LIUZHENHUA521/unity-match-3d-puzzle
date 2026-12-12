@@ -217,7 +217,7 @@ public partial class Match3DFlow : MonoBehaviour {
         foreach(Transform t in page){t.gameObject.SetActive(false);Destroy(t.gameObject);}modal=null;timer=null;remaining=null;if(tips)tips.Hide();BlocksGameplay=false;
     }
     void Music(AudioClip clip){
-        music.volume=clip==library.gameMusic ? .85f : .25f;
+        music.volume=clip==library.gameMusic ? 1f : .25f;
         music.mute=!SettingsMusic;
         if(music.clip==clip)return;
         music.clip=clip;
@@ -294,7 +294,7 @@ public partial class Match3DFlow : MonoBehaviour {
     public void BeginReward(int theme,string tier){
 #if UNITY_EDITOR
         if(PotEditorSource==2){var config=GetComponent<PotEditorLevelConfig>()??gameObject.AddComponent<PotEditorLevelConfig>();config.Begin(endpoint,theme,tier);return;}
-        if(PotEditorSource==1){BeginLocal(theme,tier,true);ShowTips("编辑器配置 · 道具免费 · 不发放红包");return;}
+        if(PotEditorSource==1){BeginLocal(theme,tier,true);ShowTips("编辑器配置 · 道具免费 · 不发放奖学金");return;}
         var preview=GetComponent<PotEditorBetaLevels>()??gameObject.AddComponent<PotEditorBetaLevels>();
         preview.Begin(endpoint,theme,tier);
 #else

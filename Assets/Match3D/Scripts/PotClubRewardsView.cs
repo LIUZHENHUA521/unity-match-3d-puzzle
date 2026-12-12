@@ -20,7 +20,7 @@ public sealed class PotClubRewardsView : MonoBehaviour {
 
     RectTransform panel, actions, join;
     Text notice;
-    Image joinStatus, earned, hint, claimLabel, fill;
+    Image joinStatus, earned, claimLabel, fill;
     readonly Image[] dailyStatuses = new Image[DailyAmounts.Length];
     Button dismiss, go, claim;
     Match3DCommonDialog help;
@@ -79,7 +79,6 @@ public sealed class PotClubRewardsView : MonoBehaviour {
         joinStatus = Copy(join, "pending", 516, 57, 1);
 
         actions = Rect(daily, "Actions", 0, 471, DailyWidth, 0);
-        hint = Copy(actions, "hint", DailyWidth / 2, 19, .5f);
         notice = PotMasterReplayView.Label(actions, "Notice", "", 0, -4, DailyWidth, 46, 26);
         notice.color = Ink;
         notice.alignByGeometry = true;
@@ -213,7 +212,7 @@ public sealed class PotClubRewardsView : MonoBehaviour {
         refreshAt = Time.realtimeSinceStartup + Mathf.Clamp((reply.nextRefreshAt - reply.serverNow) / 1000f, 1, 86400);
         string resultMessage = null;
         if (operation == "club")
-            resultMessage = reply.clubGranted > 0 ? $"获得 {reply.clubGranted} 个红包碎片" : "暂无可领取的新奖励";
+            resultMessage = reply.clubGranted > 0 ? $"获得 {reply.clubGranted} 个奖学金碎片" : "暂无可领取的新奖励";
         Finish(resultMessage);
         if (operation == "club" && Match3DFlow.Instance)
             Match3DFlow.Instance.ShowPotFragmentReceipt(reply.clubGranted, requestedOwner);
@@ -251,8 +250,7 @@ public sealed class PotClubRewardsView : MonoBehaviour {
         claim.interactable = !busy && !done;
         go.interactable = !busy;
         SetCopy(claimLabel, busy ? "busy" : done ? "done" : "claim");
-        hint.enabled = message == null;
-        notice.text = message ?? "";
+        notice.text = message ?? "在游戏圈完成任务后，回来领取奖学金碎片";
     }
 
     int ProgressAt(int index) => wallet?.clubProgress != null && index < wallet.clubProgress.Length ? wallet.clubProgress[index] : -1;

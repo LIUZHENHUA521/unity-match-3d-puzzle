@@ -74,7 +74,7 @@ public static class PotHomeReplayValidation {
         Mode("elementary-bill");Home().Get<Button>("Pot Elementary").onClick.Invoke();
         yield return Wait(()=>Object.FindObjectOfType<Match3DRewardPopup>(),"graduated elementary still offers an unclaimed packet");
         var rewardDialog=Object.FindObjectOfType<Match3DRewardPopup>();
-        Check(rewardDialog.buttonLabel.text=="领取红包" &&
+        Check(rewardDialog.buttonLabel.text=="领取奖学金" &&
             rewardDialog.items.GetComponentsInChildren<Match3DRewardItemView>().Single().caption.text=="0.1元" &&
             rewardDialog.GetComponentsInChildren<Button>().Count(b=>b.gameObject!=rewardDialog.gameObject)==1 &&
             !rewardDialog.potScreenshotHint.gameObject.activeSelf,"elementary packet uses the reward artwork with just one visible action");
@@ -87,6 +87,7 @@ public static class PotHomeReplayValidation {
         typeof(Match3DFlow).GetField("potCertificate",Private).SetValue(flow,certificate);
         typeof(Match3DFlow).GetField("potCertificatePreview",Private).SetValue(flow,true);
         certificate.Configure(new PotCertificateData{rewardTier="elementary",dateKey=Match3DFlow.Today},()=>{});
+        Check(certificate.buttonLabel.text=="领取奖学金","certificate uses the same scholarship action as the reward popup");
         certificate.Skip();
         var voucherPopup=Match3DUIView.Load("RewardReceived",certificate.transform).GetComponent<Match3DRewardPopup>();
         voucherPopup.Configure(new[]{Match3DRewardItem.RedPacket(2)});

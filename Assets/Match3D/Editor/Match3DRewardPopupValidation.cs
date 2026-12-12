@@ -145,7 +145,7 @@ public static class Match3DRewardPopupValidation {
         Assert(!Popup, "duplicate voucher acknowledgement suppressed");
         rewards.NotifyReceivedVoucher("fixture-missing-detail", account.State.inviteCode);
         yield return WaitFor(() => Popup); yield return Settled();
-        Assert(Popup && Popup.items.GetComponentInChildren<Match3DRewardItemView>().caption.text == "红包" && !Popup.timestamp.gameObject.activeSelf, "confirmed voucher with unavailable details never fabricates amount or time");
+        Assert(Popup && Popup.items.GetComponentInChildren<Match3DRewardItemView>().caption.text == "奖学金" && !Popup.timestamp.gameObject.activeSelf, "confirmed voucher with unavailable details never fabricates amount or time");
         Popup.confirm.onClick.Invoke(); yield return null;
     }
     static void Capture(string name, int width, int height) {

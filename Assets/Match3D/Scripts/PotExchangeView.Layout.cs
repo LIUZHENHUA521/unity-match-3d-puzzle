@@ -69,8 +69,11 @@ public sealed partial class PotExchangeView {
         tasks = Rect("Tasks", panels, 0, 0, Width, 646).gameObject;
         Art(tasks.transform, "Card", 20, 240);
         Art(tasks.transform, "BigPacket", 40, 290);
-        Label(tasks.transform, "10 元红包", 112, 284, 335, 49, 38, Pink);
+        Label(tasks.transform, "10 元奖学金", 112, 284, 335, 49, 38, Pink);
         balance = Label(tasks.transform, "", 112, 332, 340, 43, 28, Blue);
+        balance.resizeTextForBestFit = true;
+        balance.resizeTextMinSize = 18;
+        balance.resizeTextMaxSize = 28;
         Art(tasks.transform, "Track", 40, 380);
         fill = Art(tasks.transform, "Fill", 42, 382);
         (redeem, redeemSkin) = ArtButton(tasks.transform, "Redeem", 456, 294, "", 28, ConfirmExchange);
@@ -152,7 +155,7 @@ public sealed partial class PotExchangeView {
     void Render() {
         tasks.SetActive(!details);
         ledger.SetActive(details);
-        balance.text = wallet == null ? "红包碎片  — / 1000" : $"红包碎片  {wallet.balance}/{Cost}";
+        balance.text = wallet == null ? "奖学金碎片  — / 1000" : $"奖学金碎片  {wallet.balance}/{Cost}";
         fill.enabled = wallet != null && wallet.balance > 0;
         if (fill.enabled) fill.rectTransform.sizeDelta = new Vector2(402 * Mathf.Clamp01(wallet.balance / (float)Cost), 12);
         bool affordable = wallet != null && wallet.balance >= Cost;
@@ -236,12 +239,12 @@ public sealed partial class PotExchangeView {
         row.Index = index;
         row.Rect.anchoredPosition = new Vector2(20, -index * RowHeight);
         row.Title.text = entry.kind switch {
-            "login" => "每日登录", "refund" => "兑换退回", "redeem" => "兑换 10 元红包",
+            "login" => "每日登录", "refund" => "兑换退回", "redeem" => "兑换 10 元奖学金",
             "elementary" => "首次挑战小学局", "bachelor" => "首次挑战本科局", "elite" => "首次挑战清北局",
             "clubJoin" => "首次加入游戏圈", "clubLike" => "游戏圈点赞", "clubComment" => "游戏圈评论", "clubPost" => "游戏圈发帖",
             "recommend" => "推荐游戏", "invite" => "邀请新玩家", "community" => "玩家社区入群礼",
             "ranking" => "排行榜奖励", "replayWatch" => "观看通关回放", "replayAuthor" => "回放被观看",
-            _ => "红包碎片"
+            _ => "奖学金碎片"
         };
         row.Date.text = DateTimeOffset.FromUnixTimeMilliseconds(entry.createdAt).ToOffset(Beijing).ToString("yyyy-MM-dd HH:mm");
         row.Amount.text = entry.delta.ToString("+0;-0;0", System.Globalization.CultureInfo.InvariantCulture);

@@ -390,7 +390,7 @@ public static class PotGloryValidation {
                       HasLabel(ranking, "我 · 模拟玩家"), "editor scholarship month displays medal and personal rank");
                 var buttons = ranking.GetComponentsInChildren<Button>();
                 var rewardsButton = buttons.Single(button => button.name == "七档奖励");
-                Check(HasLabel(ranking, "1,000 片") && HasLabel(ranking, "月榜前 100 名可获红包碎片"),
+                Check(HasLabel(ranking, "1,000 片") && HasLabel(ranking, "月榜前 100 名可获奖学金碎片"),
                     "monthly medal and reward strip show the monthly policy");
                 CheckSound(rewardsButton, true, "fragment rewards button plays the game click");
                 var rewardsDialog = ranking.GetComponentInChildren<Match3DCommonDialog>();
@@ -434,7 +434,7 @@ public static class PotGloryValidation {
                 Check(rules.title.text == "活跃榜规则" && rules.GetComponent<Match3DModalMotion>().Playing,
                     "activity rules use the same entrance animation");
                 CheckSound(rules.close, true, "rules can close with a click during entrance");
-                Check(HasLabel(ranking, "5,000 片") && HasLabel(ranking, "年榜前 100 名可获红包碎片"),
+                Check(HasLabel(ranking, "5,000 片") && HasLabel(ranking, "年榜前 100 名可获奖学金碎片"),
                     "annual medal shows five times the monthly rewards and the strip follows the selected period");
                 Press(rewardsButton);
                 rewardsDialog = ranking.GetComponentInChildren<Match3DCommonDialog>();
@@ -513,7 +513,7 @@ public static class PotGloryValidation {
         var mine = rows.parent.parent.Find("My ranking").GetComponentsInChildren<Text>().Select(label => label.text).ToArray();
         Check(mine.Contains("12") && mine.Contains("¥7.12") && mine.Contains("我 · 玩家 12") &&
             mine.All(label => !label.Contains("片")), "pinned personal card shows rank, name and score");
-        Check(HasLabel(leaderboard, "月榜前 100 名可获红包碎片"), "reward strip announces the top 100");
+        Check(HasLabel(leaderboard, "月榜前 100 名可获奖学金碎片"), "reward strip announces the top 100");
     }
 
     static void RenderRanking(string json, Action<object> setup = null) {
@@ -537,12 +537,12 @@ public static class PotGloryValidation {
         var list = (RectTransform)Get(leaderboard, "viewport");
         var personalLabels = list.parent.Find("My ranking").GetComponentsInChildren<Text>().Select(label => label.text).ToArray();
         Check(personalLabels.Contains("101") && personalLabels.Contains("¥7.12") &&
-            HasLabel(leaderboard, "月榜前 100 名可获红包碎片"), "rank 101 keeps its personal score and the strip shows the reward threshold");
+            HasLabel(leaderboard, "月榜前 100 名可获奖学金碎片"), "rank 101 keeps its personal score and the strip shows the reward threshold");
         RenderRanking(current, SetMidPeriodLaunch);
         var inlineLabels = ((GameObject)Get(leaderboard, "results")).GetComponentsInChildren<Text>();
         Check(inlineLabels.Where(label => label.transform.parent.name == "Medal fragments")
               .Select(label => label.text).SequenceEqual(new[] { "1,000 片", "600 片", "400 片" }) &&
-              HasLabel(leaderboard, "本期红包碎片单独排名，前 100 名有奖") &&
+              HasLabel(leaderboard, "本期奖学金碎片单独排名，前 100 名有奖") &&
               RewardCopy(rewardModal).Contains("本期奖励单独按北京时间"),
             "mid-period launch shows the three medal tiers and explains separate reward scoring");
         RenderRanking(current, reply => {
@@ -561,7 +561,7 @@ public static class PotGloryValidation {
         Check(HasLabel(leaderboard, "暂未上榜") && HasLabel(leaderboard, "本期暂无成绩") &&
               HasRewardTier(rewardModal, 51, "第 51–100 名", "30 片"), "empty ranking keeps the announced rewards accessible");
         RenderRanking(current, reply => reply.GetType().GetField("fragmentRewards").SetValue(reply, null));
-        Check(!HasLabel(leaderboard, "1,000 片") && !HasLabel(leaderboard, "月榜前 100 名可获红包碎片") &&
+        Check(!HasLabel(leaderboard, "1,000 片") && !HasLabel(leaderboard, "月榜前 100 名可获奖学金碎片") &&
               RewardCopy(rewardModal).Contains("本期碎片奖励尚未开放"),
             "older responses without a reward policy still render a score-only leaderboard");
         RenderRanking(current);

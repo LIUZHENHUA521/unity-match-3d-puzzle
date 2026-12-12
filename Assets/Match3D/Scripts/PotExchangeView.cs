@@ -109,7 +109,7 @@ public sealed partial class PotExchangeView : MonoBehaviour {
         }
         if (dialog) return;
         OpenDialog()
-            .Configure("兑换 10 元红包", "使用 1000 片红包碎片兑换一张 10 元红包凭证。\n兑换后请到活动平台「我的凭证」查看。",
+            .Configure("兑换 10 元奖学金", "消耗 1000 片奖学金碎片，兑换一张 10 元奖学金凭证。\n兑换后请到活动平台「我的凭证」查看。",
                 "取消", "确认兑换", CloseDialog, () => { CloseDialog(); Redeem(); });
     }
 
@@ -184,8 +184,8 @@ public sealed partial class PotExchangeView : MonoBehaviour {
     void ShowExchangeResult(Match3DRewards.Voucher voucher) {
         if (dialog) return;
         string state = voucher.status == "redeemed" ? "已兑换到账" : voucher.status == "paying" ? "付款处理中" :
-            voucher.status == "refunded" ? "碎片已退回" : voucher.status == "expired" ? "凭证已过期" : "已生成 10 元红包凭证";
-        OpenDialog().Configure("红包兑换", state + "\n请到活动平台「我的凭证」查看。", "返回", "联系客服",
+            voucher.status == "refunded" ? "碎片已退回" : voucher.status == "expired" ? "凭证已过期" : "已生成 10 元奖学金凭证";
+        OpenDialog().Configure("奖学金兑换", state + "\n请到活动平台「我的凭证」查看。", "返回", "联系客服",
             CloseDialog, Match3DCustomerService.Open);
     }
 

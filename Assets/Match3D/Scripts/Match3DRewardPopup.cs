@@ -22,7 +22,7 @@ public sealed class Match3DRewardPopup : MonoBehaviour {
     }
 
     internal void ConfigurePotElementary(Action claim, Action dismiss) {
-        ConfigureRewards(new[] { Match3DRewardItem.RedPacket(0.1m) }, claim, "领取红包", 0, true);
+        ConfigureRewards(new[] { Match3DRewardItem.RedPacket(0.1m) }, claim, "领取奖学金", 0, true);
         elementaryBackdrop = gameObject.AddComponent<Button>();
         elementaryBackdrop.targetGraphic = GetComponent<Image>();
         elementaryBackdrop.transition = Selectable.Transition.None;
