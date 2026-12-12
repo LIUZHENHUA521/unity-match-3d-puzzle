@@ -1,6 +1,6 @@
 mergeInto(LibraryManager.library, {
  $GooseReviveAds: {
-  active:null,ads:{},recent:null,hooksInstalled:false,
+  active:null,ads:{},recent:null,hooksInstalled:false,interstitial:null,
   // Diagnostics must never affect rewards, callback delivery or native lifecycle.
   trace:function(state,event,detail){
    try{
@@ -30,6 +30,30 @@ mergeInto(LibraryManager.library, {
     canvas.addEventListener('webglcontextrestored',function(){record('context_restored');});
    }}catch(e){}
   }
+ },
+ PotRevivalInterstitial__deps:['$GooseReviveAds'],
+ PotRevivalInterstitial:function(idPtr,show){
+  var q=GooseReviveAds;
+  if(q.active||typeof wx==='undefined'||!wx.createInterstitialAd)return;
+  var id=UTF8ToString(idPtr),slot=q.interstitial;
+  function release(error){
+   if(!slot||q.interstitial!==slot)return;
+   q.interstitial=null;
+   try{slot.ad.destroy();}catch(e){}
+   if(error&&typeof console!=='undefined')console.warn('[PotRevivalInterstitial]',id,error);
+  }
+  try{
+   if(!slot){
+    slot={ad:wx.createInterstitialAd({adUnitId:id}),showing:false};
+    q.interstitial=slot;
+    slot.ad.onError(release);
+    slot.ad.onClose(function(){release();});
+   }
+   // Prepare on offer. Only the decline itself may show, never a late load callback.
+   if(!show||slot.showing)return;
+   slot.showing=true;
+   Promise.resolve(slot.ad.show()).catch(release);
+  }catch(e){release(e);}
  },
  PotAdDiagnosticMark__deps:['$GooseReviveAds'],
  PotAdDiagnosticMark:function(requestPtr,eventPtr,detailPtr){

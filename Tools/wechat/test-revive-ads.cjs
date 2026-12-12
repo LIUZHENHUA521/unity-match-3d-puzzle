@@ -24,11 +24,40 @@ function fixture(options={}){
   }}};
  vm.createContext(context);vm.runInContext(source,context);context.GooseReviveAds=context.LibraryManager.library.$GooseReviveAds;
  const lib=context.LibraryManager.library;
- return {logs,hooks,canvasHooks,messages,ads,timers,lib,creates:()=>creates,state:context.GooseReviveAds,
+ return {logs,hooks,canvasHooks,messages,ads,timers,lib,wx:context.wx,creates:()=>creates,state:context.GooseReviveAds,
   async show(request,id='adunit-test',target='tool'){lib.GooseReviveAdShow(target,id,request,JSON.stringify({owner:'test-owner',impressionId:request,adUnitId:id}));await flush();return ads.get(id)}};
 }
 function clean(x,ad){assert.equal(x.state.active,null);assert.equal(ad.close.size,0);assert.equal(ad.error.size,0);assert.equal(x.timers.size,0);assert.equal(ad.destroyed,0)}
+async function testDeclineInterstitial(){
+ const x=fixture(),slots=[];
+ const id=JSON.parse(fs.readFileSync('Assets/Match3D/Resources/Match3D/RewardedVideoConfig.json','utf8')).declineInterstitialAdUnitId;
+ const request=show=>x.lib.PotRevivalInterstitial(id,show);
+ request(1); // Unsupported client.
+ x.wx.createInterstitialAd=()=>{throw Error('unavailable')};
+ request(1);
+ x.wx.createInterstitialAd=({adUnitId})=>{
+  const ad={adUnitId,shows:0,destroyed:0,onClose(f){this.close=f},onError(f){this.fail=f},
+   show(){this.shows++;return Promise.resolve()},destroy(){this.destroyed++}};
+  slots.push(ad);return ad;
+ };
+ request(0);request(0);
+ assert.equal(slots.length,1);assert.equal(slots[0].adUnitId,id);assert.equal(slots[0].shows,0);
+ request(1);request(1);assert.equal(slots[0].shows,1);
+ slots[0].close();assert.equal(slots[0].destroyed,1);
+ request(0);slots[0].fail();assert.equal(slots[1].destroyed,0);
+ slots[1].show=()=>Promise.reject(Error('frequency limit'));request(1);await flush();
+ assert.equal(slots[1].destroyed,1);assert.equal(x.state.interstitial,null);
+ request(0);slots[2].show=()=>{throw Error('no fill')};request(1);
+ assert.equal(slots[2].destroyed,1);
+ request(0);slots[3].fail();assert.equal(slots[3].destroyed,1);
+ assert.equal(x.messages.length,0);assert.equal(x.state.active,null);
+ const video=await x.show('reward');request(1);assert.equal(slots.length,4);
+ video.end({isEnded:true});request(1);assert.equal(slots[4].shows,1);slots[4].close();
+ assert.equal(x.messages.length,1);assert.equal(x.messages[0].requestId,'reward');
+ console.log('PASS interstitial preparation, single show, close, unsupported client, native failures, stale callbacks and reward isolation');
+}
 (async()=>{
+ await testDeclineInterstitial();
  let x=fixture(),ad=await x.show('one');let oldClose=[...ad.close][0],oldError=[...ad.error][0];
  assert.equal(ad.shows,1);ad.end({isEnded:true});oldClose({isEnded:true});oldError();
  assert.equal(x.messages.length,1);assert.equal(x.messages[0].completed,true);clean(x,ad);

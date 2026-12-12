@@ -23,6 +23,11 @@ public static class Match3DReviveValidation {
         string[] keys={"goose.result.date","goose.result.attempts","goose.records.queue.v1","goose.result.best."+flow.library.themes[0].id+".2"};
         string date=PlayerPrefs.GetString(keys[0],"");int attempts=PlayerPrefs.GetInt(keys[1],0);string queue=PlayerPrefs.GetString(keys[2],"");float best=PlayerPrefs.GetFloat(keys[3],0);
         Match3DRewardedVideo.EditorShowOverride=done=>done(true,null);
+        int interstitials=0;string interstitialId=null;bool settledBeforeAd=false;
+        Match3DRewardedVideo.EditorInterstitialOverride=id=>{
+            interstitials++;interstitialId=id;
+            settledBeforeAd=!flow.RevivePending&&Field(records,"active")==null&&UnityEngine.Object.FindObjectOfType<Match3DResultView>();
+        };
         try{
             flow.Begin(0);BoardCreationTestSupport.FinishPending(flow);flow.NextStage();BoardCreationTestSupport.FinishPending(flow);yield return null;
             var input=InputController.Instance;var board=LevelGenerator.Instance.objectsOnScene;
@@ -79,8 +84,18 @@ public static class Match3DReviveValidation {
             flow.RestartStage();BoardCreationTestSupport.FinishPending(flow);yield return null;
             foreach(var obj in LevelGenerator.Instance.objectsOnScene.GroupBy(x=>x.name).SelectMany(g=>g.Take(2)).Take(7).ToArray())input.AddObjectOnStack(obj,false);
             yield return new WaitForSecondsRealtime(.5f);
-            popup=UnityEngine.Object.FindObjectOfType<Match3DReviveView>();popup.close.onClick.Invoke();
+            Assert(interstitials==0,"offers, video retries, completed revival and automatic losses never show an interstitial");
+            popup=UnityEngine.Object.FindObjectOfType<Match3DReviveView>();popup.close.onClick.Invoke();popup.close.onClick.Invoke();
+            flow.HandleResult(false);
             Assert(!flow.RevivePending&&GameManager.Instance.gameStatus==GameManager.GameStatus.FAIL&&Field(records,"active")==null,"closing revive settles failure without restart");
+            Assert(interstitials==1&&interstitialId=="adunit-66d0b8a9dabbda90"&&settledBeforeAd,"explicit decline requests the configured interstitial once after settlement");
+            Assert(flow.ReviveUsage.clear.ad==0,"interstitial does not grant or count a revival");
+            flow.RestartStage();BoardCreationTestSupport.FinishPending(flow);yield return null;
+            foreach(var obj in LevelGenerator.Instance.objectsOnScene.GroupBy(x=>x.name).SelectMany(g=>g.Take(2)).Take(7).ToArray())input.AddObjectOnStack(obj,false);
+            yield return new WaitForSecondsRealtime(.5f);
+            GameManager.Instance.currentLevelTime=0;
+            UnityEngine.Object.FindObjectOfType<Match3DReviveView>().revive.onClick.Invoke();
+            Assert(!flow.RevivePending&&GameManager.Instance.gameStatus==GameManager.GameStatus.FAIL&&interstitials==1,"timeout while accepting revival is not a decline");
             flow.RestartStage();BoardCreationTestSupport.FinishPending(flow);yield return null;
             GameManager.Instance.currentLevelTime=0;
             foreach(var obj in LevelGenerator.Instance.objectsOnScene.GroupBy(x=>x.name).SelectMany(g=>g.Take(2)).Take(7).ToArray())input.AddObjectOnStack(obj,false);
@@ -98,7 +113,8 @@ public static class Match3DReviveValidation {
             GameManager.Instance.currentLevelTime=0;flow.HandleResult(false);
             Assert(!flow.RevivePending&&!flow.TimeReviveUsed&&GameManager.Instance.currentLevelTime==0&&GameManager.Instance.gameStatus==GameManager.GameStatus.FAIL,"empty tray timeout directly fails");
             Assert(timeoutRecord!=null&&timeoutRecord.status=="fail"&&timeoutRecord.endReason=="timeout"&&!timeoutRecord.timeReviveUsed,"timeout record contains no time revival");
-        }finally{Match3DRewardedVideo.EditorShowOverride=null;Match3DRewardAcquisition.Configure(null);flow.Home();PlayerPrefs.SetString(keys[0],date);PlayerPrefs.SetInt(keys[1],attempts);PlayerPrefs.SetString(keys[2],queue);PlayerPrefs.SetFloat(keys[3],best);PlayerPrefs.Save();}
+            Assert(interstitials==1,"timeouts and stale callbacks do not request another interstitial");
+        }finally{Match3DRewardedVideo.EditorInterstitialOverride=null;Match3DRewardedVideo.EditorShowOverride=null;Match3DRewardAcquisition.Configure(null);flow.Home();PlayerPrefs.SetString(keys[0],date);PlayerPrefs.SetInt(keys[1],attempts);PlayerPrefs.SetString(keys[2],queue);PlayerPrefs.SetFloat(keys[3],best);PlayerPrefs.Save();}
     }
     static void Capture(string name){
         var c=Camera.main;var canvases=UnityEngine.Object.FindObjectsOfType<Canvas>().Where(x=>x.isRootCanvas&&x.gameObject.activeInHierarchy).ToArray();var modes=canvases.Select(x=>x.renderMode).ToArray();var cameras=canvases.Select(x=>x.worldCamera).ToArray();var distances=canvases.Select(x=>x.planeDistance).ToArray();var rt=new RenderTexture(720,1280,24);rt.Create();var old=c.targetTexture;var oldAspect=c.aspect;var active=RenderTexture.active;c.targetTexture=rt;c.aspect=720f/1280;

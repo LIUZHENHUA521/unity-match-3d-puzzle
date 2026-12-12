@@ -56,10 +56,21 @@ public partial class Match3DFlow {
         if(potCertificateVerified)potPendingCertificate=certificate;
         if(!potUploading)ApplyPotSettlement();return true;
     }
+    bool PotPracticeCompleted => potCertificateVerified && string.IsNullOrEmpty(potSettlementError) &&
+        string.IsNullOrEmpty(potVoucher) && string.IsNullOrEmpty(potElementaryBill);
+    bool PotElementaryMissed => potCertificateVerified && potPendingCertificate?.rewardTier == "elementary" &&
+        string.IsNullOrEmpty(potElementaryBill) && (potSettlementError == "hourly_quota_exhausted" ||
+        potSettlementError == "daily_quota_exhausted" || potSettlementError == "rewards_closed");
     void ApplyPotSettlement(){
         if(potPendingCertificate!=null)potCertificate.Apply(potPendingCertificate);
         if(!potCertificateVerified)potCertificate.number.text=string.IsNullOrEmpty(potVoucher)&&!string.IsNullOrEmpty(potSettlementError)?"未通过验证":"通关已记录";
-        potCertificate.Message(!string.IsNullOrEmpty(potElementaryBill)?"奖状已就绪，点击领取 0.1 元红包":!string.IsNullOrEmpty(potVoucher)?"奖状已就绪，点击领取红包":!string.IsNullOrEmpty(potSettlementError)?Match3DGameRecords.RewardErrorMessage(potSettlementError):"通关已记录，本局暂无红包");
+        if(PotElementaryMissed){
+            potCertificate.buttonLabel.text="返回首页";
+            potCertificate.Message(potSettlementError=="rewards_closed" ? "奖状已获得，红包活动已关闭" : "奖状已获得，红包已领完，本局未抢到");
+        }else if(PotPracticeCompleted){
+            potCertificate.buttonLabel.text="返回首页";
+            potCertificate.Message("练习局通关已记录，本局没有红包");
+        }else potCertificate.Message(!string.IsNullOrEmpty(potElementaryBill)?"奖状已就绪，点击领取 0.1 元红包":!string.IsNullOrEmpty(potVoucher)?"奖状已就绪，点击领取红包":!string.IsNullOrEmpty(potSettlementError)?Match3DGameRecords.RewardErrorMessage(potSettlementError):"通关已记录，本局暂无红包");
         if(potCertificate.Confirmed)ContinuePotCertificate();
     }
     void ContinuePotCertificate(){
@@ -69,7 +80,7 @@ public partial class Match3DFlow {
         if(!string.IsNullOrEmpty(potElementaryBill)&&Match3DRewards.Instance){
             potRewardsReleased=true;Match3DRewards.Instance.OpenPotElementaryReward(potElementaryBill,potCertificateOwner);return;
         }
-        if(potPendingCertificate.rewardTier=="elementary"&&string.IsNullOrEmpty(potSettlementError)){Home();return;}
+        if(PotElementaryMissed||PotPracticeCompleted||(potPendingCertificate.rewardTier=="elementary"&&string.IsNullOrEmpty(potSettlementError))){Home();return;}
         if(string.IsNullOrEmpty(potVoucher)){potCertificate.Message(string.IsNullOrEmpty(potSettlementError)?"通关已记录，本局暂无红包":Match3DGameRecords.RewardErrorMessage(potSettlementError),true);return;}
         if(potRewardsReleased)return;
         potRewardsReleased=true;potCertificate.Message("红包已到账，可联系客服兑换",true);

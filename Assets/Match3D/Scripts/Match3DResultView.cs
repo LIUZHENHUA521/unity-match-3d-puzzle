@@ -8,10 +8,17 @@ public sealed class Match3DResultView : MonoBehaviour {
     public RectTransform animatedContent,marker;
     public CanvasGroup contentGroup;
     public Image shade,fill;
-    public Text attempts,best;
+    public Text attempts,best,rewardAmount;
+    public RectTransform rewardGoal;
     public Button primary,secondary,share;
     public static int Percent(float progress)=>Mathf.RoundToInt(progress*100);
-    public void Configure(int count,float progress,Action main,Action other,Action onShare){
+    public void Configure(int count,float progress,Action main,Action other,Action onShare,string rewardTier=null){
+        if(rewardGoal){
+            rewardAmount.text=rewardTier switch {
+                "elementary"=>"0.1元", "bachelor"=>"2元", "elite"=>"10元", _=>""
+            };
+            rewardGoal.gameObject.SetActive(rewardAmount.text.Length>0);
+        }
         attempts.text="今日已挑战"+count+"次";
         best.text=Percent(progress)+"%";
         primary.onClick.RemoveAllListeners();secondary.onClick.RemoveAllListeners();share.onClick.RemoveAllListeners();
@@ -26,11 +33,15 @@ public sealed class Match3DResultView : MonoBehaviour {
         while(elapsed<.75f){
             elapsed+=Time.unscaledDeltaTime;
             float p=target*(1-Mathf.Pow(1-Mathf.Clamp01((elapsed-.16f)/.59f),3));
-            fill.fillAmount=p;marker.anchoredPosition=new Vector2(Mathf.Lerp(-290,290,p),-140);
+            SetProgress(p);
             yield return null;
         }
-        fill.fillAmount=target;
-        marker.anchoredPosition=new Vector2(Mathf.Lerp(-290,290,target),-140);
-
+        SetProgress(target);
+    }
+    void SetProgress(float progress){
+        fill.fillAmount=progress;
+        marker.anchoredPosition=new Vector2(Mathf.Lerp(-290,290,progress),-140);
+        // Lift the goal clear of the rabbit as it approaches the end of the track.
+        if(rewardGoal)rewardGoal.anchoredPosition=new Vector2(285,Mathf.SmoothStep(-49,16,Mathf.InverseLerp(.73f,.88f,progress)));
     }
 }

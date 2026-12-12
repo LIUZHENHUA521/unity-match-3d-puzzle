@@ -1,5 +1,6 @@
 using System;
 using UnityEditor;
+using Spine.Unity;
 using UnityEngine;
 using UnityEngine.UI;
 public static class Match3DResultBuilder {
@@ -16,6 +17,27 @@ public static class Match3DResultBuilder {
         }
         BuildOne(true);BuildOne(false);AssetDatabase.SaveAssets();
     }
+    static void BuildRewardGoal(Match3DResultView skin,Transform content){
+        const string path=Root+"PotResultPacket/PotResultPacket";
+        var data=AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(path+"_SkeletonData.asset");
+        var material=AssetDatabase.LoadAssetAtPath<Material>(path+"_Material.mat");
+        if(!material||!data||data.GetSkeletonData(false)?.FindAnimation("fulihongbao")==null)
+            throw new Exception("Missing Pot result packet animation");
+        skin.rewardGoal=Rect("Reward goal",content,285,-49,128,110);
+        var packet=SkeletonGraphic.NewSkeletonGraphicGameObject(data,skin.rewardGoal,material);
+        packet.name="Pot reward packet";
+        packet.raycastTarget=false;
+        packet.MeshGenerator.settings.pmaVertexColors=false;
+        packet.startingAnimation="fulihongbao";
+        packet.startingLoop=true;
+        packet.unscaledTime=true;
+        packet.rectTransform.localScale=Vector3.one*.92f;
+        skin.rewardAmount=Label("Reward amount",skin.rewardGoal,0,84,142,54,40);
+        skin.rewardAmount.color=new Color32(247,50,67,255);
+        var stroke=skin.rewardAmount.gameObject.AddComponent<Match3DTextStroke>();
+        stroke.color=new Color32(255,248,223,255);
+        stroke.radius=3.5f;
+    }
     static void BuildOne(bool win){
         string name=win?"ResultSuccess":"ResultFailure";
         var root=Rect(name,null,0,0,720,1280);var shade=root.gameObject.AddComponent<Image>();shade.color=new Color(0,0,0,.64f);
@@ -24,9 +46,10 @@ public static class Match3DResultBuilder {
         var content=Rect("Animated content",fit,0,0,720,1280);var skin=root.gameObject.AddComponent<Match3DResultView>();skin.shade=shade;skin.animatedContent=content;skin.contentGroup=content.gameObject.AddComponent<CanvasGroup>();
         Pic("Title",win?"success-title":"failure-title",content,0,385);
         skin.attempts=Label("Daily attempts",content,0,245,660,68,43);skin.attempts.text="今日已挑战1次";
-        Pic("Message",win?"success-message":"failure-message",content,0,170);
+        if(win)Pic("Message","success-message",content,0,170);
         Pic("Progress track","progress-track",content,0,-140);
         skin.fill=Pic("Progress fill","progress-fill",content,0,-139);skin.fill.type=Image.Type.Filled;skin.fill.fillMethod=Image.FillMethod.Horizontal;skin.fill.fillOrigin=0;skin.fill.fillAmount=win?1:.3f;
+        if(!win)BuildRewardGoal(skin,content);
         skin.marker=Rect("Progress marker",content,win?290:-116,-140,1,1);
         // Dash ends before the best label, and moves with the current result.
         for(int i=0;i<3;i++){var dash=Rect("Dash "+i,skin.marker,0,-22-i*14,4,9).gameObject.AddComponent<Image>();dash.raycastTarget=false;dash.color=Color.white;}

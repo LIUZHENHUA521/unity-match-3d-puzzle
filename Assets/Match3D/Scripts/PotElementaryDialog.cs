@@ -3,15 +3,14 @@ using UnityEngine;
 using UnityEngine.UI;
 
 public sealed class PotElementaryDialog : MonoBehaviour {
-    [SerializeField] Text title, body, amount, status, primaryLabel, secondaryLabel;
-    [SerializeField] Button primary, secondary, close, illustrationButton;
+    [SerializeField] Text title, body, amount, status, primaryLabel;
+    [SerializeField] Button primary, close, illustrationButton;
     [SerializeField] RectTransform bodyFrame;
     [SerializeField] Image illustration;
     [SerializeField] Sprite blueButton;
 
     Sprite ownedQr;
     Texture2D ownedTexture;
-    bool hasSecondary;
 
     internal void OwnQr(Sprite sprite, Texture2D texture) {
         ownedQr = sprite;
@@ -21,15 +20,6 @@ public sealed class PotElementaryDialog : MonoBehaviour {
     void OnDestroy() {
         if (ownedQr) Destroy(ownedQr);
         if (ownedTexture) Destroy(ownedTexture);
-    }
-
-    public static PotElementaryDialog OpenPractice(Transform parent, string reason, Action play, Action dismiss) {
-        var view = Open(parent);
-        view.SetContent("小学练习局", reason + "\n练习局通关没有红包。", null, "开始练习");
-        view.bodyFrame.anchoredPosition = new Vector2(0, 30);
-        view.ShowSecondary("返回");
-        view.Bind(play, dismiss);
-        return view;
     }
 
     public static PotElementaryDialog OpenInvitation(Transform parent, Action learn, Action dismiss) {
@@ -67,9 +57,8 @@ public sealed class PotElementaryDialog : MonoBehaviour {
     }
 
     public void SetBusy(bool busy, string message) {
-        primary.interactable = secondary.interactable = close.interactable = !busy;
+        primary.interactable = close.interactable = !busy;
         status.text = message ?? "";
-        if (hasSecondary) secondary.gameObject.SetActive(string.IsNullOrEmpty(message));
     }
 
     static PotElementaryDialog Open(Transform parent) {
@@ -90,15 +79,8 @@ public sealed class PotElementaryDialog : MonoBehaviour {
         amount.gameObject.SetActive(false);
     }
 
-    void ShowSecondary(string label) {
-        hasSecondary = true;
-        secondaryLabel.text = label;
-        secondary.gameObject.SetActive(true);
-    }
-
     void Bind(Action confirm, Action dismiss) {
         Match3DUIView.AddClickListener(primary, () => confirm?.Invoke());
         Match3DUIView.AddClickListener(close, () => dismiss?.Invoke());
-        Match3DUIView.AddClickListener(secondary, () => dismiss?.Invoke());
     }
 }

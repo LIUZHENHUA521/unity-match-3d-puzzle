@@ -191,10 +191,21 @@ public partial class Match3DFlow : MonoBehaviour {
             }
             int t=Mathf.CeilToInt(GameManager.Instance.currentLevelTime);
             int count=LevelGenerator.Instance.objectsOnScene.Count;
-            if(timer&&t!=displayedTime){timer.text=GameManager.Instance.currentLevelTime>0?(t/60).ToString("00")+":"+(t%60).ToString("00"):(gameplayHUD&&Stage==1?"∞":"00:00");displayedTime=t;}
+            if(timer&&t!=displayedTime){
+                timer.text=t>0?(t/60).ToString("00")+":"+(t%60).ToString("00"):(gameplayHUD&&Stage==1?"∞":"00:00");
+                // Only count down into a reminder, never show one on entry or when adding time.
+                if(t<displayedTime)ShowPotCountdownTip(t);
+                displayedTime=t;
+            }
             if(remaining&&count!=displayedCount)remaining.text="剩余 "+count+" / "+InitialCount;
             displayedCount=count;
         }
+    }
+
+    void ShowPotCountdownTip(int seconds){
+        if(seconds<=0||seconds>300||Stage<2||IsPvp||PotReplayPlayer.Active||BlocksGameplay||!GameManager.Instance.GameIsPlaying())return;
+        if(seconds%60==0)ShowTips($"剩余{seconds/60}分钟");
+        else if(seconds==30||seconds==10)ShowTips($"剩余{seconds}秒");
     }
 
     void Clear(bool preserveReplayTip=false){
@@ -273,6 +284,9 @@ public partial class Match3DFlow : MonoBehaviour {
     Match3DDailyLevel dailyLevel;
     bool randomizeDailyOpening;
     string challengeTier="bachelor";
+    string ResultTier => dailyLevel?.tier ?? challengeTier;
+    string attemptOwner;
+    bool potPracticeOnly;
     string CurrentModelThemeTitle => Match3DModelThemes.Title(ActiveModelTheme,CurrentTheme.title);
     LevelLayoutConfig.Profile potEditorRunProfile;
     LevelLayoutConfig.Profile SourceProfile(bool tutorial=false) => !tutorial&&potEditorRunProfile!=null?potEditorRunProfile:Match3DModelThemes.Get(ActiveModelTheme,CurrentTheme.sourceEnvironment,tutorial);
@@ -287,7 +301,8 @@ public partial class Match3DFlow : MonoBehaviour {
         if(Match3DRewards.Instance)Match3DRewards.Instance.Begin(theme,tier,library.themes[theme].id);
 #endif
     }
-    public void BeginQualified(int theme,string runId,string tier,string version,Match3DDailyLevel level=null,bool testToolsEnabled=false,int startStage=1){
+    public void BeginQualified(int theme,string runId,string tier,string version,Match3DDailyLevel level=null,bool testToolsEnabled=false,int startStage=1,bool practice=false){
+        potPracticeOnly=practice;
         BeginProgressRun();unlimitedMagnetRun=testToolsEnabled;runModelTheme=null;dailyLevel=level;challengeTier=tier;LocalPreview=false;
         randomizeDailyOpening=true;
         StopBoard();IsPvp=false;ThemeIndex=theme;Stage=startStage;runDate=level!=null?level.date:Today;Match3DGameRecords.Instance.QualifiedRun(runId,tier,version,level);StartStage();
@@ -313,7 +328,7 @@ public partial class Match3DFlow : MonoBehaviour {
     public void ShowRedPackets(Action closed=null){BlocksGameplay=true;var view=OpenModal("RedPackets");view.Bind("Close",closed??(()=>CloseModal()));view.GetComponent<Match3DRewardsView>().Connect();}
     public void BeginDailyPractice(int theme,Match3DDailyLevel level,bool randomizeOpening=false){
         if(level==null){Begin(theme);return;}
-        BeginProgressRun();runModelTheme=null;challengeTier=level.tier;
+        potPracticeOnly=false;BeginProgressRun();runModelTheme=null;challengeTier=level.tier;
         randomizeDailyOpening=randomizeOpening;
         StopBoard();IsPvp=false;unlimitedMagnetRun=Match3DTestPrivileges.AccountEnabled;dailyLevel=level;ThemeIndex=theme;Stage=1;runDate=level.date;
         if(Match3DGameRecords.Instance)Match3DGameRecords.Instance.NewDailyRun(level);StartStage();
@@ -321,7 +336,7 @@ public partial class Match3DFlow : MonoBehaviour {
     public void Begin(int theme){BeginLocal(theme,"bachelor",false);}
     void BeginLocal(int theme,string tier,bool localPreview,LevelLayoutConfig.Profile editorProfile=null,string editorTheme=null,int startStage=1){
         BeginProgressRun();
-        dailyLevel=null;randomizeDailyOpening=false;runModelTheme=null;challengeTier=tier;potEditorRunProfile=editorProfile;
+        potPracticeOnly=false;dailyLevel=null;randomizeDailyOpening=false;runModelTheme=null;challengeTier=tier;potEditorRunProfile=editorProfile;
 #if UNITY_EDITOR
         var selectedTheme=editorTheme??UnityEditor.EditorPrefs.GetString(EditorThemePreference,"");
         if(Match3DModelThemes.TryGet(selectedTheme,SourceEnvironmentForTheme(theme),out _))runModelTheme=selectedTheme;
@@ -358,10 +373,13 @@ public partial class Match3DFlow : MonoBehaviour {
     void StartStage(Match3DThemePresentation reusedPresentation=null,GameObject reusedBoundary=null,bool countAttempt=true){
         PotZoomUnlocked=false;
         progressDisplay.ResetStage();nextProgressSample=0;
-        if(!IsPvp&&!potThemeLightingPreview){
-            if(PlayerPrefs.GetString("goose.result.date","")!=Today){PlayerPrefs.SetString("goose.result.date",Today);PlayerPrefs.SetInt("goose.result.attempts",0);}
-            // Count a new challenge at tutorial start, and each retry of the final stage.
-            if(countAttempt)PlayerPrefs.SetInt("goose.result.attempts",PlayerPrefs.GetInt("goose.result.attempts",0)+1);
+        // Automatic promotion to stage two stays in the same attempt.
+        if(countAttempt&&!IsPvp&&!potThemeLightingPreview){
+            string today=Today;
+            attemptOwner=PotMasterReplayAccess.Account();
+            PotDailyAttempts.Record(attemptOwner,ResultTier,today);
+            if(PlayerPrefs.GetString("goose.result.date","")!=today){PlayerPrefs.SetString("goose.result.date",today);PlayerPrefs.SetInt("goose.result.attempts",0);}
+            PlayerPrefs.SetInt("goose.result.attempts",PlayerPrefs.GetInt("goose.result.attempts",0)+1);
             PlayerPrefs.Save();
         }
         var date=DateTime.ParseExact(runDate,"yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture).AddHours(4);
@@ -601,9 +619,10 @@ public partial class Match3DFlow : MonoBehaviour {
             string key=progressDisplay.BestKey(CurrentTheme.id,Stage);
             float best=Mathf.Max(progress,PlayerPrefs.GetFloat(key,0));PlayerPrefs.SetFloat(key,best);PlayerPrefs.Save();
             if(!(win&&Stage==2&&ShowPotCertificate())){
-            var result=OpenModal(win?"ResultSuccess":"ResultFailure").GetComponent<Match3DResultView>();
-            result.Configure(PlayerPrefs.GetInt("goose.result.attempts",1),progress,win?(Action)Home:RetrySoloChallenge,Home,ShareResult);
-            if(!win)result.gameObject.AddComponent<PotMasterReplayEntry>().Configure(this,result,dailyLevel?.tier??challengeTier);
+                var result=OpenModal(win?"ResultSuccess":"ResultFailure").GetComponent<Match3DResultView>();
+                int attempts=PotDailyAttempts.Read(attemptOwner,ResultTier,Today);
+                result.Configure(attempts,progress,win?(Action)Home:RetrySoloChallenge,Home,ShareResult,potPracticeOnly?null:ResultTier);
+                if(!win)result.gameObject.AddComponent<PotMasterReplayEntry>().Configure(this,result,ResultTier);
             }
         }
         var clip=win?library.winSound:library.loseSound;if(SettingsEffects&&clip)effects.PlayOneShot(clip);

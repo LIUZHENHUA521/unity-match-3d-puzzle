@@ -3,21 +3,41 @@ using System.Runtime.InteropServices;
 using UnityEngine;
 
 public sealed class Match3DRewardedVideo : MonoBehaviour {
-    [Serializable] public class Configuration {public string clearAdUnitId,toolAdUnitId;}
+    [Serializable] public class Configuration {public string clearAdUnitId,toolAdUnitId,declineInterstitialAdUnitId;}
     [Serializable] class Reply {public string requestId,error;public bool completed;}
     Action<bool,string> callback;string requestId;
     Match3DRewardAcquisition.Offer acquisition;
 #if UNITY_EDITOR
     public static Action<Action<bool,string>> EditorShowOverride;
     public static Action<Action<bool,string>> EditorShareOverride;
+    public static Action<string> EditorInterstitialOverride;
 #endif
 #if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
     [DllImport("__Internal")] static extern void PotAdDiagnosticMark(string request,string phase,string detail);
+    [DllImport("__Internal")] static extern void PotRevivalInterstitial(string id,int show);
     [DllImport("__Internal")] static extern void GooseReviveAdShow(string target,string id,string request,string context);
     [DllImport("__Internal")] static extern void GooseReviveAdCancel(string request);
     [DllImport("__Internal")] static extern void GooseRewardShare(string target,string request,float minAwaySeconds);
     [DllImport("__Internal")] static extern void GooseRewardShareCancel(string request);
 #endif
+    static Configuration ReadConfig(){
+        var asset=Resources.Load<TextAsset>("Match3D/RewardedVideoConfig");
+        return asset?JsonUtility.FromJson<Configuration>(asset.text):null;
+    }
+    public static void RevivalInterstitial(bool show){
+#if UNITY_EDITOR || (UNITY_WEBGL && !DAILY_WEB_PREVIEW)
+        if(!Match3DRewardAcquisition.Config.adsEnabled)return;
+        try{
+            string id=ReadConfig()?.declineInterstitialAdUnitId;
+            if(string.IsNullOrWhiteSpace(id)||!id.StartsWith("adunit-",StringComparison.Ordinal))return;
+#if UNITY_EDITOR
+            if(show)EditorInterstitialOverride?.Invoke(id);
+#else
+            PotRevivalInterstitial(id,show?1:0);
+#endif
+        }catch(Exception e){Debug.LogWarning("[PotRevivalInterstitial] "+e.Message);}
+#endif
+    }
     public void Acquire(Match3DRewardAcquisition.Offer offer,Action<bool,string> done,int toolType=0){
         if(callback!=null||!Match3DRewardAcquisition.TryBegin(offer)){done(false,"获取状态已变化或正在获取中，请关闭后重试");return;}
         acquisition=offer;
@@ -60,8 +80,7 @@ public sealed class Match3DRewardedVideo : MonoBehaviour {
 #if UNITY_EDITOR || DAILY_WEB_PREVIEW
         if(!potProbeSlot&&Match3DFlow.Instance&&Match3DFlow.Instance.LocalPreview){Complete(requestId,true,null);return;}
 #endif
-        var asset=Resources.Load<TextAsset>("Match3D/RewardedVideoConfig");
-        var config=asset?JsonUtility.FromJson<Configuration>(asset.text):null;
+        var config=ReadConfig();
         string id=config==null?null:tool?config.toolAdUnitId:config.clearAdUnitId;
         if(string.IsNullOrWhiteSpace(id)||!id.StartsWith("adunit-",StringComparison.Ordinal)){Complete(requestId,false,"激励广告尚未配置，请稍后再试");return;}
 #if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW

@@ -12,9 +12,28 @@ public partial class Match3DFlow {
         if (Match3DRewards.Instance) Match3DRewards.Instance.EnterPotElementary();
     }
 
-    internal void OfferPotElementaryPractice(string reason, Action play) {
-        PresentPotElementary(parent => PotElementaryDialog.OpenPractice(parent, reason,
-            () => { CloseModal(); play(); }, ClosePotElementary));
+    internal void OfferPotRace(Action<Match3DCommonDialog> play) {
+        if (tips) tips.Hide();
+        BlocksGameplay = true;
+        var dialog = OpenModal("CommonDialog").GetComponent<Match3DCommonDialog>();
+        dialog.body.alignment = TextAnchor.UpperCenter;
+        dialog.Configure("小学局红包挑战",
+            "0.1 元红包每小时分批放出。\n先通关先得，开局不保留名额。\n名额领完后，通关只得奖状。",
+            "返回", "开始挑战", ClosePotElementary, () => play(dialog), minBodyHeight: 144);
+    }
+
+    internal void OfferPotPractice(string tier, string code, Action<Match3DCommonDialog> play) {
+        string school = tier == "elementary" ? "小学" : tier == "elite" ? "清北" : "本科";
+        string reason = code == "hourly_quota_exhausted" ? "当前时段红包名额已满。" :
+            code == "test_tools" ? "测试道具账号体验练习局。" :
+            code == "practice_only" ? "今天只开放练习局。" : "今天的红包名额已满。";
+        if (tips) tips.Hide();
+        BlocksGameplay = true;
+        var dialog = OpenModal("CommonDialog").GetComponent<Match3DCommonDialog>();
+        dialog.body.alignment = TextAnchor.UpperCenter;
+        string rule = tier == "elementary" ? "练习局通关没有红包。" : "练习通关也算今日毕业，没有红包。";
+        dialog.Configure(school + "练习局", reason + "\n" + rule, "返回", "开始练习",
+            ClosePotElementary, () => play(dialog), minBodyHeight: 96);
     }
 
     internal PotElementaryDialog PresentPotElementary(Func<Transform, PotElementaryDialog> open) {
@@ -64,7 +83,7 @@ public sealed partial class Match3DRewards {
 #endif
     }
 
-    IEnumerator BeginPotElementary(bool practice, bool checkRewards, Action openReplay = null) {
+    IEnumerator BeginPotElementary(bool practice, bool checkRewards, Action openReplay = null, bool confirmed = false) {
         var flow = Match3DFlow.Instance;
         int screen = flow.ScreenVersion;
         string ownerBeforeStatus = PotMasterReplayAccess.Account();
@@ -96,8 +115,9 @@ public sealed partial class Match3DRewards {
             }
             string date = Match3DFlow.Today;
             string runOwner = PotMasterReplayAccess.Account();
-            flow.Notice("正在准备小学局…");
-            var body = new StartBody {requestId=Guid.NewGuid().ToString("N"),tier="elementary",themeId="daily",practice=practice};
+            if (checkRewards) flow.Notice("正在准备小学局…");
+            var body = new StartBody {requestId=Guid.NewGuid().ToString("N"),tier="elementary",themeId="daily",practice=practice,
+                potRace=practice ? null : confirmed ? "confirm" : "preview"};
             yield return Request("runs", JsonUtility.ToJson(body), value => reply = value);
             if (!flow || screen != flow.ScreenVersion ||
                 (runOwner != null && runOwner != PotMasterReplayAccess.Account())) yield break;
@@ -110,11 +130,21 @@ public sealed partial class Match3DRewards {
                 flow.Notice("今日已毕业，可回首页查看回放");
                 yield break;
             }
-            if (reply.ok && reply.practiceOffered) {
-                string reason = reply.code == "hourly_quota_exhausted" ? "当前时段红包名额已满。" :
-                    reply.code == "test_tools" ? "测试道具账号体验练习局。" :
-                    reply.code == "practice_only" ? "今天只开放练习局。" : "今天的红包名额已满。";
-                flow.OfferPotElementaryPractice(reason, () => { if (!starting) StartCoroutine(BeginPotElementary(true, false)); });
+            if (!practice && !confirmed && reply.ok && reply.potRaceOffered) {
+                string owner = PotMasterReplayAccess.Account();
+                flow.OfferPotRace(dialog => {
+                    if (starting) return;
+                    if (owner != PotMasterReplayAccess.Account()) {
+                        flow.ClosePotElementary();
+                        flow.Notice("账号已变化，请重新挑战");
+                        return;
+                    }
+                    StartCoroutine(StartPotPractice(dialog, BeginPotElementary(false, false, confirmed: true), "正在准备挑战…"));
+                });
+                yield break;
+            }
+            if (!practice && reply.ok && reply.practiceOffered) {
+                OfferPotPractice("elementary", reply.code, () => BeginPotElementary(true, false));
                 yield break;
             }
             if (!reply.ok) { flow.Notice(reply.error); yield break; }
@@ -125,7 +155,7 @@ public sealed partial class Match3DRewards {
                 flow.Notice("小学局配置暂不可用，请稍后重试");
                 yield break;
             }
-            flow.BeginQualified(0, reply.runId, "elementary", reply.ruleVersion, level, reply.testToolsEnabled, 2);
+            flow.BeginQualified(0, reply.runId, "elementary", reply.ruleVersion, level, reply.testToolsEnabled, 2, practice || reply.elementaryMode == "practice");
         } finally { starting = false; }
     }
 

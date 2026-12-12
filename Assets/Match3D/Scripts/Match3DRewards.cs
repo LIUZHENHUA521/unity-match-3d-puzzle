@@ -5,8 +5,8 @@ using UnityEngine.Networking;
 public sealed partial class Match3DRewards : MonoBehaviour {
     [Serializable] public class Voucher {public string id,type,runId,recordId,rewardTier,status;public int money;public long createTime,expiresAt;}
     [Serializable] public class FragmentEntry {public string kind;public int delta;public long createdAt;public Voucher voucher;}
-    [Serializable] public class Reply {public int balance,sequence,dailyReward,ledgerCursor,clubGranted;public string date,communityQr,watchToken;public bool canClaim,elementaryClaimed,bachelorClaimed,eliteClaimed,clubJoined,recommended,communityClaimed;public int[] clubTasks,clubLegacyTasks,clubProgress;public int replaysToday,watchReward;public long serverNow,nextRefreshAt;public FragmentEntry[] entries;public Voucher voucher;public bool ok,testToolsEnabled,practiceOffered;public string error,code,runId,rewardTier,ruleVersion,elementaryMode,elementaryBill,paymentState,qrUrl,activityId;public Match3DDailyLevel level;public Voucher[] vouchers;public int nextCursor=-1;}
-    [Serializable] class StartBody {public string requestId,tier,themeId;public bool practice;public int levelProtocol=3;public string openingVersion=Match3DDailySnapshot.ResourceVersion;}
+    [Serializable] public class Reply {public int balance,sequence,dailyReward,ledgerCursor,clubGranted;public string date,communityQr,watchToken;public bool canClaim,elementaryClaimed,bachelorClaimed,eliteClaimed,clubJoined,recommended,communityClaimed;public int[] clubTasks,clubLegacyTasks,clubProgress;public int replaysToday,watchReward;public long serverNow,nextRefreshAt;public FragmentEntry[] entries;public Voucher voucher;public bool ok,testToolsEnabled,practiceOffered,practice,potRaceOffered;public string error,code,runId,rewardTier,ruleVersion,elementaryMode,elementaryBill,paymentState,qrUrl,activityId;public Match3DDailyLevel level;public Voucher[] vouchers;public int nextCursor=-1;}
+    [Serializable] class StartBody {public string requestId,tier,themeId,potRace;public bool practice,offerPractice;public int levelProtocol=3;public string openingVersion=Match3DDailySnapshot.ResourceVersion;}
     public static Match3DRewards Instance {get;private set;}
     string endpoint;bool starting;
     readonly System.Collections.Generic.HashSet<string> presented=new System.Collections.Generic.HashSet<string>();
@@ -35,7 +35,23 @@ public sealed partial class Match3DRewards : MonoBehaviour {
     public void Initialize(string url){Instance=this;endpoint=url.TrimEnd('/');}
     void OnDestroy(){if(Instance==this)Instance=null;}
     public void Begin(int theme,string tier,string themeId,int startStage=1){if(!starting)StartCoroutine(StartChallenge(theme,tier,themeId,startStage));}
-    IEnumerator StartChallenge(int theme,string tier,string themeId,int startStage){
+    void OfferPotPractice(string tier,string code,Func<IEnumerator> begin){
+        var flow=Match3DFlow.Instance;
+        string owner=PotMasterReplayAccess.Account();
+        flow.OfferPotPractice(tier,code,dialog=>{
+            if(starting)return;
+            if(owner!=PotMasterReplayAccess.Account()){flow.ClosePotElementary();flow.Notice("账号已变化，请重新挑战");return;}
+            StartCoroutine(StartPotPractice(dialog,begin()));
+        });
+    }
+    IEnumerator StartPotPractice(Match3DCommonDialog dialog,IEnumerator begin,string loading="正在准备练习局…"){
+        // Keep the dialog available for retry if the request fails after replacing a result screen.
+        dialog.SetBusy(true);
+        dialog.status.text=loading;
+        try{yield return begin;}
+        finally{if(dialog&&dialog.gameObject.activeInHierarchy)dialog.SetBusy(false);}
+    }
+    IEnumerator StartChallenge(int theme,string tier,string themeId,int startStage,bool practice=false){
         var flow=Match3DFlow.Instance;int screen=flow.ScreenVersion;starting=true;
         try{
             var account=Match3DInvitations.Instance;
@@ -48,13 +64,20 @@ public sealed partial class Match3DRewards : MonoBehaviour {
             if(PotHomeReplayState.WonToday(tier)){flow.Notice("今日已毕业，可回首页查看回放");yield break;}
             string date=Match3DFlow.Today;
             string owner=PotMasterReplayAccess.Account();
-            flow.Notice("正在确认红包挑战资格…");Reply result=null;
-            yield return Request("runs",JsonUtility.ToJson(new StartBody{requestId=Guid.NewGuid().ToString("N"),tier=tier,themeId=themeId}),r=>result=r);
+            if(!practice)flow.Notice("正在确认红包挑战资格…");
+            Reply result=null;
+            var body=new StartBody{requestId=Guid.NewGuid().ToString("N"),tier=tier,themeId=themeId,practice=practice,offerPractice=!practice};
+            yield return Request("runs",JsonUtility.ToJson(body),r=>result=r);
             if(!flow||flow.ScreenVersion!=screen||(owner!=null&&owner!=PotMasterReplayAccess.Account()))yield break;
             if(PotHomeReplayState.WonToday(tier)){flow.Notice("今日已毕业，可回首页查看回放");yield break;}
             if(result!=null&&result.ok){
+                if(!practice&&result.practiceOffered){
+                    OfferPotPractice(tier,result.code,()=>StartChallenge(theme,tier,themeId,startStage,true));
+                    yield break;
+                }
+                if(result.practice!=practice||result.rewardTier!=tier||string.IsNullOrEmpty(result.runId)){flow.Notice("开局信息无效，请稍后重试");yield break;}
                 if(result.level==null||!Match3DModelThemes.TryGet(result.level.modelThemeId,flow.SourceEnvironmentForTheme(theme),out var profile)||result.level.tier!=tier||!result.level.IsValid(profile.prefabs.Length)){flow.Notice("每日关卡配置无效，请更新游戏或稍后重试");yield break;}
-                Match3DFlow.Instance.BeginQualified(theme,result.runId,result.rewardTier,result.ruleVersion,result.level,result.testToolsEnabled,startStage);
+                Match3DFlow.Instance.BeginQualified(theme,result.runId,result.rewardTier,result.ruleVersion,result.level,result.testToolsEnabled,startStage,practice);
                 yield break;
             }
             if(result?.code=="daily_quota_claimed"){

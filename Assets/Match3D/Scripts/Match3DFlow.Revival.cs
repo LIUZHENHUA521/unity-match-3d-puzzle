@@ -21,9 +21,11 @@ public partial class Match3DFlow {
         float progress=DisplayProgress();
         var view=OpenModal("ReviveClear").GetComponent<Match3DReviveView>();
         var offer=Match3DRewardAcquisition.Next(Match3DRewardAcquisition.Entry.Revive);
-        view.Configure(progress,()=>WatchRevivalVideo(version,view,offer),()=>DeclineRevival(version));
+        bool canRevive=offer.route!=Match3DRewardAcquisition.Route.Unavailable;
+        view.Configure(progress,()=>WatchRevivalVideo(version,view,offer),()=>FinishRevivalFailure(version,declined:canRevive));
         view.DescribeReturnRevival();
         view.SetAcquisitionRoute(offer.route);
+        if(canRevive)Match3DRewardedVideo.RevivalInterstitial(show:false);
         return true;
     }
     void WatchRevivalVideo(int version,Match3DReviveView view,Match3DRewardAcquisition.Offer offer){
@@ -39,7 +41,7 @@ public partial class Match3DFlow {
     void AcceptRevival(int version,Match3DRewardAcquisition.Offer offer){
         if(!revivePending||version!=reviveVersion||ScreenName!="game")return;
         if(reviveClearUsed)return;
-        if(Stage!=1&&GameManager.Instance.currentLevelTime<=0){DeclineRevival(version);return;}
+        if(Stage!=1&&GameManager.Instance.currentLevelTime<=0){FinishRevivalFailure(version,declined:false);return;}
         if(!InputController.Instance.ReviveSourceTray())return;
         reviveClearUsed=true;
         Match3DRewardAcquisition.Commit(offer);
@@ -54,9 +56,10 @@ public partial class Match3DFlow {
         // If the tray could not be cleared completely, settle the remaining failure.
         if(InputController.Instance.objectsOnStack.Count>=7)HandleResult(false);
     }
-    void DeclineRevival(int version){
+    void FinishRevivalFailure(int version,bool declined){
         if(!revivePending||version!=reviveVersion||ScreenName!="game")return;
         revivePending=false;reviveVersion++;Time.timeScale=1;
         FinishSoloResult(false);
+        if(declined)Match3DRewardedVideo.RevivalInterstitial(show:true);
     }
 }
