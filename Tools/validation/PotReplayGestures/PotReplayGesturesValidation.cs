@@ -56,10 +56,11 @@ public static class PotReplayGesturesValidation {
         var hud=Object.FindObjectOfType<Match3DGameplayHUD>();
         Check(hud&&hud.footer.gameObject.activeInHierarchy&&hud.header.gameObject.activeSelf,"replay header and footer both visible");
         Check(!hud.footer.GetComponent<CanvasGroup>().blocksRaycasts&&!hud.footer.GetComponent<CanvasGroup>().interactable,"replay footer cannot trigger live actions");
-        Check(hud.quantities.All(q=>!q.transform.parent.gameObject.activeSelf),"replay never displays current account inventory");
+        CheckToolBadges(player,hud,data);
         Check(Enumerable.Range(0,4).All(i=>hud.ReplayToolTarget(i).gameObject.activeInHierarchy),"all four tool icons stay visible");
         var tray=(RectTransform)typeof(Match3DTray).GetField("tray",Private).GetValue(Match3DTray.Instance);
         Check(tray.gameObject.activeInHierarchy,"seven-slot tray background visible in replay");
+        yield return TrayChecks(player,data);
         var timeline=(PotReplayGestures)typeof(PotReplayPlayer).GetField("gestures",Private).GetValue(player);
         Check(timeline.cues.Count(c=>c.target==PotReplayGestures.Target.Item)==data.events.Count(e=>e.type=="pick"&&e.value==0),"manual picks shown; magnet and probe pickups never duplicate clicks");
         var manual=timeline.cues.First(c=>c.target==PotReplayGestures.Target.Item);player.Seek(manual.time+.06f);yield return null;
@@ -92,22 +93,108 @@ public static class PotReplayGesturesValidation {
         Object.FindObjectOfType<Match3DSettingsSkin>().support.onClick.Invoke();yield return null;Check(!PotReplayPlayer.Active&&Time.timeScale==1,"exit restores game time and removes replay state");
         Check(GameObject.Find("Pot replay gestures")==null,"exit disposes hand overlay");
     }
+    static IEnumerator TrayChecks(PotReplayPlayer player,PotReplayData data){
+        // Find an actual landed row, retaining unchanged objects across delta frames.
+        var poses=new Dictionary<int,PotReplayPose>();
+        PotReplayFrame landed=null,flight=null,merge=null;
+        int mergingId=-1;
+        var rows=new List<PotReplayFrame>();
+        foreach(var frame in data.frames){
+            foreach(var item in frame.items)poses[item.id]=item;
+            if(!frame.orthographic)continue;
+            Vector3 Local(int id)=>Quaternion.Inverse(frame.cameraRotation)*(poses[id].p-frame.cameraPosition);
+            if(landed!=null&&merge==null){
+                var moving=frame.items.FirstOrDefault(p=>p.visible&&p.zone==3&&Mathf.Abs(Local(p.id).z-1.58f)<.002f);
+                if(moving!=null){merge=frame;mergingId=moving.id;}
+            }
+            if(flight==null&&frame.tray.Length==1&&Local(frame.tray[0]).z>2)flight=frame;
+            if(frame.tray.Length<2)continue;
+            float step=-Local(frame.tray[0]).x/3;
+            if(step>0&&frame.tray.Select((id,i)=>new{p=Local(id),i}).All(x=>
+                Mathf.Abs(x.p.z-1.58f)<.002f&&Mathf.Abs(x.p.x-(x.i-3)*step)<.002f&&
+                Mathf.Abs(x.p.y-Local(frame.tray[0]).y)<.002f)){
+                rows.Add(frame);
+                if(landed==null||frame.tray.Length>landed.tray.Length)landed=frame;
+            }
+        }
+        Check(landed!=null,"recording contains a settled tray row");
+        var objects=(Dictionary<int,GameObject>)typeof(PotReplayPlayer).GetField("objects",Private).GetValue(player);
+        var camera=Camera.main;float originalAspect=camera.aspect;
+        var source=PotReplayState.At(data,landed.t,out _);
+        int first=landed.tray[0],board=source.Values.First(p=>p.visible&&p.zone==0).id;
+        float originalStep=Vector3.Distance(source[first].p,source[landed.tray[1]].p);
+        var tray=Match3DTray.Instance;
+        void Verify(string label){
+            float step=Vector3.Distance(tray.SlotPosition(1),tray.SlotPosition(0));
+            float error=0;
+            for(int i=0;i<landed.tray.Length;i++){
+                var item=objects[landed.tray[i]].transform;
+                error=Mathf.Max(error,Vector3.Distance(item.position,tray.SlotPosition(i))/step);
+            }
+            Check(error<.005f,label+" max tray error (cells) "+error);
+            Check(Mathf.Abs(objects[first].transform.localScale.x/source[first].s.x-step/originalStep)<.003f,label+" scale follows slot spacing");
+            Check(objects[board].transform.position==source[board].p,label+" board pose unchanged");
+        }
+        try{
+            camera.aspect=9f/16;player.Seek(landed.t);Verify("desktop portrait");
+            Capture(player,landed.t,"pot-replay-tray",720,1280);
+            float maxError=0;
+            for(int n=0;n<rows.Count;n+=Mathf.Max(1,rows.Count/20)){
+                var row=rows[n];player.Seek(row.t);
+                float step=Vector3.Distance(tray.SlotPosition(1),tray.SlotPosition(0));
+                for(int i=0;i<row.tray.Length;i++)
+                    maxError=Mathf.Max(maxError,Vector3.Distance(objects[row.tray[i]].transform.position,tray.SlotPosition(i))/step);
+            }
+            Check(maxError<.005f,"sampled rows throughout replay, max error (cells) "+maxError);
+            player.Seek(landed.t);
+            foreach(float aspect in new[]{720f/1565,3f/4,16f/9}){
+                camera.aspect=aspect;yield return null;yield return null;
+                Verify("paused resize "+aspect);
+            }
+            if(merge!=null){
+                player.Seek(merge.t);
+                var local=camera.transform.InverseTransformPoint(objects[mergingId].transform.position);
+                Check(Mathf.Abs(local.y-camera.transform.InverseTransformPoint(tray.SlotPosition(3)).y)<.01f,"visible merge remains on tray after logical removal");
+            }
+            if(flight!=null){
+                player.Seek(flight.t);
+                var item=objects[flight.tray[0]].transform;
+                Check(Vector3.Distance(item.position,tray.SlotPosition(0))>.1f,"in-flight pickup is not snapped to its logical cell");
+            }
+            player.Seek(landed.t);Verify("seek after resize");
+        }finally{camera.aspect=originalAspect;player.Seek(0);}
+    }
     static IEnumerator ControlsChecks(PotReplayPlayer player,Match3DGameplayHUD hud,PotReplayData data,RectTransform hand){
         var view=hud.GetComponent<Match3DUIView>();var slider=hud.header.GetComponentInChildren<PotReplayProgress>();
         var speed=hud.header.Find("Pot replay speed");var minus=speed.Find("Zoom out").GetComponent<Button>();var plus=speed.Find("Zoom in").GetComponent<Button>();
         Check(slider&&slider.fillRect&&slider.handleRect&&view.Get<Button>("Pause").IsInteractable(),"original pause, speed controls and artist progress bar are available");
         Check(GameObject.Find("Pot replay overlay")==null&&!hud.GetComponentsInChildren<Text>().Any(t=>t.text=="退出回放"||t.text=="暂停 / 继续"),"standalone replay buttons and pale panel removed");
-        player.SetSpeed(.5f);yield return null;Check(!minus.interactable&&plus.interactable,"minimum speed disables minus only");
+        var centre=speed.Find("Reset camera").GetComponent<Button>();
+        bool Bright()=>new[]{minus,centre,plus}.All(b=>b.image.canvasRenderer.GetColor()==Color.white);
+        void CheckTip(Button button,string expected){
+            float before=player.Speed;
+            button.onClick.Invoke();
+            var tip=(Match3DTips)typeof(Match3DFlow).GetField("tips",Private).GetValue(Match3DFlow.Instance);
+            Check(tip&&tip.gameObject.activeInHierarchy&&tip.GetComponent<Match3DUIView>().Get<Text>("Message").text==expected&&player.Speed==before,expected);
+            if(button!=centre)Capture(player,player.CurrentTime,button==minus?"pot-replay-min-speed":"pot-replay-max-speed",720,1565);
+            tip.Hide();
+        }
+        player.SetSpeed(.5f);yield return null;
+        Check(minus.IsInteractable()&&centre.IsInteractable()&&plus.IsInteractable()&&Bright(),"all replay controls stay bright at minimum speed");
+        CheckTip(minus,"已是最低倍速");
+        CheckTip(centre,"点击两侧的加减号调整倍速");
         plus.onClick.Invoke();Check(Mathf.Abs(player.Speed-1)<.001f,"plus adds half speed");
         minus.onClick.Invoke();Check(Mathf.Abs(player.Speed-.5f)<.001f,"minus subtracts half speed");
-        player.SetSpeed(3);yield return null;Check(minus.interactable&&!plus.interactable,"maximum speed disables plus only");
+        player.SetSpeed(3);yield return null;
+        Check(minus.IsInteractable()&&centre.IsInteractable()&&plus.IsInteractable()&&Bright(),"all replay controls stay bright at maximum speed");
+        CheckTip(plus,"已是最高倍速");
         player.SetSpeed(1);player.Seek(data.duration*.25f);player.Pause();yield return null;
         Check(player.IsPlaying,"replay runs before opening settings");
         view.Get<Button>("Pause").onClick.Invoke();yield return null;
         float stopped=player.CurrentTime;Vector3 handPosition=hand.position;yield return null;yield return null;
         Check(player.SettingsOpen&&!player.IsPlaying&&player.CurrentTime==stopped&&hand.position==handPosition,"original pause button opens settings and freezes replay and gesture");
         player.SetSpeed(3);slider.onValueChanged.Invoke(.9f);yield return null;
-        Check(player.Speed==1&&player.CurrentTime==stopped&&!slider.IsInteractable()&&!plus.IsInteractable()&&!minus.IsInteractable(),"settings blocks speed and progress changes");
+        Check(player.Speed==1&&player.CurrentTime==stopped&&!slider.IsInteractable()&&!plus.IsInteractable()&&!minus.IsInteractable()&&!centre.IsInteractable()&&Bright(),"settings blocks changes without dimming speed controls");
         Object.FindObjectOfType<Match3DSettingsSkin>().GetComponent<Match3DUIView>().Get<Button>("Close").onClick.Invoke();yield return null;
         Check(!player.SettingsOpen&&player.IsPlaying&&player.CurrentTime>stopped&&Time.timeScale==0&&Match3DFlow.Instance.BlocksGameplay,"closing settings resumes only replay while live simulation stays locked");
         Canvas.ForceUpdateCanvases();var rect=(RectTransform)slider.transform;
@@ -135,6 +222,31 @@ public static class PotReplayGesturesValidation {
         Canvas.ForceUpdateCanvases();slider.value=.5f;
         Check(Mathf.Abs(slider.fillRect.rect.width-630)<.1f&&Mathf.Abs(slider.handleRect.anchoredPosition.x)<.1f&&Mathf.Abs(slider.handleRect.rect.height-81)<.1f,"progress fill and thumb use correct track geometry");
         Capture(player,data.duration*.4f,"pot-replay-controls",720,1565);
+    }
+    static void CheckToolBadges(PotReplayPlayer player,Match3DGameplayHUD hud,PotReplayData data){
+        var uses=data.events.Where(e=>e.type=="tool"&&e.value>=0&&e.value<BoardTools.ToolCount&&e.t>0&&e.t<=data.duration).OrderBy(e=>e.t).ToArray();
+        var grey=(Sprite)typeof(Match3DGameplayHUD).GetField("usedBackground",Private).GetValue(hud);
+        Check(grey,"replay has a grey spent background");
+        void At(float time,string label){
+            player.Seek(time);
+            for(int i=0;i<BoardTools.ToolCount;i++){
+                int count=uses.Count(e=>e.value==i&&e.t>time);
+                var text=hud.quantities[i];var badge=text.transform.parent.GetComponent<Image>();
+                var button=hud.ReplayToolTarget(i).GetComponent<Image>();
+                bool correct=count==0?!badge.gameObject.activeSelf&&button.sprite==grey:
+                    text.isActiveAndEnabled&&text.text==count.ToString()&&badge.sprite.name!="image_add_circle"&&button.sprite!=grey;
+                Check(correct,label+" tool "+i+" remaining "+count);
+            }
+        }
+        At(0,"start");
+        if(uses.Length>0){
+            At(uses[0].t,"first use");
+            At(uses[0].t,"same time");
+            At(uses.Last().t,"last use");
+            At(uses.Last().t*.99999f,"rewind before last use");
+        }
+        At(data.duration,"end");
+        At(0,"restart");
     }
     static void TimelineChecks(RectTransform parent){
         var pos=Camera.main.ViewportToWorldPoint(new Vector3(.4f,.6f,8));var data=new PotReplayData{duration=10,opening=new Match3DDailyStage{items=new[]{new Match3DDailyItem{id=1,position=pos}}}};
@@ -166,6 +278,7 @@ public static class PotReplayGesturesValidation {
             camera.targetTexture=rt;camera.aspect=width/(float)height;
             foreach(var c in overlays){c.renderMode=RenderMode.ScreenSpaceCamera;c.worldCamera=camera;c.planeDistance=.5f;}
             Canvas.ForceUpdateCanvases();player.Seek(time);Match3DTray.Instance.SendMessage("LateUpdate");Canvas.ForceUpdateCanvases();player.Seek(time);
+            Object.FindObjectOfType<Match3DGameplayHUD>().SendMessage("LateUpdate");Canvas.ForceUpdateCanvases();
             camera.Render();RenderTexture.active=rt;texture.ReadPixels(new Rect(0,0,width,height),0,0);texture.Apply();File.WriteAllBytes(Output+"/"+name+".png",texture.EncodeToPNG());
         }finally{for(int i=0;i<overlays.Length;i++){overlays[i].renderMode=RenderMode.ScreenSpaceOverlay;overlays[i].worldCamera=oldCameras[i];overlays[i].planeDistance=distances[i];}camera.targetTexture=previous;camera.aspect=aspect;RenderTexture.active=active;Object.DestroyImmediate(texture);rt.Release();Object.DestroyImmediate(rt);}
     }

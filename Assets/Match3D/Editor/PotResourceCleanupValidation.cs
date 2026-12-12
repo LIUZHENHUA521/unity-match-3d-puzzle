@@ -29,6 +29,7 @@ public static class PotResourceCleanupValidation {
         }
         var library=Resources.Load<Match3DTheme>("Match3D/ThemeLibrary");
         Check(library.homeMusic&&library.gameMusic&&library.clickSound&&library.selectSound&&library.matchSound,"retained music and interaction sounds assigned");
+        Check(library.homeMusic.name=="Carefree"&&library.gameMusic.name=="PotWackyWobblings"&&Mathf.Abs(library.gameMusic.length-40f)<.05f,"home and 40-second gameplay music assigned separately");
         Check(library.winSound&&library.winSound.name=="pot-victory"&&!library.loseSound,"explicit victory sound assigned; retired lose sound absent");
         EditorSettings.enterPlayModeOptionsEnabled=true;
         EditorSettings.enterPlayModeOptions=EnterPlayModeOptions.DisableDomainReload;

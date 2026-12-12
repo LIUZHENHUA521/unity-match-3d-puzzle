@@ -14,6 +14,8 @@ public sealed class BoardCameraZoom : MonoBehaviour {
         !Match3DFlow.Instance.BlocksGameplay;
     Match3DThemePresentation presentation;
     Vector2 offset, previousMidpoint;
+    Vector3 lastViewport;
+    bool resizePending;
     float previousDistance;
     int firstFinger, secondFinger;
     bool tracking, rejected, restoring, singleOnUI;
@@ -24,7 +26,7 @@ public sealed class BoardCameraZoom : MonoBehaviour {
     void OnDestroy() { if (Instance == this) Instance = null; }
     void OnApplicationFocus(bool focus) { if (!focus) CancelGesture(); }
     void OnApplicationPause(bool paused) { if (paused) CancelGesture(); }
-    public void BindPresentation(Match3DThemePresentation owner) { presentation = owner; ResetView(); }
+    public void BindPresentation(Match3DThemePresentation owner) { presentation = owner; lastViewport = default; resizePending = false; ResetView(); }
     public void ReleasePresentation(Match3DThemePresentation owner) {
         if (presentation != owner) return;
         ResetView(); presentation = null;
@@ -49,9 +51,9 @@ public sealed class BoardCameraZoom : MonoBehaviour {
         var camera = Camera.main;
         if (!camera || !camera.pixelRect.Contains(point)) return false;
         float unit = 720f / Mathf.Max(1, Screen.width);
-        float bottom = GameplayBoardLayout.Enabled ? GameplayBoardLayout.ProbeY(camera) + GameplayBoardLayout.ProbeHeight * .5f : 310;
+        float bottom = GameplayBoardLayout.Enabled ? GameplayBoardLayout.ProbeRect.yMax : 310;
         return point.y * unit > bottom + GameplayBoardLayout.SafeBottom &&
-            point.y < Screen.safeArea.yMax - 180 / unit;
+            point.y * unit < GameplayBoardLayout.BoardTop(camera);
     }
     // Called before the normal pointer path, including when a modal has blocked play.
     public bool ProcessTouches(System.Func<Vector2, bool> onUI) {
@@ -115,7 +117,9 @@ public sealed class BoardCameraZoom : MonoBehaviour {
         if (InputController.Instance) InputController.Instance.CancelSelection();
         float next = Mathf.Clamp(Mathf.Round((Zoom + delta) * 5) / 5, MinZoom, MaxZoom);
         var camera = Camera.main;
-        if (camera) Gesture(camera.pixelRect.center, camera.pixelRect.center, next / Zoom);
+        if (!camera) return;
+        Vector2 focus = GameplayBoardLayout.Enabled ? (Vector2)camera.WorldToScreenPoint(presentation.PanBowlCenter) : camera.pixelRect.center;
+        Gesture(focus, focus, next / Zoom);
     }
     public void Restore() {
         if (!CanInteract || !MotionReady) return;
@@ -132,6 +136,20 @@ public sealed class BoardCameraZoom : MonoBehaviour {
         if (!restoring) offset = ClampOffset(offset, baseSize, camera.aspect, Zoom);
         camera.orthographicSize = baseSize / Zoom;
         camera.transform.position += camera.transform.right * offset.x + camera.transform.up * offset.y;
+        if (GameplayBoardLayout.Enabled) {
+            var viewport = new Vector3(camera.aspect, Match3DGameplayHUD.SafeTop, GameplayBoardLayout.SafeBottom);
+            if (lastViewport.x > 0 && viewport != lastViewport) resizePending = true;
+            lastViewport = viewport;
+            // A resized tray has new anchors. Let active flights complete before
+            // snapping to them, even if the camera has already stopped moving.
+            if (resizePending) {
+                if (!MotionReady) return;
+                resizePending = false;
+                if (InputController.Instance) InputController.Instance.FitSettledTray();
+                BoardTools.FitSettledStorage();
+                return;
+            }
+        }
         if ((camera.transform.position-oldPosition).sqrMagnitude < 1e-12f && Mathf.Abs(camera.orthographicSize-oldSize) < 1e-6f) return;
         CollectForeground(foreground);
         // Settled tray/storage models use world-space positions. Preserve their screen pose

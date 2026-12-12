@@ -51,6 +51,8 @@ public sealed partial class Match3DInvitations : MonoBehaviour {
     public bool MailLoaded {get;private set;}
     [Serializable] class MailBody {public string id;public int cursor;}
     string endpoint,token;bool logging;float loginDeadline;
+    bool communityRefreshPending;
+    public static event Action<string> PotCommunityChecked;
     string PendingKey=>"goose.invites.pending."+(State!=null?State.inviteCode:"");
 #if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
     [DllImport("__Internal")] static extern void GooseInvitesInit(string target);
@@ -67,10 +69,15 @@ public sealed partial class Match3DInvitations : MonoBehaviour {
         Refresh();
     }
     void OnDestroy(){if(Instance==this)Instance=null;}
-    void Update(){if(logging&&Time.realtimeSinceStartup>loginDeadline){logging=false;SetStatus("登录超时，请重试");}PollSignIn();}
+    void Update(){
+        if(logging&&Time.realtimeSinceStartup>loginDeadline){logging=false;SetStatus("登录超时，请重试");}
+        if(communityRefreshPending&&!Busy&&!logging) Refresh();
+        PollSignIn();
+    }
     public int Inventory(int type)=>Ready&&State.inventory!=null&&type>=0&&type<State.inventory.Length?State.inventory[type]:0;
     void SetStatus(string value){Status=value;Changed?.Invoke();}
     public void Refresh(){if(Busy||logging)return;
+        communityRefreshPending=false;
 #if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
         logging=true;loginDeadline=Time.realtimeSinceStartup+25;SetStatus("正在登录微信…");GooseInvitesLogin();
 #elif UNITY_EDITOR
@@ -80,9 +87,48 @@ public sealed partial class Match3DInvitations : MonoBehaviour {
 #endif
     }
     [UnityEngine.Scripting.Preserve]
-    public void OnInvitationBridge(string json){var data=JsonUtility.FromJson<Bridge>(json);if(data.refresh){Refresh();return;}if(!string.IsNullOrEmpty(data.error)){logging=false;SetStatus(data.error);return;}if(!string.IsNullOrEmpty(data.code)){logging=false;if(!Busy)StartCoroutine(Login(data));}}
-    IEnumerator Login(Bridge data){Busy=true;Reply reply=null;yield return Request("login",JsonUtility.ToJson(new LoginBody{code=data.code,inviter=data.inviter,communityCode=data.communityCode}),r=>reply=r,false);
-        if(reply!=null){if(State!=null&&State.inviteCode!=reply.inviteCode){Mails.Clear();MailLoaded=false;MailAttention=false;MailNextCursor=-1;MailChanged?.Invoke();}token=reply.token;Match3DRewardAcquisition.ApplyRemote(reply.potAcquisition);Apply(reply);yield return Recover();yield return FetchMail("list",null,0);}Busy=false;Changed?.Invoke();if(Ready)RefreshSignIn();
+    public void OnInvitationBridge(string json){
+        var data=JsonUtility.FromJson<Bridge>(json);
+        if(data.refresh){
+            // wx.login picks up a scan until it returns. A later scan needs a new login after the inventory lock.
+            if(Busy&&!string.IsNullOrEmpty(data.communityCode)) communityRefreshPending=true;
+            Refresh();
+            return;
+        }
+        if(!string.IsNullOrEmpty(data.error)){logging=false;SetStatus(data.error);return;}
+        if(!string.IsNullOrEmpty(data.code)){logging=false;if(!Busy)StartCoroutine(Login(data));}
+    }
+    IEnumerator Login(Bridge data){
+        Busy=true;
+        Reply reply=null;
+        yield return Request("login",JsonUtility.ToJson(new LoginBody{code=data.code,inviter=data.inviter,communityCode=data.communityCode}),r=>reply=r,false);
+        bool scanned=!string.IsNullOrEmpty(data.communityCode);
+        if(reply!=null){
+            if(State!=null&&State.inviteCode!=reply.inviteCode){Mails.Clear();MailLoaded=false;MailAttention=false;MailNextCursor=-1;MailChanged?.Invoke();}
+            token=reply.token;Match3DRewardAcquisition.ApplyRemote(reply.potAcquisition);Apply(reply);
+            if(scanned) StartCoroutine(CheckCommunityGift(reply.inviteCode));
+            yield return Recover();
+            yield return FetchMail("list",null,0);
+        }else if(scanned&&Match3DFlow.Instance){
+            Match3DFlow.Instance.Notice("入群礼未确认，请重新扫码");
+        }
+        Busy=false;Changed?.Invoke();if(Ready)RefreshSignIn();
+    }
+
+    IEnumerator CheckCommunityGift(string owner){
+        var rewards=Match3DRewards.Instance;
+        Match3DRewards.Reply wallet=null;
+        if(rewards) yield return rewards.Request("pot-fragments/state","{}",r=>wallet=r);
+        if(!Ready||State.inviteCode!=owner) yield break;
+        PotCommunityChecked?.Invoke(owner);
+        // The existing login endpoint grants the gift but doesn't distinguish a repeat scan.
+        if(Match3DFlow.Instance) Match3DFlow.Instance.Notice(CommunityGiftStatus(wallet));
+    }
+
+    static string CommunityGiftStatus(Match3DRewards.Reply wallet){
+        if(wallet?.ok!=true) return "入群礼未确认，请查看碎片明细";
+        if(wallet.communityClaimed) return "入群礼已领取，共 10 片，每账号限一次";
+        return string.IsNullOrEmpty(wallet.communityQr)?"入群礼暂未开放":"领奖码无效，请使用群内最新领奖码";
     }
     void Apply(Reply reply){if(State==null||State.inviteCode!=reply.inviteCode)ClearSignIn();State=reply;SetStatus("");}
     IEnumerator Request(string route,string body,Action<Reply> callback,bool retry=true){

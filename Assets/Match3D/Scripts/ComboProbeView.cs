@@ -140,7 +140,7 @@ public sealed class ComboProbeView : MonoBehaviour {
         var camera = Camera.main; if (!root || !camera) return;
         canvas.worldCamera = camera;
         root.SetPositionAndRotation(GameplayBoardLayout.Point(camera, 0, GameplayBoardLayout.ProbeY(camera), PanelWorldDepth), camera.transform.rotation);
-        root.localScale = Vector3.one * GameplayBoardLayout.WorldPerPoint(camera);
+        root.localScale = Vector3.one * (GameplayBoardLayout.WorldPerPoint(camera) * GameplayBoardLayout.RegionScale(camera));
     }
     public void Refresh() {
         if (!owner || !root) return;

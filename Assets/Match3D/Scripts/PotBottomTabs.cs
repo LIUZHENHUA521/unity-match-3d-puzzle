@@ -8,8 +8,9 @@ public sealed class PotBottomTabs : MonoBehaviour {
     public enum Tab { Exchange, Glory, Home, Ranking, Collection }
 
     const int Count = 5, CellWidth = 144, AtlasStride = 148, TeamAtlasColumn = 5;
-    const int BackgroundHeight = 152, BarHeight = 169;
-    const float IconY = 26, SelectedLift = 24, SlideDuration = .16f;
+    const int BackgroundHeight = 152, BarHeight = 169, DividerWidth = 2;
+    const float IconY = 26, SelectedLift = 24;
+    internal const float SlideDuration = .16f;
     const float ContentDuration = .22f;
     static readonly Color32 DividerColor = new Color32(20, 86, 154, 255);
 
@@ -114,7 +115,7 @@ public sealed class PotBottomTabs : MonoBehaviour {
         }
         for (int i = 1; i < Count; i++) {
             dividers[i - 1] = Divider(art, "Tab divider " + i);
-            dividers[i - 1].sizeDelta = new Vector2(1, BackgroundHeight);
+            dividers[i - 1].sizeDelta = new Vector2(DividerWidth, BackgroundHeight);
             insetDividers[i - 1] = Divider(inset, "Inset divider " + i);
             insetDividers[i - 1].anchorMax = Vector2.up;
         }
@@ -135,13 +136,15 @@ public sealed class PotBottomTabs : MonoBehaviour {
 
         float artUnitsPerPixel = art.rect.width / (artPixels.y - artPixels.x);
         float insetUnitsPerPixel = inset.rect.width / (insetPixels.y - insetPixels.x);
+        // Scale the PSD's 2 px divider with the bar, then share its snapped edges with the inset.
+        int widthPixels = Mathf.Max(1, Mathf.RoundToInt(DividerWidth / artUnitsPerPixel));
         for (int i = 0; i < dividers.Length; i++) {
-            // Use the same screen-pixel column on both sides of the safe-area seam.
-            float x = Mathf.Floor(artPixels.x + (i + 1) * CellWidth / artUnitsPerPixel);
+            float center = artPixels.x + (i + 1) * CellWidth / artUnitsPerPixel;
+            float x = Mathf.Round(center - widthPixels * .5f);
             dividers[i].anchoredPosition = Vector2.right * ((x - artPixels.x) * artUnitsPerPixel);
-            dividers[i].sizeDelta = new Vector2(artUnitsPerPixel, BackgroundHeight);
+            dividers[i].sizeDelta = new Vector2(widthPixels * artUnitsPerPixel, BackgroundHeight);
             insetDividers[i].anchoredPosition = Vector2.right * ((x - insetPixels.x) * insetUnitsPerPixel);
-            insetDividers[i].sizeDelta = Vector2.right * insetUnitsPerPixel;
+            insetDividers[i].sizeDelta = Vector2.right * (widthPixels * insetUnitsPerPixel);
         }
     }
 
@@ -162,12 +165,15 @@ public sealed class PotBottomTabs : MonoBehaviour {
             insetTiles[i].uvRect = UV(atlasX, 2 + BackgroundHeight - 1, CellWidth, 1);
             if (buttons[i]) buttons[i].interactable = !active;
 
-            var icon = icons[i];
-            float y = IconY + (active ? SelectedLift : 0);
-            icon.DOKill();
-            if (immediate) icon.anchoredPosition = new Vector2(icon.anchoredPosition.x, y);
-            else icon.DOAnchorPosY(y, SlideDuration).SetEase(active ? Ease.OutBack : Ease.OutQuad).SetUpdate(true).SetLink(gameObject);
+            SetTabHeight(icons[i], IconY + (active ? SelectedLift : 0), active, immediate);
         }
+    }
+
+    internal static void SetTabHeight(RectTransform tab, float y, bool active, bool immediate) {
+        tab.DOKill();
+        if (immediate) tab.anchoredPosition = new Vector2(tab.anchoredPosition.x, y);
+        else tab.DOAnchorPosY(y, SlideDuration).SetEase(active ? Ease.OutBack : Ease.OutQuad).SetUpdate(true)
+            .SetLink(tab.gameObject, LinkBehaviour.CompleteOnDisable);
     }
 
     internal void PlayContentEntrance(int direction) {
@@ -187,11 +193,15 @@ public sealed class PotBottomTabs : MonoBehaviour {
             for (int i = 0; i < childCount; i++) content.GetChild(0).SetParent(motion, false);
             mask = content.gameObject.AddComponent<RectMask2D>();
         }
+        SlideContent(motion, mask, direction);
+    }
+
+    internal static void SlideContent(RectTransform motion, RectMask2D mask, int direction) {
         motion.DOKill();
         mask.enabled = true;
-        motion.anchoredPosition = Vector2.right * (Mathf.Sign(direction) * content.rect.width * .24f);
+        motion.anchoredPosition = Vector2.right * (Mathf.Sign(direction) * motion.rect.width * .24f);
         motion.DOAnchorPosX(0, ContentDuration).SetEase(Ease.OutCubic).SetUpdate(true)
-            .SetLink(content.gameObject, LinkBehaviour.KillOnDisable)
+            .SetLink(mask.gameObject, LinkBehaviour.KillOnDisable)
             .OnKill(() => {
                 if (motion) motion.anchoredPosition = Vector2.zero;
                 if (mask) mask.enabled = false;

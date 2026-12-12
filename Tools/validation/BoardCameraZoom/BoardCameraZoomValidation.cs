@@ -97,6 +97,52 @@ public static class BoardCameraZoomValidation {
         foreach(var item in items){ItemFlightMotion.Forget(item);UnityEngine.Object.DestroyImmediate(item);}
         UnityEngine.Object.DestroyImmediate(prefab);
     }
+    static void CheckZoomButtons(Match3DFlow flow, BoardCameraZoom zoom, BoardCameraZoomControls controls, Action fit) {
+        var buttons = controls.GetComponentsInChildren<Button>();
+        var canvas = new GameObject("Pot zoom tips", typeof(Canvas)).GetComponent<Canvas>();
+        Set(flow, "canvas", canvas);
+        var audio = flow.gameObject.AddComponent<AudioSource>();
+        Set(flow, "effects", audio);
+        flow.library.clickSound = AudioClip.Create("Pot zoom click", 44100, 1, 44100, false);
+        bool hadEffects = PlayerPrefs.HasKey("goose.effects");
+        int effects = PlayerPrefs.GetInt("goose.effects", 1);
+        void Press(int index, string tip = null) {
+            controls.SendMessage("LateUpdate");
+            foreach (var button in buttons)
+                Check(button.IsInteractable() && button.image.canvasRenderer.GetColor() == Color.white, button.name + " stays active at " + zoom.Zoom);
+            var tips = canvas.GetComponentInChildren<Match3DTips>(true);
+            if (tips) tips.Hide();
+            audio.Stop();
+            float before = zoom.Zoom;
+            buttons[index].onClick.Invoke();
+            Check(audio.isPlaying == (tip == null && flow.SettingsEffects), buttons[index].name + " respects click sound and action availability");
+            var shown = canvas.GetComponentInChildren<Match3DTips>();
+            if (tip == null) Check(!shown, "valid zoom action has no tip");
+            else Check(shown && shown.GetComponent<Match3DUIView>().Get<Text>("Message").text == tip && zoom.Zoom == before, tip);
+        }
+        try {
+            PlayerPrefs.SetInt("goose.effects", 1);
+            Check(buttons.Length == 3, "three zoom buttons");
+            Press(0, "已缩至最小");
+            Press(1, "已是原始大小");
+            Set(InputController.Instance, "<IsResolving>k__BackingField", true);
+            Press(2, "暂时无法缩放，请稍后再试");
+            Set(InputController.Instance, "<IsResolving>k__BackingField", false);
+            Press(2); fit(); Check(Mathf.Abs(zoom.Zoom - 1.2f) < .001f, "plus button steps by 0.2");
+            Press(2); fit(); Press(2); fit();
+            Check(zoom.Zoom == BoardCameraZoom.MaxZoom, "plus button reaches upper limit");
+            Press(2, "已放至最大");
+            Press(0); fit(); Check(Mathf.Abs(zoom.Zoom - 1.4f) < .001f, "minus button steps by 0.2");
+            Press(1); for (int frame = 0; frame < 60; frame++) fit();
+            Check(zoom.Zoom == BoardCameraZoom.MinZoom, "centre button restores original zoom");
+            PlayerPrefs.SetInt("goose.effects", 0);
+            Press(2); fit();
+        } finally {
+            if (hadEffects) PlayerPrefs.SetInt("goose.effects", effects);
+            else PlayerPrefs.DeleteKey("goose.effects");
+            UnityEngine.Object.DestroyImmediate(canvas.gameObject);
+        }
+    }
     public static void Run() {
         try {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
@@ -189,9 +235,7 @@ public static class BoardCameraZoomValidation {
             var controls = new GameObject("HUD", typeof(RectTransform)).AddComponent<BoardCameraZoomControls>();
             Match3DDefaultFont.InitializeFallback(); controls.Build((RectTransform)controls.transform);
             zoom.ProcessContacts(0, default, default, p => false); controls.SendMessage("LateUpdate");
-            var buttons = controls.GetComponentsInChildren<Button>();
-            Check(buttons.Length == 3 && !buttons[0].interactable && buttons[2].interactable, "HUD lower boundary button state");
-            buttons[2].onClick.Invoke(); Fit(); Check(Mathf.Abs(zoom.Zoom - 1.2f) < .001f, "plus button steps by 0.2");
+            CheckZoomButtons(flow, zoom, controls, Fit);
             Set(presentation, "camera", camera); Set(presentation, "zoom", zoom);
             presentation.Fit(); float fittedSize = camera.orthographicSize;
             presentation.Fit(); Check(Mathf.Abs(camera.orthographicSize - fittedSize) < .00001f && Mathf.Abs(fittedSize - Match3DThemePresentation.Size(camera.aspect) / zoom.Zoom) < .00001f && zoom.Zoom > 1, "per-frame board fitting preserves zoom");

@@ -135,10 +135,12 @@ public partial class Match3DFlow {
         dailyLevel.opening=new Match3DDailySnapshot{stages=new Match3DDailyStage[2]};dailyLevel.opening.stages[stage-1]=opening;
         ComboProbeController.BeginStage(true,level.seed);
         SpawnDailyOpening(SourceProfile(stage==1).prefabs,stage==1,null,null,animate:false);HUD(replay:true);BlocksGameplay=true;Music(library.gameMusic);
+        if(gameplayHUD)gameplayHUD.SetReplayMode();
     }
     public void LockPotReplay(){ScreenName="pot-replay";BlocksGameplay=true;GameManager.Instance.gameStatus=GameManager.GameStatus.PREPARING;
-        if(gameplayHUD){gameplayHUD.SetReplayMode();gameplayHUD.GetComponent<Match3DUIView>().Bind("Pause",ShowPotReplaySettings);}
+        if(gameplayHUD)gameplayHUD.GetComponent<Match3DUIView>().Bind("Pause",ShowPotReplaySettings);
     }
+    public void UpdatePotReplayTools(int[] remaining){if(gameplayHUD)gameplayHUD.ShowReplayTools(remaining);}
     public RectTransform PotReplayHeader=>gameplayHUD.header;
     public void UpdatePotReplayTime(float seconds){
         int t=Mathf.CeilToInt(Mathf.Max(0,seconds));

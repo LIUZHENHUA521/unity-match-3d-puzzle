@@ -5,8 +5,11 @@ using UnityEngine.UI;
 
 public sealed partial class PotExchangeView {
     const float Width = 720, NavHeight = 168, RowHeight = 144, LedgerTop = 240;
+    internal const float HeaderTabTop = 110f;
+    const float HeaderTabLift = 6f;
     static readonly Color32 Navy = new Color32(9, 54, 98, 255);
     static readonly Color32 Blue = new Color32(16, 91, 192, 255);
+    static readonly Color32 LedgerAmountBlue = new Color32(15, 95, 202, 255);
     static readonly Color32 Pink = new Color32(239, 89, 123, 255);
     static readonly Dictionary<string, ArtFrame> frames = new Dictionary<string, ArtFrame>();
     static Texture2D art;
@@ -15,11 +18,14 @@ public sealed partial class PotExchangeView {
     readonly List<Match3DRewards.FragmentEntry> ledgerEntries = new List<Match3DRewards.FragmentEntry>();
     readonly List<LedgerRow> ledgerPool = new List<LedgerRow>();
     GameObject tasks, ledger;
+    RectTransform panels;
+    RectMask2D panelMask;
+    bool pendingSlide;
     ScrollRect ledgerScroll;
-    RawImage taskTab, detailTab, claimSkin, redeemSkin, fill;
+    RawImage claimSkin, redeemSkin, fill;
     Button taskButton, detailButton, claim, redeem, retry;
     Text balance, claimLabel, redeemLabel, dailyCount, status, empty;
-    Font font;
+    Font font, ledgerDigits;
 
     static void LoadArt() {
         if (art) return;
@@ -51,10 +57,16 @@ public sealed partial class PotExchangeView {
         content.pivot = new Vector2(.5f, .5f);
         Stretch(content);
         Art(content, "Header", 0, 0);
-        (taskButton, taskTab) = ArtButton(content, "TabOn", 16, 106, "任务列表", 32, () => Select(false));
-        (detailButton, detailTab) = ArtButton(content, "TabOff", 225, 106, "碎片明细", 32, () => Select(true));
+        (taskButton, _) = ArtButton(content, "TabOn", 16, HeaderTabTop, "任务列表", 32, () => Select(false));
+        (detailButton, _) = ArtButton(content, "TabOff", 225, HeaderTabTop, "碎片明细", 32, () => Select(true));
         Art(content, "Divider", 0, 185);
-        tasks = Rect("Tasks", content, 0, 0, Width, 646).gameObject;
+        var viewport = Rect("Exchange panel viewport", content, 0, 0, 0, 0);
+        Stretch(viewport);
+        panelMask = viewport.gameObject.AddComponent<RectMask2D>();
+        panelMask.enabled = false;
+        panels = Rect("Exchange panels", viewport, 0, 0, 0, 0);
+        Stretch(panels);
+        tasks = Rect("Tasks", panels, 0, 0, Width, 646).gameObject;
         Art(tasks.transform, "Card", 20, 240);
         Art(tasks.transform, "BigPacket", 40, 290);
         Label(tasks.transform, "10 元红包", 112, 284, 335, 49, 38, Pink);
@@ -67,7 +79,7 @@ public sealed partial class PotExchangeView {
         Art(tasks.transform, "Heading", 22, 455);
         BuildTaskRows();
 
-        ledger = Rect("Ledger", content, 0, 0, Width, 1564).gameObject;
+        ledger = Rect("Ledger", panels, 0, 0, Width, 1564).gameObject;
         listFrame = Rect("Scroll Frame", ledger.transform, 0, LedgerTop, Width, 600);
         listFrame.gameObject.AddComponent<RectMask2D>();
         var scrollArea = listFrame.gameObject.AddComponent<Image>();
@@ -130,13 +142,16 @@ public sealed partial class PotExchangeView {
         return Mathf.Clamp(safeTop - 92f * designScale, 0f, 80f * designScale);
     }
 
+    internal static void SelectHeaderTab(Button tab, bool selected, bool immediate) {
+        tab.interactable = !selected;
+        SetFrame((RawImage)tab.targetGraphic, selected ? "TabOn" : "TabOff");
+        float y = -HeaderTabTop + (selected ? HeaderTabLift : 0);
+        PotBottomTabs.SetTabHeight((RectTransform)tab.transform, y, selected, immediate);
+    }
+
     void Render() {
         tasks.SetActive(!details);
         ledger.SetActive(details);
-        SetFrame(taskTab, details ? "TabOff" : "TabOn");
-        SetFrame(detailTab, details ? "TabOn" : "TabOff");
-        taskButton.interactable = details;
-        detailButton.interactable = !details;
         balance.text = wallet == null ? "红包碎片  — / 1000" : $"红包碎片  {wallet.balance}/{Cost}";
         fill.enabled = wallet != null && wallet.balance > 0;
         if (fill.enabled) fill.rectTransform.sizeDelta = new Vector2(402 * Mathf.Clamp01(wallet.balance / (float)Cost), 12);
@@ -154,6 +169,11 @@ public sealed partial class PotExchangeView {
         retry.gameObject.SetActive(!busy && !string.IsNullOrEmpty(status.text));
         empty.text = ledgerLoaded && ledgerEntries.Count == 0 ? "还没有碎片明细" : "";
         RenderLedgerRows();
+        // Wait for the first ledger page, then leave pagination and wallet refreshes stationary.
+        if (pendingSlide && (!details || ledgerLoaded)) {
+            pendingSlide = false;
+            PotBottomTabs.SlideContent(panels, panelMask, details ? 1 : -1);
+        }
     }
 
     void ClearLedger() {
@@ -199,8 +219,15 @@ public sealed partial class PotExchangeView {
         var row = new LedgerRow {Rect = artRow.rectTransform};
         row.Title = Label(row.Rect, "", 20, 18, 445, 53, 32, Blue);
         row.Date = Label(row.Rect, "", 20, 71, 280, 41, 23, Blue);
-        Art(row.Rect, "SmallPacket", 550, 43);
-        row.Amount = Label(row.Rect, "", 593, 38, 70, 57, 26, Blue, TextAnchor.MiddleRight);
+        row.Packet = Art(row.Rect, "SmallPacket", 0, 41).rectTransform;
+        row.Packet.sizeDelta = new Vector2(43, 53);
+        row.Amount = Label(row.Rect, "", 500, 38, 161, 58, 36, LedgerAmountBlue, TextAnchor.MiddleRight);
+        // The PSD uses Source Han Sans CN Bold. The subset already contains the bold outlines.
+        if (!ledgerDigits) ledgerDigits = Resources.Load<Font>("Match3D/Fonts/PotLedgerDigits");
+        row.Amount.font = ledgerDigits;
+        row.Amount.fontStyle = FontStyle.Normal;
+        row.Amount.alignByGeometry = true;
+        row.Amount.horizontalOverflow = HorizontalWrapMode.Overflow;
         return row;
     }
 
@@ -217,12 +244,16 @@ public sealed partial class PotExchangeView {
             _ => "红包碎片"
         };
         row.Date.text = DateTimeOffset.FromUnixTimeMilliseconds(entry.createdAt).ToOffset(Beijing).ToString("yyyy-MM-dd HH:mm");
-        row.Amount.text = entry.delta.ToString("+0;-0;0");
+        row.Amount.text = entry.delta.ToString("+0;-0;0", System.Globalization.CultureInfo.InvariantCulture);
+        // Keep the packet next to the sign when a recycled row switches between +1 and -1000.
+        var amount = row.Amount.rectTransform;
+        float packetRight = amount.anchoredPosition.x + amount.rect.width - row.Amount.preferredWidth - 12;
+        row.Packet.anchoredPosition = new Vector2(packetRight - row.Packet.rect.width, row.Packet.anchoredPosition.y);
     }
 
     sealed class LedgerRow {
         public int Index = -1;
-        public RectTransform Rect;
+        public RectTransform Rect, Packet;
         public Text Title, Date, Amount;
     }
 

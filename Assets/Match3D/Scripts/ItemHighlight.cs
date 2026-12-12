@@ -63,23 +63,28 @@ public sealed class ItemHighlight : MonoBehaviour {
     }
     void TickToolLifetime(float unscaledNow){if(toolGroups.Count>0&&unscaledNow>=toolsExpireAt)ClearTools();}
     void Populate(Group group,GameObject item,bool lighting){
-        Ensure();group.target=item;group.glow=new Material[4];group.outline=new Material[4];
+        Ensure();group.target=item;
         var overlayColor=lighting?new Color(.0156862736f,.869899094f,1,1):OverlayColor;
         var glowColor=lighting?new Color(.133333340f,.941176534f,1,1):GlowColor;
         group.screenHalo=MaterialFor("ScreenHalo");
         group.screenHalo.SetColor("_HaloColor",glowColor);
         group.screenHalo.SetColor("_EdgeColor",overlayColor);
-        for(int i=0;i<4;i++){
-            var glow=group.glow[i]=MaterialFor("Glow");var outline=group.outline[i]=MaterialFor("Outline");
-            // Medium .5 factor times serialized pass alpha (.5 Lighting, 1 Pick); pass offset multiplies width.
-            glow.SetVector("_Glow",new Vector4(GlowIntensity*.5f*(lighting?.5f:1),GlowWidth/100*(lighting?2:1),.75f,.5f));
-            glow.SetVector("_Glow2",new Vector4(OutlineWidth/100,AnimationSpeed,1,0));glow.SetColor("_GlowColor",glowColor);
-            outline.SetFloat("_OutlineWidth",OutlineWidth/100);outline.SetColor("_OutlineColor",Color.black);
+        // The screen halo uses only positions and UVs. Keep the original mesh and
+        // skip all eight stencil materials and normal smoothing on WebGL.
+        if(UseStencilOutlines){
+            group.glow=new Material[4];group.outline=new Material[4];
+            for(int i=0;i<4;i++){
+                var glow=group.glow[i]=MaterialFor("Glow");var outline=group.outline[i]=MaterialFor("Outline");
+                // Medium .5 factor times serialized pass alpha (.5 Lighting, 1 Pick); pass offset multiplies width.
+                glow.SetVector("_Glow",new Vector4(GlowIntensity*.5f*(lighting?.5f:1),GlowWidth/100*(lighting?2:1),.75f,.5f));
+                glow.SetVector("_Glow2",new Vector4(OutlineWidth/100,AnimationSpeed,1,0));glow.SetColor("_GlowColor",glowColor);
+                outline.SetFloat("_OutlineWidth",OutlineWidth/100);outline.SetColor("_OutlineColor",Color.black);
+            }
         }
         foreach(var renderer in item.GetComponentsInChildren<Renderer>(true)){
             var skin=renderer as SkinnedMeshRenderer;var filter=renderer.GetComponent<MeshFilter>();
             Mesh source=skin?skin.sharedMesh:(filter?filter.sharedMesh:null);if(!source)continue;
-            bool drawRenderer=skin!=null||!source.isReadable;
+            bool drawRenderer=!UseStencilOutlines||skin!=null||!source.isReadable;
             var part=new Part{renderer=renderer,drawRenderer=drawRenderer,mesh=drawRenderer?source:Instantiate(source)};
             if(!part.drawRenderer){part.mesh.name="Source selected geometry";part.mesh.hideFlags=HideFlags.HideAndDontSave;Smooth(part.mesh,Groups(source.vertices));}
             var materials=renderer.sharedMaterials;part.overlays=new Material[source.subMeshCount];
@@ -113,7 +118,7 @@ public sealed class ItemHighlight : MonoBehaviour {
         DrawCount++;
     }
     void DrawGroup(Group group){
-        if(!UseStencilOutlines){
+        if(!UseStencilOutlines||group.glow==null){
             foreach(var p in group.parts)if(Visible(p))for(int s=0;s<p.mesh.subMeshCount;s++)Draw(p,p.overlays[s],s);
             DrawScreenHalo(group);
             return;

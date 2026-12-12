@@ -36,6 +36,12 @@ class Handler(BaseHTTPRequestHandler):
     else:
      rows=[{'rank':rank,'value':(101-rank)*8,'nickname':'HTTP fixture player' if rank==1 else f'玩家 {rank}'} for rank in range(1,101)]
      data={'ok':True,'ready':True,'startAt':start,'top':rows,'mine':rows[11],'fragmentRewards':policy}
+  elif self.path in ('/rewards/pot-fragments/state','/rewards/pot-fragments/ledger'):
+   data={'ok':True,'balance':128,'dailyReward':5,'canClaim':True,'nextRefreshAt':60000,'nextCursor':-1}
+   if self.path.endswith('/ledger'):
+    time.sleep(.35)
+    data['entries']=[{'kind':kind,'delta':delta,'createdAt':1796054400000-i*3600000}
+                     for i,(kind,delta) in enumerate([('login',5),('ranking',100),('elite',3),('bachelor',3),('replayWatch',1),('invite',10),('redeem',-1000)])]
   elif self.path.endswith('/honors'):
    if mode=='slow':time.sleep(1)
    if mode=='error':code=503;data={'ok':False,'error':'fixture unavailable'}
@@ -52,5 +58,6 @@ try:
  subprocess.run(['/Applications/Unity/Unity.app/Contents/MacOS/Unity','-batchmode','-projectPath',str(ROOT),'-executeMethod','PotGloryValidation.Run','-logFile',str(OUT/'unity.log')],check=True,timeout=600,cwd=ROOT)
  print((OUT/'checks.txt').read_text());assert requests.count('/pot-replays/download-start')==1
  assert rank_queries.count('month')>=2 and rank_queries.count('year')>=4, rank_queries
+ assert requests.count('/rewards/pot-fragments/ledger')==1, requests
 finally:
  server.shutdown();script.unlink(missing_ok=True);script.with_suffix('.cs.meta').unlink(missing_ok=True)

@@ -35,6 +35,8 @@ using UnityEngine.UI;
         string[] keys={"Undo","Hint","Shuffle","AddTime"};
         for(int type=0;type<4;type++){
             int t=type;var background=view.Get<Image>(keys[t]).sprite;
+            var badge=hud.quantities[t].transform.parent.GetComponent<Image>();
+            Check(badge.gameObject.activeSelf&&badge.sprite.name=="image_add_circle","unused empty tool shows plus: "+keys[t]);
             Check(BoardTools.HasUseRemaining(t),"initial quota");
             Check(!BoardTools.TrySpend(t),"direct spend rejected");
             Check(BoardTools.RunPaid(t,()=>{Check(BoardTools.TrySpend(t),"first use succeeds");Check(!BoardTools.TrySpend(t),"duplicate spend rejected");}),"paid use succeeds");
@@ -43,12 +45,13 @@ using UnityEngine.UI;
             Check(flow.ToolUnavailableReason(t).Contains("每关限用一次"),"limit reason");
             view.Get<Button>(keys[t]).onClick.Invoke();Check(!flow.BlocksGameplay,"repeat click opens no acquisition");
             yield return null;yield return null;
-            Check(hud.quantities[t].text=="0"&&view.Get<Image>(keys[t]).sprite!=background,"used badge and background");
+            Check(!badge.gameObject.activeSelf&&view.Get<Image>(keys[t]).sprite!=background,"spent tool hides badge and changes background: "+keys[t]);
         }
         Check(input.ReviveSourceTray(),"empty tray revival succeeds");
         for(int t=0;t<4;t++)Check(BoardTools.UsedCount(t)==1,"revival preserves spent quota");
         flow.NextStage();BoardCreationTestSupport.FinishPending(flow);yield return null;
-        for(int t=0;t<4;t++)Check(BoardTools.HasUseRemaining(t),"next stage resets every tool");
+        hud=UnityEngine.Object.FindObjectOfType<Match3DGameplayHUD>();
+        for(int t=0;t<4;t++)Check(BoardTools.HasUseRemaining(t)&&hud.quantities[t].transform.parent.gameObject.activeSelf,"next stage restores every badge");
         var game=GameManager.Instance;game.currentLevelTime=100;
         Check(BoardTools.RunPaid(3,()=>BoardTools.AddTime())&&game.currentLevelTime==280,"add time grants 180 seconds");
         Check(!BoardTools.RunPaid(3,()=>BoardTools.AddTime())&&game.currentLevelTime==280,"second add time rejected");
@@ -75,7 +78,7 @@ using UnityEngine.UI;
             while(input.IsBusy){Check(Time.realtimeSinceStartup<deadline,"magnet animation completes");yield return null;}
             Check(LevelGenerator.Instance.objectsOnScene.Count==before-3&&input.objectsOnStack.Count==0,"repeated magnet clears exactly one triple");
             yield return null;yield return null;
-            Check(BoardTools.CanUse(1)&&hud.quantities[1].text=="∞"&&view.Get<Image>("Hint").sprite==magnetBackground,"test magnet stays enabled with infinity and normal background");
+            Check(BoardTools.CanUse(1)&&hud.quantities[1].isActiveAndEnabled&&hud.quantities[1].text=="∞"&&view.Get<Image>("Hint").sprite==magnetBackground,"test magnet stays enabled with infinity and normal background");
         }
         Check(!BoardTools.RunPaid(-1,()=>{throw new Exception("invalid callback");})&&!BoardTools.HasUseRemaining(4),"unlimited mode still rejects invalid types");
         typeof(Match3DFlow).GetProperty("IsPvp").SetValue(flow,true);

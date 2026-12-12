@@ -14,6 +14,11 @@ public sealed class PotReplayPlayer : MonoBehaviour {
     Dictionary<int,PotReplayPose> next;
     readonly List<Behaviour> disabled=new List<Behaviour>();PotReplayProgress slider;
     PotReplayGestures gestures;
+    Vector2 recordedTray;
+    Vector3 lastViewport;
+    PotReplayEvent[] toolEvents;
+    readonly int[] remainingTools=new int[BoardTools.ToolCount];
+    int nextTool;
     PotReplayAudio audio;float audioTail;
     string fragmentToken, fragmentOwner;
     int fragmentSession;
@@ -40,6 +45,11 @@ public sealed class PotReplayPlayer : MonoBehaviour {
     }
     IEnumerator PrepareCore(){
         var flow=Match3DFlow.Instance;flow.BeginPotReplay(data.level,data.stage,data.opening);
+        toolEvents=data.events.Where(e=>e.type=="tool"&&e.value>=0&&e.value<BoardTools.ToolCount&&e.t>=0&&e.t<=Duration).OrderBy(e=>e.t).ToArray();
+        Array.Clear(remainingTools,0,remainingTools.Length);
+        nextTool=0;
+        foreach(var use in toolEvents)remainingTools[use.value]++;
+        ApplyTools(0,true);
         float deadline=Time.realtimeSinceStartup+90;
         while(flow.CreationInProgress){if(Time.realtimeSinceStartup>deadline){Exit();flow.Notice("回放加载超时");yield break;}yield return null;}
         flow.LockPotReplay();
@@ -50,6 +60,7 @@ public sealed class PotReplayPlayer : MonoBehaviour {
             foreach(var behaviour in obj.GetComponentsInChildren<MonoBehaviour>())Disable(behaviour);
             foreach(var animator in obj.GetComponentsInChildren<Animator>())Disable(animator);
         }
+        recordedTray=PotReplayTray.Measure(data);
         audio=new PotReplayAudio(data,objects);
         Time.timeScale=0;ready=true;playing=true;Controls();Apply(0);flow.CompletePotReplayLoading();
 #if DAILY_WEB_PREVIEW
@@ -147,21 +158,45 @@ public sealed class PotReplayPlayer : MonoBehaviour {
         if(ready)Apply(time);
     }
     public void Pause(){if(!ControlsEnabled)return;playing=!playing;presentationTime=float.NaN;if(playing&&time>=Duration)Seek(0);if(ready)Apply(time);}
+    void ApplyTools(float value,bool initial=false){
+        // Only events strictly after the playhead remain, including after a backward seek.
+        int previous=nextTool;
+        while(nextTool<toolEvents.Length&&toolEvents[nextTool].t<=value){
+            remainingTools[toolEvents[nextTool].value]--;
+            nextTool++;
+        }
+        while(nextTool>0&&toolEvents[nextTool-1].t>value){
+            nextTool--;
+            remainingTools[toolEvents[nextTool].value]++;
+        }
+        if(initial||previous!=nextTool)Match3DFlow.Instance.UpdatePotReplayTools(remainingTools);
+    }
     void Apply(float value){
         int frame=0;for(int i=1;i<data.frames.Count&&data.frames[i].t<=value;i++)frame=i;
         bool changed=frame!=currentFrame;
         if(changed){state=PotReplayState.At(data,value,out currentFrame);next=data.frames[Mathf.Min(frame+1,data.frames.Count-1)].items.ToDictionary(x=>x.id);}
         var a=data.frames[frame];var b=data.frames[Mathf.Min(frame+1,data.frames.Count-1)];float blend=b.t>a.t?Mathf.Clamp01((value-a.t)/(b.t-a.t)):0;
-        
-        foreach(var pair in changed?state:next){
+        var camera=Camera.main;
+        camera.transform.SetPositionAndRotation(Vector3.Lerp(a.cameraPosition,b.cameraPosition,blend),Quaternion.Slerp(a.cameraRotation,b.cameraRotation,blend));
+        camera.fieldOfView=Mathf.Lerp(a.fov,b.fov,blend);camera.orthographic=a.orthographic;
+        camera.orthographicSize=Mathf.Max(.01f,Mathf.Lerp(a.cameraSize,b.cameraSize,blend));
+
+        // A paused replay can resize without a new delta for any of the landed items.
+        var viewport=new Vector3(camera.aspect,GameplayBoardLayout.RegionScale(camera),GameplayBoardLayout.SafeBottom);
+        bool resized=viewport!=lastViewport;
+        lastViewport=viewport;
+        var tray=PotReplayTray.Project(recordedTray,camera);
+        foreach(var pair in changed||resized?state:next){
             if(!objects.TryGetValue(pair.Key,out var obj)||!obj)continue;var p=state[pair.Key];
             bool interpolate=next.TryGetValue(pair.Key,out var q)&&q.visible&&p.visible&&p.zone==q.zone;
-            obj.transform.SetPositionAndRotation(interpolate?Vector3.Lerp(p.p,q.p,blend):p.p,interpolate?Quaternion.Slerp(p.r,q.r,blend):p.r);
-            obj.transform.localScale=interpolate?Vector3.Lerp(p.s,q.s,blend):p.s;
+            var position=interpolate?Vector3.Lerp(p.p,q.p,blend):p.p;
+            var scale=interpolate?Vector3.Lerp(p.s,q.s,blend):p.s;
+            if(p.visible&&p.zone!=0)tray.Apply(ref position,ref scale,p.zone==2);
+            obj.transform.SetPositionAndRotation(position,interpolate?Quaternion.Slerp(p.r,q.r,blend):p.r);
+            obj.transform.localScale=scale;
             if(changed){var list=renderers[pair.Key];for(int i=0;i<list.Length;i++)if(list[i])list[i].enabled=p.visible&&(p.render==null||p.render.Length==0||i<p.render.Length&&p.render[i]);}
         }
-        var camera=Camera.main;camera.transform.SetPositionAndRotation(Vector3.Lerp(a.cameraPosition,b.cameraPosition,blend),Quaternion.Slerp(a.cameraRotation,b.cameraRotation,blend));camera.fieldOfView=Mathf.Lerp(a.fov,b.fov,blend);camera.orthographic=a.orthographic;camera.orthographicSize=Mathf.Max(.01f,Mathf.Lerp(a.cameraSize,b.cameraSize,blend));
-        if(a.presentation!=null&&presentationTime!=value){
+        if(a.presentation!=null&&(presentationTime!=value||resized)){
             float offset=Mathf.Max(0,value-a.t);var probe=ComboProbeController.Instance;
             BoardToolVisual.ApplyReplay(a.presentation,offset);ItemHighlight.For(camera).ApplyReplay(a.presentation,objects,offset);
             if(probe)probe.ApplyReplay(a.presentation,objects,offset);
@@ -173,6 +208,7 @@ public sealed class PotReplayPlayer : MonoBehaviour {
         }
         GameManager.Instance.currentLevelTime=a.remaining;
         Match3DFlow.Instance.UpdatePotReplayTime(a.remaining);
+        ApplyTools(value);
         if(slider)slider.SetValueWithoutNotify(Duration>0?value/Duration:0);
         gestures?.Apply(value);
         // The final frame stays still while the short completion sound finishes.
@@ -180,13 +216,14 @@ public sealed class PotReplayPlayer : MonoBehaviour {
     }
     void Controls(){
         var flow=Match3DFlow.Instance;
-        slider=PotReplayUI.Progress(flow.PotReplayHeader,new Vector2(0,-192));
+        slider=PotReplayUI.Progress(flow.PotReplayHeader,new Vector2(0,-172));
         slider.Connect(this);slider.onValueChanged.AddListener(v=>{if(ControlsEnabled)Seek(v*Duration);});
         gestures=new PotReplayGestures(data,(RectTransform)flow.PotReplayHeader.parent.parent);
     }
     public void Exit(){Exit(true);}
     void Exit(bool notify){
         gestures?.Dispose();gestures=null;
+        toolEvents=null;
         audio?.Dispose();audio=null;
         if(Camera.main)ItemHighlight.For(Camera.main).ClearAll();PotProbeActivation.Clear();BoardToolVisual.Reset();ComboProbeController.End();presentationTime=float.NaN;
         StopAllCoroutines();ready=playing=settingsOpen=scrubbing=false;foreach(var b in disabled)if(b)b.enabled=true;disabled.Clear();objects.Clear();renderers.Clear();state=null;next=null;data=null;currentFrame=-1;Time.timeScale=1;
@@ -196,4 +233,70 @@ public sealed class PotReplayPlayer : MonoBehaviour {
 #endif
     }
     void OnDestroy(){if(Instance==this)Instance=null;}
+}
+
+// Replay files store world poses and the logical queue, but no screen dimensions.
+// Express the original row in units of camera height so zoom and pan cancel out.
+internal struct PotReplayTray {
+    Vector3 center,shift,up,forward;
+    float step,ratio;
+
+    public static Vector2 Measure(PotReplayData data){
+        var poses=new Dictionary<int,PotReplayPose>();
+        Vector2 previous=default,fallback=default;
+        foreach(var frame in data.frames){
+            foreach(var pose in frame.items)poses[pose.id]=pose;
+            if(!frame.orthographic||frame.cameraSize<=0)continue;
+            // A fast triple can leave the queue before even one landed sample.
+            // Retain the leftmost merging item in case no stable row is available.
+            foreach(var pose in frame.items){
+                if(pose.zone!=3||!pose.visible)continue;
+                var merging=MeasureLeft(frame,pose);
+                if(merging.x>fallback.x)fallback=merging;
+            }
+            if(frame.tray==null||frame.tray.Length==0||
+                !poses.TryGetValue(frame.tray[0],out var first)||first.zone!=1||!first.visible)continue;
+            var sample=MeasureLeft(frame,first);
+            if(sample.x>fallback.x)fallback=sample;
+            // Require a repeat so a nearly landed or sliding pose cannot set
+            // the scale for the entire recording. Allow for v2 millimetre rounding.
+            if(sample.x>0&&previous.x>0&&(sample-previous).sqrMagnitude<1e-8f)return sample;
+            previous=sample;
+        }
+        return fallback;
+    }
+
+    static Vector2 MeasureLeft(PotReplayFrame frame,PotReplayPose pose){
+        var local=Quaternion.Inverse(frame.cameraRotation)*(pose.p-frame.cameraPosition);
+        // In both recording formats SlotPosition uses camera depth 1.58.
+        // The first cell is three spacings to the left of the camera axis.
+        if(Mathf.Abs(local.z-1.58f)>.002f||local.x>=-.01f||local.y>=0)return default;
+        return new Vector2(-local.x/3,local.y)/(2*frame.cameraSize);
+    }
+
+    public static PotReplayTray Project(Vector2 recorded,Camera camera){
+        var tray=Match3DTray.Instance;
+        if(!camera.orthographic||!tray||recorded.x<=0)return default;
+        var target=tray.SlotPosition(3);
+        var step=recorded.x*2*camera.orthographicSize;
+        var axis=camera.transform;
+        var center=axis.position+axis.up*(recorded.y*2*camera.orthographicSize);
+        return new PotReplayTray{
+            step=step,center=center,up=axis.up,forward=axis.forward,
+            shift=Vector3.ProjectOnPlane(target-center,axis.forward),
+            ratio=Vector3.Distance(target,tray.SlotPosition(4))/step
+        };
+    }
+
+    public void Apply(ref Vector3 position,ref Vector3 scale,bool stored){
+        if(step<=0)return;
+        // Queue membership starts before flight and ends before a triple merges.
+        // Transform the recorded motion relative to the row, keeping its depth.
+        // Blend in across the gap from the bowl to the storage row.
+        var delta=position-center;
+        float weight=stored?1:Mathf.InverseLerp(3.5f,1.5f,Mathf.Abs(Vector3.Dot(delta,up))/step);
+        float resize=(ratio-1)*weight;
+        position+=shift*weight+Vector3.ProjectOnPlane(delta,forward)*resize;
+        scale*=1+resize;
+    }
 }

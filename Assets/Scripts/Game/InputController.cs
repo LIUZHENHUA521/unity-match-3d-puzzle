@@ -253,7 +253,8 @@ public class InputController : Singleton<InputController>
         if(objectsOnStack.Count>=7)UIManager.Instance.ShowOutOfBoxesPopUp();
         BoosterManager.Instance.CheckHintInteractibility();
     }
-    private void RepositionSource(){
+    public void FitSettledTray() => RepositionSource(true);
+    private void RepositionSource(bool instant=false){
         for(int i=0;i<objectsOnStack.Count;i++){
             var obj=objectsOnStack[i];if(!obj)continue;
             if(sourceMoves.TryGetValue(obj,out var old))foreach(var tween in old)if(tween.IsActive())tween.Kill();
@@ -263,6 +264,12 @@ public class InputController : Singleton<InputController>
             float spacing=Match3DTray.Instance?Vector3.Distance(Match3DTray.Instance.SlotPosition(0),Match3DTray.Instance.SlotPosition(1)):Match3DTray.SourcePointSpacing;
             slot=Match3DTrayDisplaySettings.Position(display?display.pose:null,slot,cameraRotation,spacing);
             var rotation=display?Match3DTrayDisplaySettings.Rotation(display.pose,cameraRotation):Camera.main?cameraRotation*Quaternion.Euler(-90,0,0):Quaternion.identity;
+            if(instant){
+                obj.transform.SetPositionAndRotation(slot,rotation);
+                if(scales.TryGetValue(obj,out var initial))
+                    obj.transform.localScale=ItemFlightMotion.PickScale(obj,initial)*(display?display.pose.scale:1);
+                continue;
+            }
             if(probeFlights.TryGetValue(obj,out var probe)){
                 float elapsed=Mathf.Max(0,Time.time-probe.started);
                 float duration=PotProbeActivation.Duration+ProbeLiftContact.Duration+ItemFlightMotion.MoveSeconds;

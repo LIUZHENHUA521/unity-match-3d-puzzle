@@ -18,6 +18,13 @@ public sealed class Match3DGameplayHUD : MonoBehaviour {
         foreach(var button in footer.GetComponentsInChildren<Button>(true)){button.onClick.RemoveAllListeners();button.interactable=false;}
         GetComponent<BoardCameraZoomControls>().SetReplayMode();
     }
+    public void ShowReplayTools(int[] remaining){
+        for(int i=0;i<quantities.Length;i++){
+            int count=remaining[i];
+            SetToolState(i,count==0,count>0,count,false);
+            if(count>0)quantities[i].fontSize=count<10?31:count<100?25:Mathf.Max(10,54/quantities[i].text.Length);
+        }
+    }
     public RectTransform ReplayToolTarget(int type){
         return type>=0&&type<BoardTools.ToolCount?GetComponent<Match3DUIView>().Get<RectTransform>(new[]{"Undo","Hint","Shuffle","AddTime"}[type]):null;
     }
@@ -49,8 +56,22 @@ public sealed class Match3DGameplayHUD : MonoBehaviour {
     }
     void OnDestroy(){if(usedBackground)Destroy(usedBackground);if(usedTexture)Destroy(usedTexture);}
     Vector2 headerPosition,footerPosition;
-    Vector2Int windowSize;
-    float platformTopFraction;
+    static Vector2Int windowSize;
+    static float platformTopFraction;
+    // Camera, HUD and every slot query share one screen snapshot per frame.
+    static int insetFrame=-1;
+    static float safeTop,safeBottom;
+    public static float SafeTop { get { ReadInsets(); return safeTop; } }
+    public static float SafeBottom { get { ReadInsets(); return safeBottom; } }
+    static void ReadInsets(){
+        if(insetFrame==Time.frameCount)return;
+        insetFrame=Time.frameCount;
+        var size=new Vector2Int(Screen.width,Screen.height);
+        if(windowSize!=size)RefreshPlatformSafeArea();
+        var area=Screen.safeArea;
+        safeTop=HeaderInset(720,size.x,size.y,area,platformTopFraction);
+        safeBottom=area.yMin*720f/Mathf.Max(1,size.x);
+    }
     // SDK safe-area coordinates use logical pixels; normalize to the window
     // before converting to Unity pixels. Never add the two providers' insets.
     public static float HeaderInset(float canvasWidth,float width,float height,Rect safeArea,float platformTop=0){
@@ -58,7 +79,7 @@ public sealed class Match3DGameplayHUD : MonoBehaviour {
         float unityTop=safeArea.width>0&&safeArea.height>0?Mathf.Clamp(height-safeArea.yMax,0,height):0;
         return Mathf.Max(unityTop,Mathf.Clamp01(platformTop)*height)*canvasWidth/width;
     }
-    void RefreshPlatformSafeArea(){
+    static void RefreshPlatformSafeArea(){
         windowSize=new Vector2Int(Screen.width,Screen.height);platformTopFraction=0;
 #if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
         try{
@@ -73,23 +94,29 @@ public sealed class Match3DGameplayHUD : MonoBehaviour {
     }
     void Awake(){gameObject.AddComponent<BoardCameraZoomControls>().Build(header);SetupToolBackgrounds();headerPosition=header.anchoredPosition;footerPosition=footer.anchoredPosition;}
     void LateUpdate(){
-        var size=((RectTransform)transform).rect.size;
-        float units=size.x/Mathf.Max(1,Screen.width);
-        if(windowSize!=new Vector2Int(Screen.width,Screen.height))RefreshPlatformSafeArea();
-        header.anchoredPosition=headerPosition+Vector2.down*HeaderInset(size.x,Screen.width,Screen.height,Screen.safeArea,platformTopFraction);
-        footer.anchoredPosition=footerPosition+Vector2.up*Screen.safeArea.yMin*units;
-        bool limited=BoardTools.Enabled&&!replay;
+        var camera=Camera.main;
+        float scale=camera?GameplayBoardLayout.RegionScale(camera):1;
+        // Both prefab anchors and pivots are on the left edge.
+        var center=Vector2.right*(360*(1-scale));
+        header.localScale=footer.localScale=Vector3.one*scale;
+        header.anchoredPosition=center+headerPosition*scale+Vector2.down*GameplayBoardLayout.HeaderTop(scale);
+        footer.anchoredPosition=center+footerPosition*scale+Vector2.up*SafeBottom;
+        if(replay)return;
+        bool limited=BoardTools.Enabled;
+        bool unlimited=limited&&Match3DTestPrivileges.UnlimitedTools;
         for(int i=0;i<quantities.Length;i++){
-            quantities[i].transform.parent.gameObject.SetActive(limited);
-            if(limited){
-                bool unlimited=Match3DTestPrivileges.UnlimitedTools;
-                int count=BoardTools.HasUseRemaining(i)?BoardTools.Remaining(i):0;
-                bool empty=!unlimited&&count<=0;
-                quantityBadges[i].sprite=empty?addBadge:numberBadges[i];
-                quantities[i].enabled=!empty;
-                quantities[i].text=unlimited?"∞":empty?"":count.ToString();
-            }
-            if(i<toolBackgrounds.Length&&toolBackgrounds[i])toolBackgrounds[i].sprite=limited&&!Match3DTestPrivileges.UnlimitedTools&&BoardTools.UsedCount(i)>0&&usedBackground?usedBackground:normalBackgrounds[i];
+            bool spent=limited&&!BoardTools.HasUseRemaining(i);
+            bool showBadge=limited&&!spent;
+            SetToolState(i,spent,showBadge,showBadge?BoardTools.Remaining(i):0,unlimited);
         }
+    }
+    void SetToolState(int i,bool spent,bool showBadge,int count,bool unlimited){
+        toolBackgrounds[i].sprite=spent&&usedBackground?usedBackground:normalBackgrounds[i];
+        quantityBadges[i].gameObject.SetActive(showBadge);
+        if(!showBadge)return;
+        bool empty=!unlimited&&count<=0;
+        quantityBadges[i].sprite=empty?addBadge:numberBadges[i];
+        quantities[i].enabled=!empty;
+        quantities[i].text=unlimited?"∞":empty?"":count.ToString();
     }
 }

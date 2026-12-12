@@ -39,7 +39,11 @@ public static class PotReplayAudioValidation {
         var hud=Object.FindObjectOfType<Match3DGameplayHUD>();
         Check(hud&&hud.footer.gameObject.activeInHierarchy&&hud.header.gameObject.activeSelf,"replay header and footer both visible");
         Check(!hud.footer.GetComponent<CanvasGroup>().blocksRaycasts&&!hud.footer.GetComponent<CanvasGroup>().interactable,"replay footer cannot trigger live actions");
-        Check(hud.quantities.All(q=>!q.transform.parent.gameObject.activeSelf),"replay never displays current account inventory");
+        for(int i=0;i<BoardTools.ToolCount;i++){
+            int count=data.events.Count(e=>e.type=="tool"&&e.value==i&&e.t>player.CurrentTime&&e.t<=data.duration);
+            var text=hud.quantities[i];
+            Check(count==0?!text.transform.parent.gameObject.activeSelf:text.isActiveAndEnabled&&text.text==count.ToString(),"replay badge follows recorded uses for tool "+i);
+        }
         Check(Enumerable.Range(0,4).All(i=>hud.ReplayToolTarget(i).gameObject.activeInHierarchy),"all four tool icons stay visible");
         var tray=(RectTransform)typeof(Match3DTray).GetField("tray",Private).GetValue(Match3DTray.Instance);
         Check(tray.gameObject.activeInHierarchy,"seven-slot tray background visible in replay");
@@ -118,10 +122,28 @@ public static class PotReplayAudioValidation {
         var speed=hud.header.Find("Pot replay speed");var minus=speed.Find("Zoom out").GetComponent<Button>();var plus=speed.Find("Zoom in").GetComponent<Button>();
         Check(slider&&slider.fillRect&&slider.handleRect&&view.Get<Button>("Pause").IsInteractable(),"original pause, speed controls and artist progress bar are available");
         Check(GameObject.Find("Pot replay overlay")==null&&!hud.GetComponentsInChildren<Text>().Any(t=>t.text=="退出回放"||t.text=="暂停 / 继续"),"standalone replay buttons and pale panel removed");
-        player.SetSpeed(.5f);yield return null;Check(!minus.interactable&&plus.interactable,"minimum speed disables minus only");
-        plus.onClick.Invoke();Check(Mathf.Abs(player.Speed-1)<.001f,"plus adds half speed");
-        minus.onClick.Invoke();Check(Mathf.Abs(player.Speed-.5f)<.001f,"minus subtracts half speed");
-        player.SetSpeed(3);yield return null;Check(minus.interactable&&!plus.interactable,"maximum speed disables plus only");
+        var centre=speed.Find("Reset camera").GetComponent<Button>();
+        var effects=(AudioSource)typeof(Match3DFlow).GetField("effects",Private).GetValue(Match3DFlow.Instance);
+        void Press(Button button,float expected,bool audible){
+            effects.Stop();
+            Check(button.IsInteractable(),button.name+" accepts replay taps");
+            button.onClick.Invoke();
+            Check(player.Speed==expected&&effects.isPlaying==audible,button.name+" speed "+expected+" audible "+audible);
+        }
+        player.SetSpeed(.5f);yield return null;
+        bool hadEffects=PlayerPrefs.HasKey("goose.effects");
+        int oldEffects=PlayerPrefs.GetInt("goose.effects",1);
+        try{
+            PlayerPrefs.SetInt("goose.effects",1);
+            Press(minus,.5f,false);Press(centre,.5f,false);
+            Press(plus,1,true);Press(minus,.5f,true);
+            player.SetSpeed(3);yield return null;
+            Press(plus,3,false);
+            PlayerPrefs.SetInt("goose.effects",0);
+            Press(minus,2.5f,false);Press(plus,3,false);
+        }finally{
+            if(hadEffects)PlayerPrefs.SetInt("goose.effects",oldEffects);else PlayerPrefs.DeleteKey("goose.effects");
+        }
         player.SetSpeed(1);player.Seek(data.duration*.25f);player.Pause();yield return null;
         Check(player.IsPlaying,"replay runs before opening settings");
         view.Get<Button>("Pause").onClick.Invoke();yield return null;

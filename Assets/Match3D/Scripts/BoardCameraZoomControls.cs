@@ -23,21 +23,54 @@ public sealed class BoardCameraZoomControls : MonoBehaviour {
         value.font = Match3DDefaultFont.Current; value.fontSize = 32; value.fontStyle = FontStyle.Bold;
         value.alignment = TextAnchor.MiddleCenter; value.color = Color.white;
         value.text = "1.0 x"; value.raycastTarget = false;
-        minus.onClick.AddListener(() => {Match3DFlow.Instance?.HomeClick();BoardCameraZoom.Instance?.Step(-.2f);});
-        plus.onClick.AddListener(() => {Match3DFlow.Instance?.HomeClick();BoardCameraZoom.Instance?.Step(.2f);});
-        reset.onClick.AddListener(() => {Match3DFlow.Instance?.HomeClick();BoardCameraZoom.Instance?.Restore();});
+        minus.onClick.AddListener(() => ChangeZoom(-.2f));
+        plus.onClick.AddListener(() => ChangeZoom(.2f));
+        reset.onClick.AddListener(() => ChangeZoom(0));
+    }
+    void ChangeZoom(float step) {
+        var zoom = BoardCameraZoom.Instance;
+        if (!zoom || !zoom.CanInteract || zoom.SuppressPick) return;
+        var flow = Match3DFlow.Instance;
+        if (step <= 0 && zoom.Zoom <= BoardCameraZoom.MinZoom + .001f) {
+            flow.ShowTips(step == 0 ? "已是原始大小" : "已缩至最小");
+            return;
+        }
+        if (step > 0 && zoom.Zoom >= BoardCameraZoom.MaxZoom - .001f) {
+            flow.ShowTips("已放至最大");
+            return;
+        }
+        if (!zoom.MotionReady) {
+            flow.ShowTips("暂时无法缩放，请稍后再试");
+            return;
+        }
+        // Only accepted actions play the shared click sound.
+        flow.HomeClick();
+        if (step == 0) zoom.Restore();
+        else zoom.Step(step);
     }
     public void SetReplayMode() {
         replay=true;root.name="Pot replay speed";
         minus.onClick.RemoveAllListeners();plus.onClick.RemoveAllListeners();reset.onClick.RemoveAllListeners();
         minus.onClick.AddListener(()=>ChangeReplaySpeed(-.5f));
         plus.onClick.AddListener(()=>ChangeReplaySpeed(.5f));
-        // The centre pill is a readout, not a reset/cycle button during replay.
-        reset.transition=Selectable.Transition.None;reset.interactable=false;
+        reset.onClick.AddListener(()=>ChangeReplaySpeed(0));
+        minus.transition = reset.transition = plus.transition = Selectable.Transition.None;
     }
     void ChangeReplaySpeed(float step) {
-        var player=PotReplayPlayer.Instance;if(!player||!player.ControlsEnabled)return;
-        Match3DFlow.Instance?.HomeClick();player.SetSpeed(player.Speed+step);
+        var player = PotReplayPlayer.Instance;
+        if (!player || !player.ControlsEnabled) return;
+        var flow = Match3DFlow.Instance;
+        if (step == 0) {
+            flow.ShowTips("点击两侧的加减号调整倍速");
+            return;
+        }
+        float before = player.Speed;
+        player.SetSpeed(before + step);
+        if (player.Speed == before) {
+            flow.ShowTips(step < 0 ? "已是最低倍速" : "已是最高倍速");
+            return;
+        }
+        flow.HomeClick();
     }
     Button MakeButton(string name, string asset, Vector2 position) {
         var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
@@ -56,17 +89,12 @@ public sealed class BoardCameraZoomControls : MonoBehaviour {
             var player=PotReplayPlayer.Instance;root.gameObject.SetActive(PotReplayPlayer.Active);
             if(!PotReplayPlayer.Active)return;
             value.text=player.Speed.ToString("0.#",System.Globalization.CultureInfo.InvariantCulture)+" ×";
-            minus.interactable=player.ControlsEnabled&&player.Speed>.5f;
-            plus.interactable=player.ControlsEnabled&&player.Speed<3;
+            minus.interactable = reset.interactable = plus.interactable = player.ControlsEnabled;
             return;
         }
         var zoom = BoardCameraZoom.Instance;
         bool show = zoom && zoom.Available;
         root.gameObject.SetActive(show); if (!show) return;
         value.text = zoom.Zoom.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " x";
-        bool enabled = zoom.CanInteract && zoom.MotionReady && !zoom.SuppressPick;
-        minus.interactable = enabled && zoom.Zoom > BoardCameraZoom.MinZoom + .001f;
-        plus.interactable = enabled && zoom.Zoom < BoardCameraZoom.MaxZoom - .001f;
-        reset.interactable = enabled && zoom.Zoom > BoardCameraZoom.MinZoom + .001f;
     }
 }

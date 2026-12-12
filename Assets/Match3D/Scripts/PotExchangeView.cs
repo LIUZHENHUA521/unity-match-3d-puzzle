@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -27,10 +28,16 @@ public sealed partial class PotExchangeView : MonoBehaviour {
         return rect;
     }
 
-    void OnEnable() => Match3DGameRecords.QualifiedStartSynced += RefreshAfterChallenge;
-    void OnDisable() => Match3DGameRecords.QualifiedStartSynced -= RefreshAfterChallenge;
+    void OnEnable() {
+        Match3DGameRecords.QualifiedStartSynced += RefreshWallet;
+        Match3DInvitations.PotCommunityChecked += RefreshWallet;
+    }
+    void OnDisable() {
+        Match3DGameRecords.QualifiedStartSynced -= RefreshWallet;
+        Match3DInvitations.PotCommunityChecked -= RefreshWallet;
+    }
 
-    void RefreshAfterChallenge(string account) {
+    void RefreshWallet(string account) {
         var current = Match3DInvitations.Instance;
         if (current && current.Ready && current.State.inviteCode == account) refreshPending = true;
     }
@@ -73,8 +80,15 @@ public sealed partial class PotExchangeView : MonoBehaviour {
     }
 
     void Select(bool showDetails) {
-        if (showDetails && !details && !busy) ClearLedger();
+        bool changed = details != showDetails;
+        if (showDetails && changed && !busy) ClearLedger();
         details = showDetails;
+        SelectHeaderTab(taskButton, !details, immediate: !changed);
+        SelectHeaderTab(detailButton, details, immediate: !changed);
+        if (changed) {
+            panels.DOKill();
+            pendingSlide = true;
+        }
         Fit();
         Render();
         if (busy || ClubOpen) return;

@@ -99,6 +99,7 @@ public static class PotGloryValidation {
                     Capture("glory-long", 720, 1564);
                     Capture("glory-short", 720, 1280, checkCorners: true);
                     Capture("glory-narrow", 411, 890, 24);
+                    Capture("glory-wide", 1080, 2340, 90);
                     Capture("glory-tablet", 768, 1024);
                     Capture("glory-safe-area", 820, 1792, 68, 96);
                     Capture("glory-deep-inset", 820, 1792, 68, 152);
@@ -184,19 +185,20 @@ public static class PotGloryValidation {
                     Check(HasLabel(leaderboard, "1,000 片"), "leaderboard shows reward policy received from the HTTP endpoint");
                     CheckRankRows();
                     Capture("pot-ranking-overview", 720, 1280, ranking:leaderboard);
-                    var podiumAmounts = leaderboard.GetComponentsInChildren<Text>()
-                        .Where(label => label.transform.parent.name == "Podium fragments").ToArray();
-                    Check(podiumAmounts.Length == 3 && podiumAmounts.All(label => label.cachedTextGenerator.characterCountVisible > 0),
-                        "all three podium reward numbers produce visible glyphs");
-                    Check(podiumAmounts.All(label => {
-                        var scoreLine = label.transform.parent.parent;
-                        var score = scoreLine.GetChild(0).GetComponent<Text>();
-                        return scoreLine.name == "Podium score" && !scoreLine.GetComponent<Image>() &&
-                            !label.transform.parent.GetComponent<Image>() &&
-                            Mathf.Abs(score.rectTransform.position.y - label.rectTransform.position.y) < .01f;
-                    }), "podium scores and fragments share one line without a background");
+                    Capture("pot-ranking-narrow", 411, 890, 24, 52, leaderboard);
+                    var medalAmounts = leaderboard.GetComponentsInChildren<Text>()
+                        .Where(label => label.transform.parent.name == "Medal fragments").ToArray();
+                    Check(medalAmounts.Length == 3 && medalAmounts.All(label => label.cachedTextGenerator.characterCountVisible > 0),
+                        "all three medal reward numbers produce visible glyphs");
                     Capture("pot-ranking-safe-area", 820, 1792, 68, 152, leaderboard);
                     var rankingScroll = (ScrollRect)Get(leaderboard, "scroll");
+                    rankingScroll.verticalNormalizedPosition = 0;
+                    Canvas.ForceUpdateCanvases();
+                    var last = (RectTransform)rankingScroll.content.Find("Rank 100");
+                    var lastBottom = rankingScroll.viewport.InverseTransformPoint(last.TransformPoint(last.rect.min));
+                    Check(lastBottom.y >= rankingScroll.viewport.rect.yMin - .1f &&
+                          lastBottom.y + last.rect.height <= rankingScroll.viewport.rect.yMax + .1f,
+                        "last ranking card is fully visible at the scroll limit");
                     rankingScroll.verticalNormalizedPosition = .8f;
                     leaderboardOffset = rankingScroll.content.anchoredPosition.y;
                     Press(RankButton(leaderboard, "七档奖励"));
@@ -267,18 +269,51 @@ public static class PotGloryValidation {
                     CheckRewardEdgeStates();
                     File.WriteAllText(Out + "mode", "ready");
                     Press(rewardModal.close);
+                    CheckSound(RankButton(leaderboard, "活跃榜"), false, "activity switch respects muted effects", false);
+                    Check((int)Get(leaderboard, "pendingSlide") == 1 && !((RectMask2D)Get(leaderboard, "boardMask")).enabled,
+                        "activity entrance waits for HTTP results");
+                    break;
+                case 18:
+                    Check(HasLabel(leaderboard, "800 天") && (int)Get(leaderboard, "pendingSlide") == 0 &&
+                          ((RectTransform)Get(leaderboard, "boardContent")).anchoredPosition == Vector2.zero &&
+                          !((RectMask2D)Get(leaderboard, "boardMask")).enabled, "HTTP activity results settle after sliding in");
                     Press(RankButton(leaderboard, "七档奖励"));
                     Set(account, "<State>k__BackingField", new Match3DInvitations.Reply { inviteCode = "charlie" });
                     break;
-                case 18:
+                case 19:
                     Check(!leaderboard.GetComponentInChildren<Match3DCommonDialog>(), "account switch closes the reward dialog");
                     CheckTabs(homeUI.Get<RectTransform>("Pot Home Tabs"), PotBottomTabs.Tab.Ranking);
+                    new GameObject("Exchange fixture").AddComponent<Match3DRewards>().Initialize(File.ReadAllText(Out + "endpoint").Trim());
                     Press(homeUI.Get<Button>("Tab Exchange"));
                     CheckEntering((RectTransform)((RectTransform)Get(flow, "modal")).Find("Exchange Layout/Exchange tab content"), -1, "exchange");
                     break;
-                case 19:
+                case 20:
+                    var wallet = ((RectTransform)Get(flow, "modal")).GetComponent<PotExchangeView>();
+                    var task = (Button)Get(wallet, "taskButton");
+                    var ledgerButton = (Button)Get(wallet, "detailButton");
+                    var panels = (RectTransform)Get(wallet, "panels");
+                    var mask = (RectMask2D)Get(wallet, "panelMask");
+                    Check(!mask.enabled && panels.anchoredPosition == Vector2.zero && ((Text)Get(wallet, "balance")).text.Contains("128"),
+                        "exchange opens with a stationary task panel and wallet balance");
+                    CheckSound(task, false, "selected task tab stays silent");
+                    CheckSound(ledgerButton, true, "ledger tab plays the game click");
+                    Check((bool)Get(wallet, "pendingSlide") && !mask.enabled, "ledger slide waits for the first page");
+                    CheckSound(ledgerButton, false, "selected ledger tab stays silent");
+                    CheckSound(task, true, "task tab plays the game click");
+                    Check(mask.enabled && panels.anchoredPosition.x < 0, "tasks enter from the left while the ledger is loading");
+                    CheckSound(ledgerButton, false, "ledger switch respects muted effects", false);
+                    Check(!mask.enabled && panels.anchoredPosition == Vector2.zero, "switching back cancels the unfinished task slide");
+                    break;
+                case 21:
                     var exchange = ((RectTransform)Get(flow, "modal")).GetComponent<PotExchangeView>();
                     Check(exchange, "exchange tab opens wallet");
+                    var taskTab = (RectTransform)((Button)Get(exchange, "taskButton")).transform;
+                    var ledgerTab = (RectTransform)((Button)Get(exchange, "detailButton")).transform;
+                    Check(ledgerTab.anchoredPosition.y > taskTab.anchoredPosition.y && !(bool)Get(exchange, "pendingSlide") &&
+                          !((RectMask2D)Get(exchange, "panelMask")).enabled &&
+                          ((RectTransform)Get(exchange, "panels")).anchoredPosition == Vector2.zero &&
+                          exchange.GetComponentsInChildren<Text>().Any(label => label.text == "+100"),
+                        "delayed ledger rows settle under the raised ledger tab after rapid switches");
                     var exchangeTabs = exchange.GetComponentInChildren<PotBottomTabs>();
                     CheckTeamNotice(exchangeTabs.transform.Find("Exchange Team").GetComponent<Button>());
                     Check((RectTransform)Get(flow, "modal") == exchange.transform, "team keeps the exchange wallet open");
@@ -286,7 +321,7 @@ public static class PotGloryValidation {
                     Press(exchangeTabs.transform.Find("Exchange Home").GetComponent<Button>());
                     CheckEntering(homeUI.Get<RectTransform>("Safe content"), 1, "home from exchange overlay");
                     break;
-                case 20:
+                case 22:
                     CheckTabs(homeUI.Get<RectTransform>("Pot Home Tabs"), PotBottomTabs.Tab.Home);
                     var team = homeUI.Get<Button>("Tab Team");
                     CheckSound(() => CheckTeamNotice(team), true, "team plays the click sound");
@@ -298,7 +333,7 @@ public static class PotGloryValidation {
                         "team keeps home selected");
                     flow.ShowCollection();
                     break;
-                case 21:
+                case 23:
                     Check(flow.ScreenName == "collection", "existing collection screen still opens directly");
                     var collectionTabs = UnityEngine.Object.FindObjectOfType<PotBottomTabs>();
                     CheckTabs((RectTransform)collectionTabs.transform, PotBottomTabs.Tab.Collection);
@@ -347,11 +382,11 @@ public static class PotGloryValidation {
                 Press(homeUI.Get<Button>("Tab Ranking"));
                 var ranking = home.GetComponentInChildren<PotLeaderboardView>();
                 Check(HasLabel(ranking, "编辑器示例 · 月榜") && HasLabel(ranking, "¥30.00") &&
-                      HasLabel(ranking, "我 · 模拟玩家"), "editor scholarship month displays podium and personal rank");
+                      HasLabel(ranking, "我 · 模拟玩家"), "editor scholarship month displays medal and personal rank");
                 var buttons = ranking.GetComponentsInChildren<Button>();
                 var rewardsButton = buttons.Single(button => button.name == "七档奖励");
                 Check(HasLabel(ranking, "1,000 片") && HasLabel(ranking, "月榜前 100 名可获红包碎片"),
-                    "monthly podium and reward strip show the monthly policy");
+                    "monthly medal and reward strip show the monthly policy");
                 CheckSound(rewardsButton, true, "fragment rewards button plays the game click");
                 var rewardsDialog = ranking.GetComponentInChildren<Match3DCommonDialog>();
                 Check(RewardCopy(rewardsDialog).Contains("奖学金榜 · 月榜") && HasRewardTier(rewardsDialog, 51, "第 51–100 名", "30 片") &&
@@ -364,33 +399,63 @@ public static class PotGloryValidation {
                 CheckSound(rewardsButton, false, "disabled fragment rewards button stays silent");
                 Check(!ranking.GetComponentInChildren<Match3DCommonDialog>(), "disabled fragment rewards button does not open a dialog");
                 rewardsButton.interactable = true;
+                var board = (RectTransform)Get(ranking, "boardContent");
+                var mask = (RectMask2D)Get(ranking, "boardMask");
+                var capsule = (RectTransform)Get(ranking, "periodSelection");
+                var scholarship = (RectTransform)RankButton(ranking, "奖学金榜").transform;
+                var activity = (RectTransform)RankButton(ranking, "活跃榜").transform;
+                Check(!mask.enabled && board.anchoredPosition == Vector2.zero, "initial results do not replay the page entrance");
                 CheckSound(buttons.Single(button => button.name == "年榜"), true, "year tab plays the game click");
+                DG.Tweening.DOTween.Goto(capsule, .06f, true);
+                Check(capsule.anchoredPosition.x > 109 && capsule.anchoredPosition.x < 373 &&
+                      mask.enabled && board.anchoredPosition.x > 0, "annual capsule and results slide from the month selection");
+                CheckSound(RankButton(ranking, "年榜"), false, "selected year tab stays silent");
                 Check(HasLabel(ranking, "编辑器示例 · 年榜") && HasLabel(ranking, "¥240.00"),
                     "editor scholarship year displays different scores");
                 CheckSound(buttons.Single(button => button.name == "活跃榜"), true, "activity tab plays the game click");
+                DG.Tweening.DOTween.Complete(capsule);
+                DG.Tweening.DOTween.Complete(activity);
+                DG.Tweening.DOTween.Complete(scholarship);
+                Check(activity.anchoredPosition.y > scholarship.anchoredPosition.y && capsule.anchoredPosition.x == 373 &&
+                      board.anchoredPosition.x > 0 && mask.enabled, "activity lifts and slides in without interrupting the year selection");
+                CheckSound(RankButton(ranking, "活跃榜"), false, "selected activity tab stays silent");
                 Check(HasLabel(ranking, "编辑器示例 · 年榜") && HasLabel(ranking, "96 天") && HasLabel(ranking, "288 分钟"),
                     "editor activity year keeps the selected period and displays duration");
                 CheckActivityRow((RectTransform)((RectTransform)Get(ranking, "content")).GetChild(0), "Row score");
                 var personal = ((RectTransform)Get(ranking, "viewport")).parent.Find("My ranking");
-                CheckActivityRow((RectTransform)personal.Find("My score"), "Personal card background/Personal score");
+                CheckActivityRow((RectTransform)personal.Find("My score"), "Row score");
                 Press(RankButton(ranking, "规则"));
                 var rules = ranking.GetComponentInChildren<Match3DCommonDialog>();
                 Check(rules.title.text == "活跃榜规则" && rules.GetComponent<Match3DModalMotion>().Playing,
                     "activity rules use the same entrance animation");
                 CheckSound(rules.close, true, "rules can close with a click during entrance");
                 Check(HasLabel(ranking, "5,000 片") && HasLabel(ranking, "年榜前 100 名可获红包碎片"),
-                    "annual podium shows five times the monthly rewards and the strip follows the selected period");
+                    "annual medal shows five times the monthly rewards and the strip follows the selected period");
                 Press(rewardsButton);
                 rewardsDialog = ranking.GetComponentInChildren<Match3DCommonDialog>();
                 Check(RewardCopy(rewardsDialog).Contains("活跃榜 · 年榜") && HasRewardTier(rewardsDialog, 51, "第 51–100 名", "150 片"),
                     "annual activity rewards display their matching tiers");
                 Press(rewardsDialog.close);
                 CheckSound(buttons.Single(button => button.name == "月榜"), true, "month tab plays the game click");
+                Check(board.anchoredPosition.x < 0 && mask.enabled, "month results slide in from the left");
+                DG.Tweening.DOTween.Goto(capsule, .05f, true);
+                Press(RankButton(ranking, "年榜"));
+                Press(RankButton(ranking, "月榜"));
+                DG.Tweening.DOTween.Complete(capsule);
+                DG.Tweening.DOTween.Complete(board);
+                Check(capsule.anchoredPosition.x == 109 && board.anchoredPosition == Vector2.zero && !mask.enabled,
+                    "rapid period changes settle on the final selection without a residual mask");
                 Check(HasLabel(ranking, "编辑器示例 · 月榜") && HasLabel(ranking, "12 天"),
                     "editor activity month switches scores");
                 DG.Tweening.DOTween.Complete(ranking.transform.Find("Leaderboard safe area/Tab content slide"));
+                var bar = homeUI.Get<RectTransform>("Pot Home Tabs");
+                DG.Tweening.DOTween.Complete(bar.Find("Tab artwork/Icon Home"));
+                DG.Tweening.DOTween.Complete(bar.Find("Tab artwork/Icon Ranking"));
                 Capture("pot-activity-ranking", 720, 1564, ranking: ranking);
                 CheckSound(buttons.Single(button => button.name == "月榜"), false, "selected month tab stays silent");
+                CheckSound(RankButton(ranking, "奖学金榜"), true, "scholarship tab plays the game click");
+                Check(board.anchoredPosition.x < 0 && mask.enabled, "scholarship slides in from the left");
+                CheckSound(RankButton(ranking, "奖学金榜"), false, "selected scholarship tab stays silent");
                 Press(homeUI.Get<Button>("Tab Home"));
             } finally {
                 UnityEngine.Object.DestroyImmediate(profile.gameObject);
@@ -409,10 +474,9 @@ public static class PotGloryValidation {
 
     static void CheckActivityRow(RectTransform card, string scorePath) {
         var texts = card.Find(scorePath).GetComponentsInChildren<Text>();
-        Check(texts.Length == 2 && texts.All(label => label.alignment == TextAnchor.MiddleRight &&
-                  Mathf.Abs(label.rectTransform.TransformPoint(label.rectTransform.rect.center).y -
-                            card.TransformPoint(card.rect.center).y) < .01f),
-            card.name + " centers days and duration on the same line");
+        Check(texts.Length == 2 && texts[0].text.EndsWith(" 天") && texts[1].text.EndsWith(" 分钟") &&
+              texts[0].rectTransform.anchoredPosition.y - texts[0].rectTransform.rect.height >= texts[1].rectTransform.anchoredPosition.y,
+            card.name + " separates active days and play duration");
     }
 
     static string RewardCopy(Match3DCommonDialog dialog) =>
@@ -429,13 +493,18 @@ public static class PotGloryValidation {
 
     static void CheckRankRows() {
         var rows = (RectTransform)Get(leaderboard, "content");
-        Check(rows.childCount == 97 && rows.Cast<RectTransform>().Select((row, i) => row.name == $"Rank {i + 4}" &&
-                  (i == 0 || row.anchoredPosition.y - ((RectTransform)rows.GetChild(i - 1)).anchoredPosition.y == -88f)).All(ok => ok),
-            "ranking lists places 4 to 100 continuously with no reward headings");
-        Check(rows.GetComponentsInChildren<Text>().All(label => !label.text.Contains("片")),
-            "ordinary rows show scores without reward amounts");
-        Check(rows.Cast<RectTransform>().All(row => !row.Find("Row score").GetComponent<Image>()),
-            "ordinary score numbers have no separate background");
+        Check(rows.childCount == 100 && rows.Cast<RectTransform>().Select((row, i) => row.name == $"Rank {i + 1}" &&
+                  row.anchoredPosition.y == -132f * i && row.GetComponent<Image>().sprite.name == "PotRankCard").All(ok => ok),
+            "ranking lists places 1 to 100 continuously on the artist's cards");
+        var medals = new[] { "PotRankGold", "PotRankSilver", "PotRankBronze" };
+        Check(rows.Cast<RectTransform>().Take(3).Select((row, i) => row.Find("Medal").GetComponent<Image>().sprite.name == medals[i]).All(ok => ok),
+            "the first three scrolling cards carry gold, silver and bronze medals");
+        Check(rows.Cast<RectTransform>().Skip(3).All(row => !row.Find("Medal") &&
+              row.GetComponentsInChildren<Text>().All(label => !label.text.Contains("片"))),
+            "ordinary rows show scores without medals or reward amounts");
+        Check(rows.Cast<RectTransform>().All(row => row.Find("Row score/Crown").GetComponent<Image>().sprite &&
+              row.Find("Row score/Score background").GetComponent<Image>().sprite),
+            "all scores use the crown and blue badge artwork");
         var mine = rows.parent.parent.Find("My ranking").GetComponentsInChildren<Text>().Select(label => label.text).ToArray();
         Check(mine.Contains("12") && mine.Contains("¥7.12") && mine.Contains("我 · 玩家 12") &&
             mine.All(label => !label.Contains("片")), "pinned personal card shows rank, name and score");
@@ -464,9 +533,9 @@ public static class PotGloryValidation {
             policy.GetType().GetField("eligibleFrom").SetValue(policy, 1796054401000L);
         });
         var inlineLabels = ((GameObject)Get(leaderboard, "results")).GetComponentsInChildren<Text>();
-        Check(!inlineLabels.Any(label => label.transform.parent.name == "Podium fragments") &&
+        Check(!inlineLabels.Any(label => label.transform.parent.name == "Medal fragments") &&
               RewardCopy(rewardModal).Contains("本期奖励单独按北京时间"),
-            "partial launch period hides podium rewards and explains separate reward scoring");
+            "partial launch period hides medal rewards and explains separate reward scoring");
         RenderRanking(current, reply => {
             var type = reply.GetType();
             var top = type.GetField("top");
@@ -584,7 +653,20 @@ public static class PotGloryValidation {
 
         var tab = homeUI.Get<RectTransform>("Pot Home Tabs");
         var corners = new Vector3[4];
+        float expectedTop = Mathf.Clamp(top - 92f * width / 720f, 0, 80f * width / 720f);
         if (ranking) {
+            var layout = (RectTransform)Get(ranking, "design");
+            Check(!layout.Find("排行榜") && layout.Find("Board tabs").GetComponent<RectTransform>().anchoredPosition.y == 0,
+                name + " starts with board tabs without a banner");
+            foreach (string label in new[] { "奖学金榜", "活跃榜" }) {
+                ((RectTransform)RankButton(ranking, label).transform).GetWorldCorners(corners);
+                float tabTop = height - camera.WorldToScreenPoint(corners[1]).y;
+                Check(tabTop >= top && tabTop <= expectedTop + 110f * width / 720f + 1,
+                    name + " keeps " + label + " below the safe area without a title gap");
+            }
+            var badges = ranking.GetComponentsInChildren<Image>().Where(image => image.name == "Score background").ToArray();
+            Check(badges.Length > 1 && badges.All(image => image.type == Image.Type.Sliced &&
+                  image.sprite.border == new Vector4(16, 16, 16, 16)), name + " preserves all score badge corners");
             var list = (RectTransform)Get(ranking, "viewport");
             var personal = (RectTransform)list.parent.Find("My ranking");
             list.GetWorldCorners(corners);
@@ -607,7 +689,6 @@ public static class PotGloryValidation {
             Check(Mathf.Abs(corners[0].y - listTop) < .01f && album.header.GetComponentsInChildren<RawImage>().Length == 2 &&
                   album.header.GetComponentsInChildren<Button>().Length == 0, name + " artwork and divider sit above the list without tabs");
             float headerTop = (1 - camera.WorldToViewportPoint(corners[1]).y) * height;
-            float expectedTop = Mathf.Clamp(top - 92f * width / 720f, 0, 80f * width / 720f);
             Check(Mathf.Abs(headerTop - expectedTop) < 1, name + " uses the same top inset as exchange");
             tab.GetWorldCorners(corners);
             Check(Mathf.Abs(corners[1].y - listBottom) < .01f, name + " viewport stops at the fixed bottom bar");
@@ -628,8 +709,7 @@ public static class PotGloryValidation {
         texture.ReadPixels(new Rect(0, 0, width, height), 0, 0);
         texture.Apply();
         if (Get(flow, "modal") == null) {
-            CheckDividers(texture, bottom + Mathf.RoundToInt(width * .09f), name + " renders all four tab separators");
-            if (bottom > 0) CheckDividers(texture, bottom / 2, name + " continues the separators through the bottom inset");
+            CheckDividers(texture, bottom, name);
         }
         File.WriteAllBytes(Out + name + ".png", texture.EncodeToPNG());
         if (checkCorners) {
@@ -687,18 +767,29 @@ public static class PotGloryValidation {
         }
     }
 
-    static void CheckDividers(Texture2D texture, int y, string message) {
+    static void CheckDividers(Texture2D texture, int bottom, string name) {
         var dividerColor = new Color32(20, 86, 154, 255);
+        int expected = Mathf.Max(1, Mathf.RoundToInt(texture.width * 2f / 720f));
+        int y = bottom + Mathf.RoundToInt(texture.width * .09f);
         for (int edge = 1; edge < 5; edge++) {
-            int x = texture.width * edge / 5;
+            float center = texture.width * edge / 5f;
+            int x = Mathf.FloorToInt(center);
             int pixels = 0;
-            for (int column = x - 2; column <= x + 2; column++) {
+            int first = -1;
+            for (int column = x - expected - 1; column <= x + expected + 1; column++) {
                 Color32 pixel = texture.GetPixel(column, y);
-                if (pixel.Equals(dividerColor)) pixels++;
+                bool divider = pixel.Equals(dividerColor);
+                if (bottom > 0 && divider != ((Color32)texture.GetPixel(column, bottom / 2)).Equals(dividerColor))
+                    throw new Exception(name + $" divider {edge} misaligned with inset at {column}");
+                if (!divider) continue;
+                if (pixels == 0) first = column;
+                if (column != first + pixels) throw new Exception(name + $" split divider {edge}");
+                pixels++;
             }
-            if (pixels != 1) throw new Exception(message + $" (boundary {edge} has {pixels} pixels)");
+            if (pixels != expected || Mathf.Abs(first + pixels * .5f - center) > .501f)
+                throw new Exception(name + $" divider {edge} at {first} has {pixels}px, expected {expected}px centered on {center}");
         }
-        Check(true, message);
+        Check(true, name + $" renders four aligned {expected}px tab separators" + (bottom > 0 ? " through the bottom inset" : ""));
     }
 
     static void Finish(Exception error) {

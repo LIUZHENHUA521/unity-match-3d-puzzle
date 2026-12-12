@@ -25,6 +25,85 @@ public static class ComboProbeValidation {
                 EditorApplication.delayCall += () => new GameObject("Combo probe validation").AddComponent<BoardValidationDriver>().StartCoroutine(Guard());
         };
     }
+    public static void RunTablet() {
+        Directory.CreateDirectory(Output); File.WriteAllText(Output + "/checks.txt", "");
+        SessionState.SetBool(Key + "-tablet", true);
+        SessionState.SetBool(Key, true); EditorSceneManager.OpenScene(Match3DBuilder.Scene); EditorApplication.isPlaying = true;
+    }
+    static IEnumerator Tablet() {
+        var flow = Match3DFlow.Instance;
+        var fraction = typeof(Match3DGameplayHUD).GetField("platformTopFraction", BindingFlags.Static | BindingFlags.NonPublic);
+        flow.PreviewPotThemeLighting(0, "pot-grocery", 1);
+        BoardCreationTestSupport.FinishPending(flow);
+        yield return new WaitForSeconds(2);
+        Capture("pot-desktop-first",710,1260);
+        Check(Object.FindObjectOfType<Match3DGameplayHUD>().GetComponent<Match3DUIView>().Get<Text>("Timer").text=="∞","first stage timer");
+        fraction.SetValue(null, 38.4f * Screen.width / (720 * Screen.height));
+        yield return null;
+        Capture("pot-iphone8-first",750,1334);
+        fraction.SetValue(null, 0f);
+        flow.NextStage();
+        BoardCreationTestSupport.FinishPending(flow);
+        GameManager.Instance.gameStatus = GameManager.GameStatus.PLAY;
+        GameManager.Instance.currentLevelTime = 600;
+        yield return new WaitForSeconds(3);
+        var owner = ComboProbeController.Instance;
+        owner.State.Pick(10000, ProbePickSource.Manual, true);
+        for (int i = 0; i < 3; i++) owner.GrantReward();
+        yield return new WaitForSeconds(1);
+        foreach (var size in new[]{new Vector2Int(1640,2360),new Vector2Int(768,1024),new Vector2Int(720,1280),new Vector2Int(720,1565)})
+            Capture("pot-board-" + size.x + "x" + size.y, size.x, size.y);
+        var camera = Camera.main;
+        camera.aspect = 1640f/2360;
+        // Simulate the WeChat status bar even with a full-screen Unity safe area.
+        Capture("pot-desktop-second",710,1260);
+        Capture("pot-desktop-wide",1024,768);
+        fraction.SetValue(null, 38.4f * Screen.width / (720 * Screen.height));
+        yield return null;
+        Capture("pot-iphone8-second",750,1334);
+        fraction.SetValue(null, 30f * Screen.width / (720 * Screen.height));
+        yield return null;
+        Check(Mathf.Abs(Match3DGameplayHUD.SafeTop-30)<.01f, "tablet safe top in canvas units");
+        yield return null; // Let LateUpdate apply the new frame's insets before measuring zoom.
+        var board = Object.FindObjectsOfType<Match3DThemePresentation>().First(p=>p.Active);
+        var zoom = BoardCameraZoom.Instance;
+        typeof(Match3DFlow).GetProperty("PotZoomUnlocked").SetValue(flow,true);
+        var before = camera.WorldToViewportPoint(board.PanBowlCenter);
+        var sizeBefore = camera.orthographicSize;
+        zoom.Step(.2f); yield return null;
+        Check(Mathf.Abs(zoom.Zoom-1.2f)<.001f && Vector3.Distance(before,camera.WorldToViewportPoint(board.PanBowlCenter))<.001f, "tablet zoom anchored on bowl");
+        zoom.Restore(); yield return new WaitForSecondsRealtime(1);
+        Check(Mathf.Abs(camera.orthographicSize-sizeBefore)<.001f && Vector3.Distance(before,camera.WorldToViewportPoint(board.PanBowlCenter))<.001f, "tablet reset restores fit");
+        Capture("pot-tablet-safe",1080,1554);
+        // A randomized pile may leave a gap at the exact center.
+        GameObject item = null;
+        foreach (var offset in new[]{Vector3.zero, Vector3.right, Vector3.left, Vector3.forward, Vector3.back}) {
+            item = InputController.Instance.PickAt(camera.WorldToScreenPoint(board.PanBowlCenter + offset));
+            if (item) break;
+        }
+        Check(item, "screen ray picks the pile in the fitted bowl");
+        Pick(item);
+        camera.aspect=710f/1260;
+        yield return new WaitForSeconds(.7f);
+        Check(InputController.Instance.objectsOnStack.Contains(item), "pick reached tray across a window resize");
+        var pose = Match3DTrayDisplayBinding.For(item);
+        Vector3 TrayAnchor() => Match3DTrayDisplaySettings.Position(pose?pose.pose:null, Match3DTray.Instance.SlotPosition(0),
+            camera.transform.rotation, Vector3.Distance(Match3DTray.Instance.SlotPosition(0),Match3DTray.Instance.SlotPosition(1)));
+        Check(Vector3.Distance(item.transform.position,TrayAnchor())<.001f, "resizing mid-flight uses the new slot");
+        camera.aspect=1640f/2360;
+        yield return null;
+        Check(Vector3.Distance(item.transform.position,TrayAnchor())<.001f, "settled tray follows window aspect");
+        Capture("pot-tray",1640,2360);
+        Check(BoardTools.RunPaid(0,()=>BoosterManager.Instance.Undo()),"tablet storage opens");
+        yield return new WaitForSeconds(.6f);
+        Capture("pot-storage",1640,2360);
+        fraction.SetValue(null, 0f);
+        camera.aspect=710f/1260;
+        yield return null; yield return null;
+        var storageTarget=BoardTools.StoreItemPosition(item,BoardTools.StorePosition(0,0,1),BoardTools.StoreRotation(item),item.transform.localScale);
+        Check(Vector3.Distance(item.transform.position,storageTarget)<.001f,"storage follows desktop resize");
+        Capture("pot-desktop-storage",710,1260);
+    }
     public static void Run() {
         Directory.CreateDirectory(Output); File.WriteAllText(Output + "/checks.txt", "");
         ComboProbeAssetBuilder.Build(); PureState(); BoardToolsValidation.Run();
@@ -105,7 +184,8 @@ public static class ComboProbeValidation {
         camera.targetTexture = baseline; camera.aspect = 720f/1565;
         var rewardConfig=Match3DRewardAcquisition.Config;
         Match3DRewardAcquisition.Configure(new Match3DRewardAcquisition.Configuration{revive=new Match3DRewardAcquisition.Rules{freeUsesPerRound=4}});
-        var steps = Core();
+        var steps = SessionState.GetBool(Key + "-tablet", false) ? Tablet() : Core();
+        SessionState.SetBool(Key + "-tablet", false);
         while (true) {
             bool more = false; try { more = steps.MoveNext(); } catch (Exception e) { failure = e.ToString(); }
             if (!more || failure != null) break; yield return steps.Current;
@@ -569,25 +649,18 @@ public static class ComboProbeValidation {
     static void Capture(string name, int width, int height) {
         var camera = Camera.main; var previous = camera.targetTexture; var previousAspect = camera.aspect;
         var overlays = Object.FindObjectsOfType<Canvas>().Where(c => c.isRootCanvas && c.renderMode == RenderMode.ScreenSpaceOverlay).ToArray();
+        var factors = overlays.Select(c => c.scaleFactor).ToArray();
         var cameras = overlays.Select(c => c.worldCamera).ToArray(); var distances = overlays.Select(c => c.planeDistance).ToArray();
         var rt = new RenderTexture(width, height, 24); rt.Create(); var active = RenderTexture.active;
         var texture = new Texture2D(width, height, TextureFormat.RGB24, false);
         try {
             camera.targetTexture = rt; camera.aspect = width / (float)height;
-            foreach (var c in overlays) { c.renderMode = RenderMode.ScreenSpaceCamera; c.worldCamera = camera; c.planeDistance = .5f; }
+            foreach (var c in overlays) { c.renderMode = RenderMode.ScreenSpaceCamera; c.worldCamera = camera; c.planeDistance = .5f; c.scaleFactor = width/720f; }
+            var hud = Object.FindObjectOfType<Match3DGameplayHUD>();
+            hud.SendMessage("LateUpdate");
             foreach (var presentation in Object.FindObjectsOfType<Match3DThemePresentation>()) if (presentation.Active) presentation.Fit();
             Match3DTray.Instance.SendMessage("LateUpdate");
             foreach (var tools in Object.FindObjectsOfType<BoardToolVisual>()) tools.SendMessage("LateUpdate");
-            // Captures switch aspect synchronously; settle stored models into the new projection.
-            if(BoardTools.StoredCount>0){
-                var columns=(List<GameObject>[])typeof(BoardTools).GetField("columns",Flags).GetValue(Object.FindObjectOfType<BoardTools>());
-                for(int column=0;column<columns.Length;column++)for(int i=0;i<columns[column].Count;i++)
-                    if(columns[column][i]){
-                        var item=columns[column][i];var rotation=BoardTools.StoreRotation(item);
-                        item.transform.position=BoardTools.StoreItemPosition(item,BoardTools.StorePosition(column,i,columns[column].Count),rotation,item.transform.localScale);
-                        item.transform.rotation=rotation;
-                    }
-            }
             ComboProbeController.Instance.View.SendMessage("LateUpdate");
             Canvas.ForceUpdateCanvases(); foreach (var fit in Object.FindObjectsOfType<Match3DUIFitContent>()) fit.Fit(); Canvas.ForceUpdateCanvases();
             camera.Render(); RenderTexture.active = rt;
@@ -599,20 +672,36 @@ public static class ComboProbeValidation {
             report.Add("ring active="+ring.gameObject.activeInHierarchy+" cull="+ring.canvasRenderer.cull+" vertices="+(mesh ? mesh.vertexCount : 0)+" bounds="+(mesh ? mesh.bounds.ToString() : "none")+" scale="+ring.transform.lossyScale+" texture="+ring.mainTexture+" rect="+ring.rectTransform.rect);
             if((mesh ? mesh.vertexCount : 0)>0)report.Add("ring vertex="+camera.WorldToScreenPoint(ring.transform.TransformPoint(mesh.vertices[0]))+" colors="+string.Join(",",mesh.colors32.Take(4)));
             Check(BoardToolVisual.HasBackground==(BoardTools.StoredCount>0),"temporary region follows occupancy: "+name);
-            Check(Mathf.Abs(camera.orthographicSize-Match3DThemePresentation.Size(camera.aspect))<.0001f,"original camera scale preserved: "+name);
+            var presentationFit = Object.FindObjectsOfType<Match3DThemePresentation>().First(p=>p.Active);
+            var center = camera.WorldToViewportPoint(presentationFit.PanBowlCenter);
+            float radius = 4.1f / (2 * camera.orthographicSize);
+            var zoom = (RectTransform)hud.header.Find("Camera zoom");
+            var vertices = new Vector3[4]; zoom.GetWorldCorners(vertices);
+            float headerBottom = camera.WorldToViewportPoint(vertices[0]).y;
+            ComboProbeController.Instance.View.Root.GetWorldCorners(vertices);
+            float panelTop = camera.WorldToViewportPoint(vertices[1]).y;
+            Check(center.y+radius < headerBottom && center.y-radius > panelTop,
+                $"bowl between zoom and probe: {name} top={headerBottom} bowl={center.y-radius}..{center.y+radius} panel={panelTop}");
+            float scale=GameplayBoardLayout.RegionScale(camera);
+            if(scale==1) Check(Mathf.Abs(camera.orthographicSize-Match3DThemePresentation.Size(camera.aspect))<.0001f,"preserve camera size on tall screens: "+name);
+            Check(radius*2*height/Mathf.Min(width,height)>.45f,"bowl remains visible at playable size: "+name);
+            ((RectTransform)hud.header.Find("Timer frame")).GetWorldCorners(vertices);
+            float timerMargin=(1-camera.WorldToViewportPoint(vertices[1]).y)*GameplayBoardLayout.Height(camera);
+            Check(timerMargin>=Mathf.Max(16*scale,Match3DGameplayHUD.SafeTop)-.1f,"timer clears window top: "+name);
+            Check(camera.WorldToViewportPoint(vertices[0]).y>center.y+radius,"timer does not cover bowl: "+name);
             float trayTop=0;
             foreach(var art in Match3DTray.Instance.GetComponentsInChildren<Image>()){
                 if(!art.sprite||art.color.a==0)continue;var corners=new Vector3[4];art.rectTransform.GetWorldCorners(corners);
                 foreach(var corner in corners)trayTop=Mathf.Max(trayTop,camera.WorldToViewportPoint(corner).y*GameplayBoardLayout.Height(camera)-GameplayBoardLayout.SafeBottom);
             }
-            Check(GameplayBoardLayout.ProbeRect.yMin>trayTop+3,"probe region remains above the main tray: "+name+" top="+trayTop);
+            Check(GameplayBoardLayout.ProbeRect.yMin>trayTop+3*scale,"probe region remains above the main tray: "+name+" top="+trayTop);
             var artBounds = new Bounds(); bool firstArt = true;
             foreach (var art in ComboProbeController.Instance.View.GetComponentsInChildren<Image>()) {
                 if (art.name != "Blue four-slot panel" && art.name != "Chance dark 0") continue;
                 var corners = new Vector3[4]; art.rectTransform.GetWorldCorners(corners);
                 foreach(var corner in corners) { var point=camera.WorldToViewportPoint(corner); if(firstArt){artBounds=new Bounds(point,Vector3.zero);firstArt=false;}else artBounds.Encapsulate(point); }
             }
-            Check(artBounds.size.x>=.95f && artBounds.min.x>=0 && artBounds.max.x<=1,"visible probe artwork covers at least 95 percent without horizontal clipping: "+name+" width="+artBounds.size.x);
+            Check(artBounds.size.x>=.95f*scale && artBounds.min.x>=0 && artBounds.max.x<=1,"visible probe artwork covers at least 95 percent of its region without horizontal clipping: "+name+" width="+artBounds.size.x);
             File.WriteAllLines(Output + "/" + name + "-layout.txt", report);
             var icon = ComboProbeController.Instance.View.GetComponentsInChildren<RawImage>().FirstOrDefault(i => i.texture);
             if (icon && icon.texture) {
@@ -625,7 +714,7 @@ public static class ComboProbeValidation {
             }
         } finally {
             camera.targetTexture = previous; camera.aspect = previousAspect; RenderTexture.active = active;
-            for (int i = 0; i < overlays.Length; i++) { overlays[i].renderMode = RenderMode.ScreenSpaceOverlay; overlays[i].worldCamera = cameras[i]; overlays[i].planeDistance = distances[i]; }
+            for (int i = 0; i < overlays.Length; i++) { overlays[i].renderMode = RenderMode.ScreenSpaceOverlay; overlays[i].worldCamera = cameras[i]; overlays[i].planeDistance = distances[i]; overlays[i].scaleFactor = factors[i]; }
             foreach (var presentation in Object.FindObjectsOfType<Match3DThemePresentation>()) if (presentation.Active) presentation.Fit();
             Match3DTray.Instance.SendMessage("LateUpdate");
             ComboProbeController.Instance.View.SendMessage("LateUpdate");

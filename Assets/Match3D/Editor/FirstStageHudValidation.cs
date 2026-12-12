@@ -30,7 +30,8 @@ public static class FirstStageHudValidation {
         BoardCreationTestSupport.FinishPending(flow);yield return null;yield return null;
         var hud=HUD();var skin=hud.GetComponent<Match3DGameplayHUD>();
         float inset=Match3DGameplayHUD.HeaderInset(((RectTransform)skin.transform).rect.width,Screen.width,Screen.height,Screen.safeArea);
-        Check(Mathf.Abs(skin.header.anchoredPosition.y+inset-14)<.1f,"header keeps the authored lift after applying the safe area");
+        float hudScale=GameplayBoardLayout.RegionScale(Camera.main);
+        Check(Mathf.Abs(skin.header.anchoredPosition.y+Mathf.Max(inset,16*hudScale)-14*hudScale)<.1f,"header respects the safe area and minimum top margin");
         var topControls=new[]{hud.Get<RectTransform>("Pause"),(RectTransform)skin.header.Find("Timer frame"),(RectTransform)skin.header.Find("Camera zoom")};
         foreach(var control in topControls){
             var corners=new Vector3[4];control.GetWorldCorners(corners);
@@ -48,17 +49,17 @@ public static class FirstStageHudValidation {
         Check(hud.Get<Button>("Undo").interactable,"remove becomes usable with a selected item");hud.Get<Button>("Undo").onClick.Invoke();
         yield return new WaitForSeconds(.5f);yield return null;
         Check(input.objectsOnStack.Count==0&&BoardTools.IsStored(item)&&board.Count==count,"first-stage remove stores without losing item");
-        Check(BoardTools.UsedCount(0)==1&&!skin.quantities[0].enabled&&skin.quantities[0].transform.parent.GetComponent<Image>().sprite.name=="image_add_circle","remove spends and updates count");
+        Check(BoardTools.UsedCount(0)==1&&!skin.quantities[0].transform.parent.gameObject.activeSelf,"remove spends and hides badge");
         input.AddObjectOnStack(item);yield return new WaitForSeconds(.4f);yield return null;
         Check(hud.Get<Button>("Hint").interactable,"auto-find enabled with tray item");hud.Get<Button>("Hint").onClick.Invoke();
         yield return new WaitForSeconds(1f);yield return null;
         Check(BoardTools.UsedCount(1)==1&&board.Count==count-3&&flow.Stage==1,"first-stage auto-find performs a triple");
-        Check(!skin.quantities[1].enabled&&skin.quantities[1].transform.parent.GetComponent<Image>().sprite.name=="image_add_circle","auto-find count updates");
+        Check(!skin.quantities[1].transform.parent.gameObject.activeSelf,"auto-find badge hidden after use");
         Check(hud.Get<Button>("Shuffle").interactable,"first-stage shuffle enabled");hud.Get<Button>("Shuffle").onClick.Invoke();
         Check(BoardTools.Shuffling,"shuffle follows source animation path");float deadline=Time.realtimeSinceStartup+15;
         while(BoardTools.Shuffling&&Time.realtimeSinceStartup<deadline)yield return null;
         yield return null;Check(!BoardTools.Shuffling&&BoardTools.UsedCount(2)==1&&board.Count==count-3,"shuffle completes with same board count");
-        Check(!skin.quantities[2].enabled&&skin.quantities[2].transform.parent.GetComponent<Image>().sprite.name=="image_add_circle","shuffle count updates");
+        Check(!skin.quantities[2].transform.parent.gameObject.activeSelf,"shuffle badge hidden after use");
         Directory.CreateDirectory("Builds/HudFix");ScreenCapture.CaptureScreenshot("Builds/HudFix/first-stage-tools.png");yield return new WaitForEndOfFrame();
         flow.NextStage();Check(!(bool)inventory.Invoke(flow,new object[]{version}),"old paid callback rejected after transition");
         BoardCreationTestSupport.FinishPending(flow);yield return null;yield return null;

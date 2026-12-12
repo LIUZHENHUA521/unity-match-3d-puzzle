@@ -44,8 +44,8 @@ public sealed class Match3DReviveView : MonoBehaviour {
         var buttonImage=revive.GetComponent<Image>();buttonImage.sprite=Resources.Load<Sprite>("Match3D/SettingsSkinPS/image_btn_blue02");buttonImage.preserveAspect=true;
         buttonImage.rectTransform.anchoredPosition=new Vector2(0,-205);
         buttonImage.rectTransform.sizeDelta=new Vector2(300,300*buttonImage.sprite.rect.height/buttonImage.sprite.rect.width);
-        AddToolText("Tool ad label",revive.transform,new Vector2(0,10),((RectTransform)revive.transform).sizeDelta,"看广告并使用",30,Color.white);
-        StyleAcquisitionLabel(revive.transform.Find("Tool ad label").GetComponent<Text>());
+        var label=AddToolText("Tool ad label",revive.transform,new Vector2(0,10),buttonImage.rectTransform.sizeDelta,"看广告并使用",32,Color.white);
+        label.fontStyle=FontStyle.Bold;
         status.text="";status.gameObject.SetActive(false);
     }
     public void ConfigurePotZoom(Action accept,Action decline){
@@ -59,7 +59,6 @@ public sealed class Match3DReviveView : MonoBehaviour {
         animatedContent.Find("Tool description").GetComponent<Text>().text="观看视频，本局可自由放大缩小";
         var label=revive.transform.Find("Tool ad label").GetComponent<Text>();
         label.text="看视频解锁";
-        label.GetComponent<Outline>().enabled=false;
     }
     void AddToolArtwork(string name,Transform parent,Vector2 position,string asset){
         var sprite=Resources.Load<Sprite>("Match3D/ToolTextSkinPS/"+asset);
@@ -76,10 +75,6 @@ public sealed class Match3DReviveView : MonoBehaviour {
         var text=obj.GetComponent<Text>();text.font=progress.font;text.fontSize=fontSize;text.alignment=TextAnchor.MiddleCenter;text.color=color;text.text=value;text.raycastTarget=false;
         return text;
     }
-    static void StyleAcquisitionLabel(Text text){
-        text.fontSize=32;
-        Match3DDefaultFont.ApplyPotLabelStyle(text);
-    }
     public void ShowAdStatus(string message){if(toolMode){if(Match3DFlow.Instance)Match3DFlow.Instance.ShowTips(message);return;}if(status)status.text=message;}
     public void SetAcquisitionRoute(Match3DRewardAcquisition.Route route){
         string verb=route==Match3DRewardAcquisition.Route.Free?"免费":route==Match3DRewardAcquisition.Route.Share?"分享":route==Match3DRewardAcquisition.Route.Ad?"看广告":"暂不可用";
@@ -92,8 +87,7 @@ public sealed class Match3DReviveView : MonoBehaviour {
             label=AddToolText("Acquisition label",revive.transform,new Vector2(0,14),buttonImage.rectTransform.sizeDelta,"",38,Color.white).transform;
         }
         var text=label.GetComponent<Text>();
-        if(toolMode)StyleAcquisitionLabel(text);
-        else text.fontStyle=FontStyle.Bold;
+        text.fontStyle=FontStyle.Bold;
         text.text=route==Match3DRewardAcquisition.Route.Unavailable?verb:verb+(toolMode?(route==Match3DRewardAcquisition.Route.Free?"使用":"并使用"):"复活");
         revive.interactable=route!=Match3DRewardAcquisition.Route.Unavailable;
         if(!toolMode)status.text="";

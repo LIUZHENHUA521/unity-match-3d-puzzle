@@ -242,7 +242,12 @@ public sealed class BoardTools : MonoBehaviour {
                 -camera.transform.up*Vector3.Dot(offset,camera.transform.up);
         }finally{t.SetPositionAndRotation(oldPosition,oldRotation);t.localScale=oldScale;}
     }
-    void LayoutColumn(int column,GameObject newlyMoved=null){
+    public static void FitSettledStorage(){
+        if(!instance)return;
+        for(int column=0;column<instance.columns.Length;column++)
+            instance.LayoutColumn(column,instant:true);
+    }
+    void LayoutColumn(int column,GameObject newlyMoved=null,bool instant=false){
         var items=columns[column];items.RemoveAll(x=>!x);
         for(int i=0;i<items.Count;i++){
             var obj=items[i];obj.transform.DOKill();
@@ -250,6 +255,11 @@ public sealed class BoardTools : MonoBehaviour {
             var scale=ItemFlightMotion.StoreScale(obj,obj.transform.localScale)*BoardToolVisual.StoreSize;
             if(i==items.Count-1)scale*=StoreTopScaleMultiplier;
             var pos=StoreItemPosition(obj,StorePosition(column,i,items.Count),rotation,scale);
+            if(instant){
+                obj.transform.SetPositionAndRotation(pos,rotation);
+                obj.transform.localScale=scale;
+                continue;
+            }
             obj.transform.DOScale(scale,StoreScaleSeconds).SetEase(StoreScaleEase);
             if(obj==newlyMoved){
                 // Queue the moved objects visibly: a short side-slide first, then a

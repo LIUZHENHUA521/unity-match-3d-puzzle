@@ -18,9 +18,23 @@ public sealed class Match3DSettingsSkin : MonoBehaviour {
             support.onClick.AddListener(()=>{Match3DFlow.Instance.HomeClick();if(exit!=null)exit();else Match3DFlow.Instance.Home();});
             return;
         }
+        AddMusicCredit();
         support.onClick.AddListener(()=>{
             Match3DFlow.Instance.HomeClick();
             Match3DCustomerService.Open();
         });
+    }
+    void AddMusicCredit(){
+        var label=new GameObject("Pot Music Credit",typeof(RectTransform),typeof(Text)).GetComponent<Text>();
+        var rect=label.rectTransform;
+        rect.SetParent(support.transform.parent,false);
+        rect.anchorMin=rect.anchorMax=new Vector2(.5f,1);
+        rect.anchoredPosition=new Vector2(0,-1060);
+        rect.sizeDelta=new Vector2(660,90);
+        label.font=Match3DDefaultFont.Current;
+        label.fontSize=20;
+        label.alignment=TextAnchor.MiddleCenter;
+        label.raycastTarget=false;
+        label.text="Carefree · Kevin MacLeod (incompetech.com)\nCC BY 4.0 · https://creativecommons.org/licenses/by/4.0/";
     }
 }

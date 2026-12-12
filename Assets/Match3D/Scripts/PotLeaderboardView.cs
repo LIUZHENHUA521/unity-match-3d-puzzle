@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Runtime.InteropServices;
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.Networking;
 using UnityEngine.UI;
@@ -10,11 +11,11 @@ using static PotMasterReplayView;
 
 public sealed class PotLeaderboardView : MonoBehaviour {
     const float Width = 720f;
-    const float RowStride = 88f;
-    const float HeaderOffset = 120f;
-    const float PodiumScoreTop = 452f + HeaderOffset;
-    const float RewardStripTop = 524f + HeaderOffset;
-    const float ListTop = 590f + HeaderOffset;
+    const float CardWidth = 692f, CardHeight = 120f, RowStride = 132f;
+    const float PeriodTop = 214f, StampTop = PeriodTop + 76f;
+    const float RewardStripTop = StampTop + 52f, ListTop = RewardStripTop + 66f;
+    const float PersonalTop = 122f, ListBottom = PersonalTop + 10f;
+    const float MonthX = 109f, YearX = 373f;
     const string Skin = "Match3D/PotLeaderboardSkin/";
     const string FragmentIcon = "Match3D/PotClubRewardsSkin/pot-fragment";
     static readonly Color32 Navy = new Color32(19, 53, 88, 255);
@@ -27,10 +28,8 @@ public sealed class PotLeaderboardView : MonoBehaviour {
         new Color32(253, 239, 208, 255), new Color32(233, 239, 247, 255), new Color32(250, 233, 220, 255)
     };
     static Sprite roundedSurface;
-    static readonly string[] PodiumArt = { "PotPodiumGold", "PotPodiumSilver", "PotPodiumBronze" };
-    static readonly Color32[] PlaceOutlines = {
-        new Color32(224, 80, 81, 255), new Color32(27, 108, 156, 255), new Color32(158, 57, 3, 255)
-    };
+    static readonly string[] Medals = { "PotRankGold", "PotRankSilver", "PotRankBronze" };
+    static readonly Color32 RankInk = new Color32(8, 73, 166, 255);
 
     [Serializable] sealed class Score {
         public int rank;
@@ -57,7 +56,10 @@ public sealed class PotLeaderboardView : MonoBehaviour {
         public string kind, period;
     }
 
-    RectTransform root, safe, design, viewport, content, periodSelection;
+    RectTransform root, safe, design, viewport, content, periodSelection, boardContent;
+    RectTransform backdrop;
+    RectMask2D boardMask;
+    int pendingSlide;
     GameObject results, details;
     Text stamp, message, rewardSummary;
     Button scholarship, active, month, year, retry;
@@ -77,6 +79,7 @@ public sealed class PotLeaderboardView : MonoBehaviour {
     float nextRefresh;
     bool activeBoard, annual;
     readonly List<(PotMasterReplayAvatar avatar, string url)> pendingAvatars = new List<(PotMasterReplayAvatar, string)>();
+    readonly Dictionary<string, Sprite> artwork = new Dictionary<string, Sprite>();
 
 #if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
     [Serializable] sealed class RankProfile : Match3DUserProfileView.WechatData {
@@ -104,7 +107,7 @@ public sealed class PotLeaderboardView : MonoBehaviour {
         rect.anchorMax = Vector2.one;
         rect.offsetMin = Vector2.zero;
         rect.offsetMax = Vector2.zero;
-        rect.gameObject.AddComponent<Image>().color = Navy;
+        rect.gameObject.AddComponent<Image>().color = new Color32(12, 53, 93, 255);
         var view = rect.gameObject.AddComponent<PotLeaderboardView>();
         view.root = rect;
         view.endpoint = endpoint.TrimEnd('/');
@@ -123,6 +126,12 @@ public sealed class PotLeaderboardView : MonoBehaviour {
     }
 
     void Build() {
+        var header = PotExchangeView.Art(root, "Header", 0, 0);
+        backdrop = header.rectTransform;
+        // The shared header includes a navy strip below the kitchen. End the photo at the divider.
+        var uv = header.uvRect;
+        uv.yMin += 22f / header.texture.height;
+        header.uvRect = uv;
         safe = Rect(root, "Leaderboard safe area", 0, 0, Width, 0);
         safe.anchorMin = Vector2.zero;
         safe.anchorMax = Vector2.one;
@@ -132,51 +141,69 @@ public sealed class PotLeaderboardView : MonoBehaviour {
         design.anchorMin = design.anchorMax = new Vector2(.5f, 1);
         design.pivot = new Vector2(.5f, 1);
         design.anchoredPosition = Vector2.zero;
-        PotExchangeView.Art(design, "Header", 0, 0);
-        scholarship = BoardTab("奖学金榜", 16, () => Select(false, annual));
-        active = BoardTab("活跃榜", 225, () => Select(true, annual));
-        PotExchangeView.Art(design, "Divider", 0, 185);
+        var tabs = Rect(design, "Board tabs", 0, 0, Width, 216);
+        scholarship = BoardTab(tabs, "奖学金榜", 16, () => Select(false, annual));
+        active = BoardTab(tabs, "活跃榜", 225, () => Select(true, annual));
+        PotExchangeView.Art(tabs, "Divider", 0, 185);
         BuildPeriodControls();
-        stamp = Caption(design, "", 18, 155 + HeaderOffset, 564, 49, 21, new Color32(211, 229, 244, 255));
+        stamp = Caption(design, "", 18, StampTop, 564, 46, 21, new Color32(211, 229, 244, 255));
         stamp.alignment = TextAnchor.MiddleLeft;
-        message = Caption(design, "", 18, 229 + HeaderOffset, 684, 65, 26, Color.white);
-        retry = Control(design, "重试", 270, 303 + HeaderOffset, 180, 56, 25, Fetch);
+        message = Caption(design, "", 18, ListTop + 32, 684, 65, 26, Color.white);
+        retry = Control(design, "重试", 270, ListTop + 106, 180, 56, 25, Fetch);
 #if UNITY_WEBGL && !UNITY_EDITOR && !DAILY_WEB_PREVIEW
-        profileSync = Surface(design, "Sync ranking profile", 492, 109 + HeaderOffset, 212, 42, Blue);
-        profileSyncLabel = Caption(profileSync.transform, "同步头像昵称", 0, 0, 212, 42, 21, Color.white);
+        profileSync = Surface(tabs, "Sync ranking profile", 478, 128, 212, 48, Blue);
+        profileSyncLabel = Caption(profileSync.transform, "同步头像昵称", 0, 0, 212, 48, 21, Color.white);
         profileSyncLabel.raycastTarget = false;
         profileSync.gameObject.SetActive(false);
 #endif
+        boardMask = design.gameObject.AddComponent<RectMask2D>();
+        boardMask.enabled = false;
+        boardContent = Rect(design, "Board content", 0, 0, 0, 0);
+        boardContent.anchorMin = Vector2.zero;
+        boardContent.anchorMax = Vector2.one;
         BuildRewardStrip();
-        ApplySelection();
+        PotExchangeView.SelectHeaderTab(scholarship, true, true);
+        PotExchangeView.SelectHeaderTab(active, false, true);
+        SelectPeriod(true);
     }
 
     void Select(bool nextActive, bool nextAnnual) {
+        bool boardChanged = activeBoard != nextActive;
+        if (!boardChanged && annual == nextAnnual) return;
         activeBoard = nextActive;
         annual = nextAnnual;
-        ApplySelection();
+        if (boardChanged) {
+            PotExchangeView.SelectHeaderTab(scholarship, !activeBoard, false);
+            PotExchangeView.SelectHeaderTab(active, activeBoard, false);
+        } else {
+            SelectPeriod(false);
+        }
+        boardContent.DOKill();
         ClearResults();
+        // Keep the direction until the new scores arrive, even on a slow connection.
+        pendingSlide = (boardChanged ? activeBoard : annual) ? 1 : -1;
         Fetch();
     }
 
-    void ApplySelection() {
-        SelectBoardTab(scholarship, !activeBoard);
-        SelectBoardTab(active, activeBoard);
-        periodSelection.anchoredPosition = new Vector2(annual ? 118 : 6, -6);
-        SelectPeriodTab(month, !annual);
-        SelectPeriodTab(year, annual);
+    void SelectPeriod(bool immediate) {
+        month.interactable = annual;
+        year.interactable = !annual;
+        periodSelection.DOKill();
+        float x = annual ? YearX : MonthX;
+        if (immediate) periodSelection.anchoredPosition = new Vector2(x, 0);
+        else periodSelection.DOAnchorPosX(x, PotBottomTabs.SlideDuration).SetEase(Ease.OutCubic).SetUpdate(true)
+            .SetLink(gameObject, LinkBehaviour.CompleteOnDisable);
     }
 
     void BuildPeriodControls() {
-        var track = SkinArt(design, "Period track", "PotLeaderboardTrack", 244, 100 + HeaderOffset, 232, 60);
-        track.color = new Color32(17, 43, 72, 255);
-        var selection = SkinArt(track.transform, "Selected period", "PotLeaderboardCapsule", 6, 6, 108, 48);
-        selection.color = new Color32(201, 234, 254, 255);
-        periodSelection = selection.rectTransform;
-        month = PeriodTab(track.transform, "月榜", 2, false);
-        year = PeriodTab(track.transform, "年榜", 114, true);
+        var periods = Rect(design, "Period tabs", 0, PeriodTop, Width, 76);
+        SkinArt(periods, "Month background", "PotRankPeriodOff", MonthX, 0, 239, 76);
+        SkinArt(periods, "Year background", "PotRankPeriodOff", YearX, 0, 239, 76);
+        periodSelection = SkinArt(periods, "Selected period", "PotRankPeriodOn", MonthX, 0, 239, 76).rectTransform;
+        month = PeriodTab(periods, "月榜", MonthX, false);
+        year = PeriodTab(periods, "年榜", YearX, true);
 
-        var rules = RewardControl(design, "规则", 596, 159 + HeaderOffset, 108, 41, 21, ShowRules);
+        var rules = RewardControl(design, "规则", 596, StampTop + 2, 108, 41, 21, ShowRules);
         rules.targetGraphic.color = new Color32(35, 81, 121, 255);
         var rulesLabel = rules.GetComponentInChildren<Text>();
         rulesLabel.rectTransform.sizeDelta = new Vector2(82, 41);
@@ -185,7 +212,7 @@ public sealed class PotLeaderboardView : MonoBehaviour {
     }
 
     void BuildRewardStrip() {
-        var strip = RewardControl(design, "七档奖励", 16, RewardStripTop, 688, 55, 24, ShowFragmentRewards);
+        var strip = RewardControl(boardContent, "七档奖励", 16, RewardStripTop, 688, 55, 24, ShowFragmentRewards);
         strip.targetGraphic.color = new Color32(47, 71, 91, 255);
         var action = strip.GetComponentInChildren<Text>();
         action.rectTransform.anchoredPosition = new Vector2(498, 0);
@@ -208,16 +235,17 @@ public sealed class PotLeaderboardView : MonoBehaviour {
         rewardSummary.text = $"{(annual ? "年榜" : "月榜")}前 {lastRank} 名可获红包碎片";
     }
 
-    static Image SkinArt(Transform parent, string name, string sprite, float x, float y, float w, float h) {
+    Image SkinArt(Transform parent, string name, string sprite, float x, float y, float w, float h) {
         var image = Rect(parent, name, x, y, w, h).gameObject.AddComponent<Image>();
-        image.sprite = Resources.Load<Sprite>(Skin + sprite);
+        if (!artwork.TryGetValue(sprite, out var art)) artwork[sprite] = art = Resources.Load<Sprite>(Skin + sprite);
+        image.sprite = art;
         image.raycastTarget = false;
         return image;
     }
 
     Button PeriodTab(Transform parent, string label, float x, bool nextAnnual) {
-        var target = Rect(parent, label, x, 0, 116, 60);
-        Caption(target, label, 0, 0, 116, 60, 26, Color.white);
+        var target = Rect(parent, label, x, 0, 239, 76);
+        Caption(target, label, 0, 0, 239, 70, 34, Color.white);
         return HitTarget(target, () => Select(activeBoard, nextAnnual));
     }
 
@@ -232,8 +260,8 @@ public sealed class PotLeaderboardView : MonoBehaviour {
         return button;
     }
 
-    Button BoardTab(string label, float x, Action clicked) {
-        var art = PotExchangeView.Art(design, "TabOff", x, 106);
+    Button BoardTab(Transform tabs, string label, float x, Action clicked) {
+        var art = PotExchangeView.Art(tabs, "TabOff", x, PotExchangeView.HeaderTabTop);
         art.name = label;
         art.raycastTarget = true;
         var button = art.gameObject.AddComponent<Button>();
@@ -245,16 +273,6 @@ public sealed class PotLeaderboardView : MonoBehaviour {
         Caption(art.transform, label, 0, 0, art.rectTransform.sizeDelta.x - 8, 85, 32, Color.white);
         Match3DUIView.AddClickListener(button, clicked);
         return button;
-    }
-
-    static void SelectBoardTab(Button tab, bool selected) {
-        tab.interactable = !selected;
-        PotExchangeView.SetFrame((RawImage)tab.targetGraphic, selected ? "TabOn" : "TabOff");
-    }
-
-    static void SelectPeriodTab(Button button, bool selected) {
-        button.interactable = !selected;
-        button.GetComponentInChildren<Text>().color = selected ? Navy : new Color32(174, 201, 222, 255);
     }
 
     static Button Control(Transform parent, string label, float x, float y, float w, float h, int size,
@@ -564,6 +582,7 @@ public sealed class PotLeaderboardView : MonoBehaviour {
     }
 
     void ClearResults() {
+        pendingSlide = 0;
         CloseRules();
         latestReply = null;
         SetRewardSummary(null);
@@ -600,15 +619,10 @@ public sealed class PotLeaderboardView : MonoBehaviour {
         shown = reply;
         SetStamp(reply);
         message.text = "";
-        results = Rect(design, "Rankings", 0, 0, Width, 0).gameObject;
+        results = Rect(boardContent, "Rankings", 0, 0, Width, 0).gameObject;
         if (top.Length == 0) message.text = "本期暂无成绩";
-        if (top.Length > 0) {
-            var positions = new[] {248f, 16f, 480f};
-            for (int i = 0; i < Mathf.Min(3, top.Length); i++)
-                Podium(results.transform, top[i], positions[i], (i == 0 ? 199 : 216) + HeaderOffset);
-        }
 
-        viewport = Rect(results.transform, "Ranking scroll", 16, ListTop, 688, 0);
+        viewport = Rect(results.transform, "Ranking scroll", 14, ListTop, CardWidth, 0);
         viewport.gameObject.AddComponent<Image>().color = Color.clear;
         viewport.gameObject.AddComponent<RectMask2D>();
         scroll = viewport.gameObject.AddComponent<ScrollRect>();
@@ -616,25 +630,27 @@ public sealed class PotLeaderboardView : MonoBehaviour {
         scroll.horizontal = false;
         scroll.movementType = ScrollRect.MovementType.Clamped;
         scroll.scrollSensitivity = 40;
-        content = Rect(viewport, "Rank rows", 0, 0, 688, 0);
+        content = Rect(viewport, "Rank rows", 0, 0, CardWidth, top.Length * RowStride);
         scroll.content = content;
-        int regularCount = Mathf.Max(0, top.Length - 3);
-        for (int i = 0; i < regularCount; i++) Row(content, top[i + 3], i * RowStride);
-        content.sizeDelta = new Vector2(688, regularCount * RowStride);
+        for (int i = 0; i < top.Length; i++) Row(content, top[i], i * RowStride);
         scroll.onValueChanged.AddListener(_ => LoadVisibleAvatars());
 
-        var personal = Rect(results.transform, "My ranking", 16, 0, 688, 80);
-        personal.anchorMin = personal.anchorMax = new Vector2(0, 0);
-        personal.anchoredPosition = new Vector2(16, 91);
+        var personal = Rect(results.transform, "My ranking", 14, 0, CardWidth, CardHeight);
+        personal.anchorMin = personal.anchorMax = Vector2.zero;
+        personal.anchoredPosition = new Vector2(14, PersonalTop);
         results.GetComponent<RectTransform>().anchorMin = Vector2.zero;
         results.GetComponent<RectTransform>().anchorMax = Vector2.one;
         results.GetComponent<RectTransform>().offsetMin = Vector2.zero;
         results.GetComponent<RectTransform>().offsetMax = Vector2.zero;
-        PersonalRow(personal, reply.mine);
+        Row(personal, reply.mine, 0, personal: true);
         Fit();
         FitViewport();
         content.anchoredPosition = new Vector2(0, Mathf.Clamp(offset, 0, Mathf.Max(0, content.rect.height - viewport.rect.height)));
         LoadVisibleAvatars();
+        if (pendingSlide != 0) {
+            PotBottomTabs.SlideContent(boardContent, boardMask, pendingSlide);
+            pendingSlide = 0;
+        }
     }
 
     static bool SameRanking(Score[] previous, Score[] current) {
@@ -693,8 +709,9 @@ public sealed class PotLeaderboardView : MonoBehaviour {
 
     void Fit() {
         if (!safe || !design || safe.rect.width <= 0 || safe.rect.height <= 0) return;
-        float scale = Mathf.Min(safe.rect.width / Width, safe.rect.height / (ListTop + 185f));
+        float scale = Mathf.Min(safe.rect.width / Width, safe.rect.height / (ListTop + ListBottom + 2 * RowStride));
         var size = new Vector2(Width, safe.rect.height / scale);
+        backdrop.sizeDelta = new Vector2(root.rect.width, 190 * scale - safe.offsetMax.y);
         if (design.sizeDelta == size && design.localScale.x == scale) return;
         design.localScale = Vector3.one * scale;
         design.sizeDelta = size;
@@ -702,76 +719,50 @@ public sealed class PotLeaderboardView : MonoBehaviour {
     }
 
     void FitViewport() {
-        if (viewport && design) viewport.sizeDelta = new Vector2(688, Mathf.Max(80f, design.rect.height - ListTop - 100f));
+        if (!viewport || !design) return;
+        float height = design.rect.height - ListTop - ListBottom;
+        // Avoid showing just the top rim of the next card against the pinned row.
+        float remainder = height % RowStride;
+        if (remainder < 16f) height -= remainder;
+        viewport.sizeDelta = new Vector2(CardWidth, height);
     }
 
-    void Podium(Transform parent, Score score, float x, float y) {
-        int place = score.rank - 1;
-        bool gold = place == 0;
-        float scoreTop = PodiumScoreTop - y;
-        var podium = Rect(parent, "Podium " + score.rank, x, y, 224, scoreTop + 66);
-        Caption(podium, score.nickname, 12, 0, 200, 34, 26, Color.white);
-        // Center the avatar in the artwork opening and extend it beneath the rim.
-        Avatar(podium, score, gold ? 52.5f : 58.5f, gold ? 54.5f : 70f, gold ? 120f : 108f, false);
-        SkinArt(podium, "Podium artwork", PodiumArt[place], 0, 32, 224, 203);
-        var label = Caption(podium, $"第 {score.rank} 名", 48, 191, 128, 32, 28, Color.white);
-        var outline = label.gameObject.AddComponent<Outline>();
-        outline.effectColor = PlaceOutlines[place];
-        outline.effectDistance = new Vector2(1.5f, -1.5f);
-        int amount = FragmentAmount(score.rank);
-        var scoreLine = Rect(podium, "Podium score", 0, scoreTop, 224, 38);
-        var value = Caption(scoreLine, ScoreText(score), 2, 0, amount > 0 ? 104 : 220, 38, 26, Color.white);
-        value.alignment = amount > 0 ? TextAnchor.MiddleRight : TextAnchor.MiddleCenter;
-        if (amount > 0) {
-            var prize = Rect(scoreLine, "Podium fragments", 115, 0, 108, 38);
-            AddFragmentIcon(prize, 0, 9, 17, 21);
-            Caption(prize, amount.ToString("N0", CultureInfo.InvariantCulture) + " 片", 23, 0, 85, 38, 21, Gold)
-                .alignment = TextAnchor.MiddleLeft;
-        }
-        if (activeBoard)
-            Caption(podium, TimeText(score.activeMs), 2, scoreTop + 38, 220, 26, 18, new Color32(195, 217, 238, 255));
-    }
-
-    static RectTransform ScoreCard(Transform parent, string name, float y) {
-        return Surface(parent, name, 0, y, 688, 80, new Color32(234, 245, 252, 255)).rectTransform;
-    }
-
-    void Row(Transform parent, Score score, float y) {
-        var card = ScoreCard(parent, "Rank " + score.rank, y);
-        Caption(card, score.rank.ToString(CultureInfo.InvariantCulture), 10, 8, 90, 64, 28, Blue);
-        Avatar(card, score, 105, 10, 60, true);
-        Caption(card, score.nickname, 180, 8, 291, 64, 27, Navy).alignment = TextAnchor.MiddleLeft;
-        RowScore(Rect(card, "Row score", 475, 9, 197, 62), score);
-    }
-
-    void PersonalRow(Transform parent, Score score) {
-        var card = ScoreCard(parent, "My score", 0);
-        card.GetComponent<Image>().color = new Color32(106, 181, 232, 255);
-        var surface = Surface(card, "Personal card background", 2, 2, 684, 76, new Color32(244, 251, 255, 255)).transform;
+    void Row(Transform parent, Score score, float y, bool personal = false) {
+        var card = SkinArt(parent, personal ? "My score" : "Rank " + score.rank,
+            "PotRankCard", 0, y, CardWidth, CardHeight).rectTransform;
+        if (personal)
+            Surface(card, "Personal background", 6, 6, CardWidth - 12, CardHeight - 12, new Color32(255, 245, 211, 255));
         if (score == null) {
-            Caption(surface, "我的排名", 16, 6, 156, 64, 26, Navy);
-            Caption(surface, "暂未上榜", 458, 6, 212, 64, 26, Navy).alignment = TextAnchor.MiddleRight;
+            Caption(card, "我的排名", 22, 0, 156, CardHeight, 30, RankInk);
+            Caption(card, "暂未上榜", 450, 0, 212, CardHeight, 28, RankInk).alignment = TextAnchor.MiddleRight;
             return;
         }
-        Caption(surface, score.rank.ToString(CultureInfo.InvariantCulture), 8, 6, 90, 64, 30, Blue);
-        Avatar(surface, score, 103, 8, 60, false);
-        Caption(surface, "我 · " + score.nickname, 178, 6, 291, 64, 27, Navy)
-            .alignment = TextAnchor.MiddleLeft;
-        RowScore(Rect(surface, "Personal score", 473, 6, 200, 64), score);
-    }
 
-    void RowScore(RectTransform card, Score score) {
-        const float daysWidth = 78;
-        float width = card.rect.width, height = card.rect.height;
-        float scoreWidth = activeBoard ? daysWidth : width - 20;
-        var value = Caption(card, ScoreText(score), width - 11 - scoreWidth, 0, scoreWidth, height, 29, Navy);
-        value.alignment = TextAnchor.MiddleRight;
-        if (!activeBoard) return;
+        bool medal = !personal && score.rank >= 1 && score.rank <= Medals.Length;
+        if (medal) SkinArt(card, "Medal", Medals[score.rank - 1], 15, 18, 68, 85);
+        else Caption(card, score.rank.ToString(CultureInfo.InvariantCulture), 8, 0, 84, CardHeight, 40, RankInk);
+        Avatar(card, score, 96, 15, 90, !personal);
+        int amount = medal ? FragmentAmount(score.rank) : 0;
+        var name = Caption(card, personal ? "我 · " + score.nickname : score.nickname,
+            208, 14, 242, amount > 0 ? 48 : 92, 32, RankInk);
+        name.alignment = TextAnchor.MiddleLeft;
+        if (amount > 0) {
+            var prize = Rect(card, "Medal fragments", 208, 62, 236, 40);
+            AddFragmentIcon(prize, 0, 4, 26, 32);
+            Caption(prize, amount.ToString("N0", CultureInfo.InvariantCulture) + " 片", 35, 0, 190, 40, 24, Blue)
+                .alignment = TextAnchor.MiddleLeft;
+        }
 
-        value.alignByGeometry = true;
-        var duration = Caption(card, TimeText(score.activeMs), 0, 0, width - 11 - daysWidth - 8, height, 18, Blue);
-        duration.alignment = TextAnchor.MiddleRight;
-        duration.alignByGeometry = true;
+        var divider = Rect(card, "Score divider", 464, 19, 2, 82).gameObject.AddComponent<Image>();
+        divider.raycastTarget = false;
+        divider.color = new Color32(113, 195, 249, 255);
+        var scoreArea = Rect(card, "Row score", 482, 0, 190, CardHeight);
+        float scoreY = activeBoard ? 15 : 34;
+        SkinArt(scoreArea, "Score background", "PotRankScore", 0, scoreY, 190, 52).type = Image.Type.Sliced;
+        SkinArt(scoreArea, "Crown", "PotRankCrown", 7, scoreY + 5, 50, 43);
+        Caption(scoreArea, ScoreText(score), 58, scoreY, 124, 52, 30, Color.white);
+        if (activeBoard)
+            Caption(scoreArea, TimeText(score.activeMs), 0, 69, 190, 38, 24, RankInk);
     }
 
     static void AddFragmentIcon(Transform parent, float x, float y, float width, float height) {
@@ -782,17 +773,15 @@ public sealed class PotLeaderboardView : MonoBehaviour {
     }
 
     void Avatar(Transform parent, Score score, float x, float y, float size, bool lazy) {
-        var rect = Rect(parent, "Avatar", x, y, size, size);
+        SkinArt(parent, "Default avatar", "PotRankAvatar", x, y, size, size);
+        if (!Match3DUserProfileView.AllowedAvatar(score.avatarUrl)) return;
+        // Keep the PSD rim and fallback visible until the downloaded portrait is ready.
+        var rect = Rect(parent, "Avatar", x + 5, y + 5, size - 10, size - 10);
         var image = rect.gameObject.AddComponent<PotAvatarGraphic>();
-        image.color = new Color32(206, 228, 244, 255);
+        image.color = Color.clear;
         image.raycastTarget = false;
         var avatar = rect.gameObject.AddComponent<PotMasterReplayAvatar>();
-        if (!Match3DUserProfileView.AllowedAvatar(score.avatarUrl)) {
-            string initial = string.IsNullOrWhiteSpace(score.nickname) ? "玩" : StringInfo.GetNextTextElement(score.nickname.Trim());
-            Caption(rect, initial, 0, 0, size, size, Mathf.RoundToInt(size * .42f), Blue);
-            return;
-        }
-        if (lazy && !string.IsNullOrEmpty(score.avatarUrl)) pendingAvatars.Add((avatar, score.avatarUrl));
+        if (lazy) pendingAvatars.Add((avatar, score.avatarUrl));
         else avatar.Load(score.avatarUrl);
     }
 

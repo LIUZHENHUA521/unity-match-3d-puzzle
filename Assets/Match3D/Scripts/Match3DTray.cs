@@ -41,13 +41,14 @@ public sealed class Match3DTray : MonoBehaviour {
     }
     void Layout(){
         var camera=Camera.main;if(!camera)return;
-        float worldPerPoint=camera.orthographicSize*2*camera.aspect/720f;
-        float logicalHeight=720f/camera.aspect;
-        float safeBottom=Screen.safeArea.yMin*720f/Mathf.Max(1,Screen.width);
+        float worldPerPoint=GameplayBoardLayout.WorldPerPoint(camera);
+        float logicalHeight=GameplayBoardLayout.Height(camera);
+        float safeBottom=GameplayBoardLayout.SafeBottom;
         if(skin){
-            skin.ApplyBottomInset(safeBottom);
-            tray.position=camera.ViewportToWorldPoint(new Vector3(.5f,(skin.screenCenterFromBottom+safeBottom)/logicalHeight,2f));
-            tray.rotation=camera.transform.rotation;tray.localScale=Vector3.one*worldPerPoint;return;
+            float scale=GameplayBoardLayout.RegionScale(camera);
+            skin.ApplyBottomInset(safeBottom/scale);
+            tray.position=GameplayBoardLayout.Point(camera,0,skin.screenCenterFromBottom*scale,2f);
+            tray.rotation=camera.transform.rotation;tray.localScale=Vector3.one*(worldPerPoint*scale);return;
         }
         if(InputController.Instance&&InputController.Instance.UsesSourceFlight){
             // Match source Content camera-local depth 2; keep our safe-area UI placement.

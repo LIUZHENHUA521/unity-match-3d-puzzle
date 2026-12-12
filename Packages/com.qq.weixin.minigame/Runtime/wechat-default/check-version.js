@@ -111,7 +111,12 @@ if (needToastEnableHpMode) {
 // @ts-ignore
 if (isIOS && typeof $IOS_DEVICE_PIXEL_RATIO === 'number' && $IOS_DEVICE_PIXEL_RATIO > 0) {
     // @ts-ignore
-    window.devicePixelRatio = $IOS_DEVICE_PIXEL_RATIO;
+    // Cap the iPad render target before Unity starts. Use the adapter's logical
+    // dimensions so the canvas, touch conversion and safe area share one DPR.
+    const shortEdge = Math.min(window.innerWidth, window.innerHeight);
+    window.devicePixelRatio = shortEdge >= 600
+        ? Math.min($IOS_DEVICE_PIXEL_RATIO, Math.max(1, 1080 / shortEdge))
+        : $IOS_DEVICE_PIXEL_RATIO;
 }
 else if (isPc) {
     try {

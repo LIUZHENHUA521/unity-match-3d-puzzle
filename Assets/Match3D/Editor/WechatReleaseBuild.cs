@@ -46,6 +46,7 @@ public static class WechatReleaseBuild {
             config.ProjectConf.compressDataPackage=true;
             config.ProjectConf.MemorySize=256;
             config.ProjectConf.IOSDevicePixelRatio=2;
+            config.CompileOptions.autoAdaptScreen=true;
             config.CompileOptions.DevelopBuild=false;
             // Asset changes must not reuse the previous script-only data package.
             config.CompileOptions.ScriptOnly=false;
