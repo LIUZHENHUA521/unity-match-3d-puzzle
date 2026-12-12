@@ -35,6 +35,7 @@ public static class PotReplayAudioValidation {
         float deadline=Time.realtimeSinceStartup+90;
         while(!(bool)typeof(PotReplayPlayer).GetField("ready",Private).GetValue(player)&&Time.realtimeSinceStartup<deadline)yield return null;
         Check((bool)typeof(PotReplayPlayer).GetField("ready",Private).GetValue(player),"actual uploaded v2 replay loads");player.Pause();yield return null;
+        yield return BubbleChecks(player,data);
         yield return AudioChecks(player,data);
         var hud=Object.FindObjectOfType<Match3DGameplayHUD>();
         Check(hud&&hud.footer.gameObject.activeInHierarchy&&hud.header.gameObject.activeSelf,"replay header and footer both visible");
@@ -78,6 +79,71 @@ public static class PotReplayAudioValidation {
         Match3DFlow.Instance.ShowPotReplaySettings();
         Object.FindObjectOfType<Match3DSettingsSkin>().support.onClick.Invoke();yield return null;Check(!PotReplayPlayer.Active&&Time.timeScale==1,"exit restores game time and removes replay state");
         Check(GameObject.Find("Pot replay gestures")==null,"exit disposes hand overlay");
+        Check(!Object.FindObjectOfType<PotBubbleEffect>(),"exit removes bubble overlay");
+        yield return SparseBubbleChecks(player,data);
+    }
+    static IEnumerator SparseBubbleChecks(PotReplayPlayer player,PotReplayData data){
+        // Simulate the earlier 10 Hz recorder missing every zero-scale frame.
+        // Keep all the other original deltas, including rapid consecutive matches.
+        data.version="pot-replay-v1";data.resourceVersion="pot-replay-resources-1";
+        foreach(var frame in data.frames){
+            frame.presentation=null;
+            // A checkpoint without one pose must become a delta so its previous pose survives.
+            if(frame.items.RemoveAll(p=>p.zone==3&&p.visible&&p.s.sqrMagnitude<.000001f)>0)
+                frame.full=false;
+        }
+        player.Load(data);
+        float deadline=Time.realtimeSinceStartup+60;
+        while(!player.ControlsEnabled&&Time.realtimeSinceStartup<deadline)yield return null;
+        Check(player.ControlsEnabled,"v1 without presentation snapshots loads");
+        player.Pause();
+        var fx=Object.FindObjectOfType<PotBubbleEffect>();
+        var hits=data.events.Where(e=>e.type=="match").Select(e=>e.t).ToArray();
+        foreach(float t in hits){
+            player.Seek(t);
+            if(fx.PoppedCount!=hits.Count(h=>h<=t&&t-h<=.49f))
+                throw new Exception("sparse recording lost a burst at "+t);
+        }
+        Check(true,"sparse v1 reconstructs "+hits.Length+" hits using disappearance poses");
+        player.Seek(player.Duration-.04f);player.Pause();
+        yield return new WaitForSecondsRealtime(.8f);
+        Check(fx.ActiveCount==0,"last burst expires after playback finishes");
+        player.Exit();
+    }
+    static IEnumerator BubbleChecks(PotReplayPlayer player,PotReplayData data){
+        var fx=Object.FindObjectOfType<PotBubbleEffect>();
+        var hits=data.events.Where(e=>e.type=="match").Select(e=>e.t).ToArray();
+        Check(fx && hits.Length>0,"recorded matches and bubble layer available");
+        foreach(float hit in hits){
+            player.Seek(hit);
+            if(fx.PoppedCount!=hits.Count(t=>t<=hit&&hit-t<=.49f))
+                throw new Exception("missing or duplicate burst at "+hit);
+        }
+        Check(true,"exact pop counts at all "+hits.Length+" historical match times");
+        float first=hits[0];
+        player.Seek(first-.1f);
+        Check(fx.ActiveCount==1&&fx.PoppedCount==0,"old recording forms film before the first match");
+        Capture(player,first-.1f,"pot-replay-film",720,1565);
+        Capture(player,first+.08f,"pot-replay-burst",720,1565);
+        // Restore the editor viewport after the portrait render targets.
+        yield return null;
+        Canvas.ForceUpdateCanvases();
+        Vector3[] Read(){
+            Canvas.ForceUpdateCanvases();
+            return fx.canvasRenderer.GetMesh().vertices;
+        }
+        player.Seek(first+.08f);
+        var burst=Read();
+        yield return null;yield return null;
+        Check(burst.Length>20&&burst.SequenceEqual(Read()),"paused burst mesh stays still");
+        player.SetSpeed(3);player.BeginScrub();player.Seek(0);
+        Check(fx.ActiveCount==0,"scrubbing outside the interval clears bubbles");
+        player.Seek(first+.08f);player.EndScrub();
+        var rewound=Read();
+        Check(burst.SequenceEqual(rewound),"rewind at 3x reconstructs the same burst");
+        player.SetSpeed(.5f);player.Seek(first-.1f);
+        Check(fx.ActiveCount==1&&fx.PoppedCount==0,"reverse seek restores film at half speed");
+        player.SetSpeed(1);player.Seek(0);
     }
     static IEnumerator AudioChecks(PotReplayPlayer player,PotReplayData data){
         int setting=PlayerPrefs.GetInt("goose.effects",1);PlayerPrefs.SetInt("goose.effects",1);

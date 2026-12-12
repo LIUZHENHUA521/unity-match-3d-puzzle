@@ -30,7 +30,10 @@ public sealed class PotBubbleEffect : Graphic {
     };
 
     const float Lift = 45f, Cell = 97f;
+    internal const float BurstSeconds = .49f;
+    internal const float FormSeconds = ItemFlightMotion.MergeSeconds+ItemFlightMotion.ShrinkSeconds;
     static PotBubbleEffect current;
+    float? replayClock;
     readonly List<Bubble> bubbles = new List<Bubble>(8);
     Texture2D atlas;
     public override Texture mainTexture => atlas;
@@ -60,12 +63,15 @@ public sealed class PotBubbleEffect : Graphic {
 
     protected override void OnDisable() {
         bubbles.Clear();
+        replayClock=null;
         if(current==this)current=null;
         base.OnDisable();
     }
 
     public static void ClearAll() {
-        if(!current || current.bubbles.Count==0)return;
+        if(!current)return;
+        current.replayClock=null;
+        if(current.bubbles.Count==0)return;
         current.bubbles.Clear();
         current.SetVerticesDirty();
     }
@@ -74,19 +80,29 @@ public sealed class PotBubbleEffect : Graphic {
         var camera=Camera.main;
         var tray=Match3DTray.Instance;
         if(!current || !camera || !tray || !item)return Vector3.zero;
-        var start=item.transform.position;
+        return Add(camera,item.transform.position,new Bubble {id=item.GetInstanceID(),start=Time.time});
+    }
+
+    static Vector3 Add(Camera camera,Vector3 start,Bubble bubble) {
+        var tray=Match3DTray.Instance;
         float spacing=Vector3.Distance(tray.SlotPosition(0),tray.SlotPosition(1));
         var up=camera.transform.up*spacing;
         var point=camera.WorldToViewportPoint(start);
-        var rect=current.rectTransform.rect;
-        float scale=(camera.WorldToViewportPoint(start+up).y-point.y)*rect.height/Cell;
+        float scale=(camera.WorldToViewportPoint(start+up).y-point.y)/Cell;
         if(point.z<=0 || scale<=0)return Vector3.zero;
-        current.bubbles.Add(new Bubble {
-            id=item.GetInstanceID(), center=rect.min+Vector2.Scale(rect.size,point),
-            scale=scale, start=Time.time
-        });
+        bubble.center=point;
+        bubble.scale=scale;
+        current.bubbles.Add(bubble);
         current.SetVerticesDirty();
         return up*(Lift/Cell);
+    }
+
+    // Replay freezes Time.time. Rebuild only the effects intersecting its current playhead.
+    internal static void ReplayAt(Camera camera,Vector3 center,float time,float impact) {
+        if(!current || !Match3DTray.Instance)return;
+        current.replayClock=time;
+        bool popped=time>=impact;
+        Add(camera,center,new Bubble {popped=popped,start=popped?impact:impact-FormSeconds});
     }
 
     // The combine coroutine owns the instant of impact, including on a slow frame.
@@ -104,18 +120,23 @@ public sealed class PotBubbleEffect : Graphic {
     }
 
     void Update() {
-        if(bubbles.Count==0 || Time.deltaTime<=0)return;
+        if(replayClock.HasValue || bubbles.Count==0 || Time.deltaTime<=0)return;
         for(int i=bubbles.Count-1;i>=0;i--) {
             var b=bubbles[i];
-            if(Time.time-b.start > (b.popped ? .49f : 1.5f))bubbles.RemoveAt(i);
+            if(Time.time-b.start > (b.popped ? BurstSeconds : 1.5f))bubbles.RemoveAt(i);
         }
         SetVerticesDirty();
     }
 
     protected override void OnPopulateMesh(VertexHelper mesh) {
         mesh.Clear();
-        foreach(var b in bubbles) {
-            float age=Time.time-b.start;
+        // Canvas layout can finish after a seek or a viewport change.
+        var rect=rectTransform.rect;
+        foreach(var source in bubbles) {
+            var b=source;
+            b.center=rect.min+Vector2.Scale(rect.size,b.center);
+            b.scale*=rect.height;
+            float age=(replayClock??Time.time)-b.start;
             if(b.popped)DrawBurst(mesh,b,age);
             else DrawFilm(mesh,b,age);
         }

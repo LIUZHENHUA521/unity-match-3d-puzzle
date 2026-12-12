@@ -15,7 +15,7 @@ archive=subprocess.Popen(['git','archive',base,'Assets','Packages','ProjectSetti
 subprocess.run(['tar','-xf','-','-C',str(STAGE)],stdin=archive.stdout,check=True)
 archive.stdout.close()
 if archive.wait():raise SystemExit('snapshot failed')
-for name in ('PotReplayAudio','PotReplayPlayer','PotReplayFlow','Match3DGameplayHUD','BoardCameraZoomControls'):
+for name in ('PotReplayAudio','PotReplayPlayer','PotReplayFlow','Match3DGameplayHUD','BoardCameraZoomControls','PotBubbleEffect','PotReplayBubbles'):
     for ext in ('.cs','.cs.meta'):
         relative=Path('Assets/Match3D/Scripts')/(name+ext)
         shutil.copy(ROOT/relative,STAGE/relative)

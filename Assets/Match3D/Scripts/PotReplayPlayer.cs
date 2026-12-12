@@ -14,6 +14,8 @@ public sealed class PotReplayPlayer : MonoBehaviour {
     Dictionary<int,PotReplayPose> next;
     readonly List<Behaviour> disabled=new List<Behaviour>();PotReplayProgress slider;
     PotReplayGestures gestures;
+    PotReplayBubbles bubbles;
+    float bubbleTime=float.NaN;
     Vector2 recordedTray;
     Vector3 lastViewport;
     PotReplayEvent[] toolEvents;
@@ -61,6 +63,7 @@ public sealed class PotReplayPlayer : MonoBehaviour {
             foreach(var animator in obj.GetComponentsInChildren<Animator>())Disable(animator);
         }
         recordedTray=PotReplayTray.Measure(data);
+        bubbles=new PotReplayBubbles(data,recordedTray);
         audio=new PotReplayAudio(data,objects);
         Time.timeScale=0;ready=true;playing=true;Controls();Apply(0);flow.CompletePotReplayLoading();
 #if DAILY_WEB_PREVIEW
@@ -196,6 +199,13 @@ public sealed class PotReplayPlayer : MonoBehaviour {
             obj.transform.localScale=scale;
             if(changed){var list=renderers[pair.Key];for(int i=0;i<list.Length;i++)if(list[i])list[i].enabled=p.visible&&(p.render==null||p.render.Length==0||i<p.render.Length&&p.render[i]);}
         }
+        // V1 has no presentation snapshots. Like the final sound, the last
+        // burst may finish after the recording stops on its winning frame.
+        float visualTime=value+Mathf.Min(audioTail,PotBubbleEffect.BurstSeconds+.01f);
+        if(changed||resized||bubbleTime!=visualTime){
+            bubbles?.Apply(visualTime,camera,tray);
+            bubbleTime=visualTime;
+        }
         if(a.presentation!=null&&(presentationTime!=value||resized)){
             float offset=Mathf.Max(0,value-a.t);var probe=ComboProbeController.Instance;
             BoardToolVisual.ApplyReplay(a.presentation,offset);ItemHighlight.For(camera).ApplyReplay(a.presentation,objects,offset);
@@ -223,6 +233,7 @@ public sealed class PotReplayPlayer : MonoBehaviour {
     public void Exit(){Exit(true);}
     void Exit(bool notify){
         gestures?.Dispose();gestures=null;
+        bubbles=null;bubbleTime=float.NaN;PotBubbleEffect.ClearAll();
         toolEvents=null;
         audio?.Dispose();audio=null;
         if(Camera.main)ItemHighlight.For(Camera.main).ClearAll();PotProbeActivation.Clear();BoardToolVisual.Reset();ComboProbeController.End();presentationTime=float.NaN;
